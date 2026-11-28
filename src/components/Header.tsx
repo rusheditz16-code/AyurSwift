@@ -19,6 +19,10 @@ import {
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
+import {
+  extractClinicalCardSummary,
+  NextSlotCountdownInfo,
+} from '@/lib/deliverySlots';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
 interface HeaderProps {
@@ -36,6 +40,7 @@ interface HeaderProps {
   selectedBrand?: string;
   onSelectBrand?: (brand: string) => void;
   availableCategories?: string[];
+  nextSlotCountdown?: NextSlotCountdownInfo;
   currentLocation: {
     area: string;
     pincode: string;
@@ -80,6 +85,7 @@ export function Header({
   onSelectCategory,
   onSelectBrand,
   availableCategories = [],
+  nextSlotCountdown,
   currentLocation,
   onOpenLocationModal,
   onOpenQuickBuyModal,
@@ -91,6 +97,7 @@ export function Header({
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const searchContainerDesktopRef = useRef<HTMLDivElement>(null);
   const searchContainerMobileRef = useRef<HTMLDivElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
 
   const isLocalExpress = currentLocation.dispatchType !== 'COURIER_OUTSIDE';
 
@@ -111,13 +118,27 @@ export function Header({
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setShowSuggestions(false);
+      if (event.key === 'Escape') {
+        setShowSuggestions(false);
+        return;
+      }
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const tag = (event.target as HTMLElement | null)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          event.preventDefault();
+          event.stopPropagation();
+          requestAnimationFrame(() => {
+            desktopInputRef.current?.focus();
+            setShowSuggestions(true);
+          });
+        }
+      }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, []);
 
@@ -167,26 +188,52 @@ export function Header({
         className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-gray-200 shadow-2xl shadow-gray-900/12 z-50 overflow-hidden animate-modal-pop max-h-[70vh] overflow-y-auto thin-scrollbar"
       >
         {!isTyping ? (
-          <div className="p-3.5 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-              <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
-              <span>Popular Searches</span>
+          <div className="p-3.5 space-y-3">
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5C5346] uppercase tracking-wider">
+                <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
+                <span>Popular Searches</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TRENDING_SEARCHES.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => {
+                      onSearchChange(tag);
+                      setShowSuggestions(false);
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-[#F8F6F1] hover:bg-[#ECFDF3] hover:text-[#0C831F] border border-[#E5DAC6] hover:border-[#BBF7D0] text-xs font-semibold text-[#181B18] transition-colors cursor-pointer"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {TRENDING_SEARCHES.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => {
-                    onSearchChange(tag);
-                    setShowSuggestions(false);
-                  }}
-                  className="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-[#ECFDF3] hover:text-[#0C831F] border border-transparent hover:border-[#BBF7D0] text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
+
+            {navCategories.length > 0 && (
+              <div className="space-y-2 pt-2.5 border-t border-[#EFEAE0]">
+                <div className="text-[10.5px] font-bold text-[#6B6256] uppercase tracking-wider">
+                  Quick Health Concerns
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {navCategories.slice(0, 6).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        onSelectCategory(cat);
+                        setShowSuggestions(false);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#1B2A21] hover:text-white border border-[#DFD3BE] text-[11.5px] font-bold text-[#1F2421] transition-colors cursor-pointer"
+                    >
+                      <Tag className="w-3 h-3 text-[#9A3412]" />
+                      <span>{cat}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : !hasMatches ? (
           <div className="p-6 text-center space-y-2">
@@ -257,6 +304,7 @@ export function Header({
                         ? Math.round(((item.mrp - item.sellingPrice) / item.mrp) * 100)
                         : 0;
                     const showPhoto = isVerifiedProductImageUrl(item.imageUrl);
+                    const clinical = extractClinicalCardSummary(item);
 
                     return (
                       <div
@@ -291,6 +339,9 @@ export function Header({
                           <div className="min-w-0">
                             <div className="text-xs sm:text-[13px] font-bold text-gray-900 truncate">
                               {item.name}
+                            </div>
+                            <div className="text-[10.5px] font-semibold text-[#0F766E] truncate">
+                              {clinical.keyHerbs}
                             </div>
                             <div className="text-[11px] text-gray-500 flex items-center gap-1.5 mt-0.5 flex-wrap">
                               <span>{item.packSize}</span>
@@ -360,10 +411,10 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/90 shadow-[0_1px_12px_rgba(15,23,42,0.04)] w-full">
+    <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-b border-[#E5DAC6] shadow-[0_2px_14px_rgba(27,42,33,0.05)] w-full">
       {/* Row 1: Compact Utility Bar (Brand, Location, Search, Quick Buy, Orders, Cart) */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 h-15 sm:h-[68px] flex items-center justify-between gap-2.5 sm:gap-4">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 h-15 sm:h-[68px] flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
           <Link
             href="/"
             className="flex items-center shrink-0 group py-0.5 rounded-lg"
@@ -374,23 +425,36 @@ export function Header({
               alt="AyurSwift — Tradition Meets Speed"
               width={136}
               height={34}
-              className="h-8 sm:h-8.5 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+              className="h-7 sm:h-8.5 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
             />
           </Link>
 
-          <div className="hidden sm:block h-7 w-px bg-gray-200 shrink-0" />
+          <div className="hidden sm:block h-7 w-px bg-[#DFD3BE] shrink-0" />
 
           <button
             type="button"
             onClick={onOpenLocationModal}
-            className="text-left group cursor-pointer rounded-xl px-2 py-1 -mx-1 hover:bg-gray-100/80 transition-colors min-w-0 max-w-[175px] sm:max-w-[235px]"
+            className="text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 -mx-1 hover:bg-[#F4EDE1]/80 transition-colors min-w-0 max-w-[205px] sm:max-w-[265px]"
             aria-label={`Change delivery location. Currently ${currentLocation.area}, estimated ${isLocalExpress ? DELIVERY_PROMISE.localTimeShort : DELIVERY_PROMISE.courierTimeShort}`}
           >
-            <div className="flex items-center gap-1 text-[12.5px] sm:text-[13.5px] font-extrabold text-gray-900 tracking-tight leading-tight">
+            <div className="flex items-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[13px] font-extrabold text-[#181B18] tracking-tight leading-tight">
               {isLocalExpress ? (
                 <>
                   <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-                  <span className="truncate">{DELIVERY_PROMISE.localTimeShort}</span>
+                  <span className="truncate">
+                    {nextSlotCountdown?.shortText || DELIVERY_PROMISE.localTimeShort}
+                  </span>
+                  {nextSlotCountdown?.countdownText && (
+                    <span
+                      className={`hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-extrabold tracking-tight shrink-0 ${
+                        nextSlotCountdown.isUrgent
+                          ? 'bg-[#9A3412] text-white'
+                          : 'bg-[#ECFDF3] text-[#0C831F] border border-[#BBF7D0]'
+                      }`}
+                    >
+                      {nextSlotCountdown.countdownText}
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
@@ -399,15 +463,15 @@ export function Header({
                 </>
               )}
             </div>
-            <div className="flex items-center gap-1 text-[11px] text-gray-600 font-medium mt-0.5">
-              <MapPin className="w-3 h-3 text-[#0C831F] shrink-0 hidden sm:inline" />
+            <div className="flex items-center gap-1 text-[11px] text-[#5C5346] font-medium mt-0.5">
+              <MapPin className="w-3 h-3 text-[#9A3412] shrink-0 hidden sm:inline" />
               <span className="truncate">
                 {currentLocation.area}
                 {currentLocation.pincode && currentLocation.pincode !== 'Other'
                   ? ` • ${currentLocation.pincode}`
                   : ''}
               </span>
-              <ChevronDown className="w-3 h-3 text-gray-400 group-hover:text-gray-700 shrink-0" />
+              <ChevronDown className="w-3 h-3 text-[#8A8277] group-hover:text-[#181B18] shrink-0" />
             </div>
           </button>
         </div>
@@ -420,12 +484,14 @@ export function Header({
           <label htmlFor="desktop-catalog-search" className="sr-only">
             Search Ayurvedic medicines, brands, or health concerns
           </label>
-          <div className="w-full relative flex items-center bg-[#F3F4F6] hover:bg-[#ECEFF3] focus-within:bg-white border border-gray-200/80 focus-within:border-[#0C831F] focus-within:ring-4 focus-within:ring-[#0C831F]/10 rounded-xl transition-all">
-            <Search className="w-4 h-4 text-gray-500 ml-3.5 shrink-0" aria-hidden="true" />
+          <div className="w-full relative flex items-center bg-[#F4EDE1]/70 hover:bg-[#F4EDE1] focus-within:bg-white border border-[#DFD3BE] focus-within:border-[#1B2A21] focus-within:ring-4 focus-within:ring-[#1B2A21]/10 rounded-xl transition-all">
+            <Search className="w-4 h-4 text-[#5C5346] ml-3.5 shrink-0" aria-hidden="true" />
             <div className="relative flex-1">
               <input
+                ref={desktopInputRef}
                 id="desktop-catalog-search"
-                type="search"
+                type="text"
+                inputMode="search"
                 aria-label="Search Ayurvedic medicines, brands, or health concerns"
                 value={searchQuery}
                 onFocus={() => setShowSuggestions(true)}
@@ -433,19 +499,27 @@ export function Header({
                   onSearchChange(e.target.value);
                   setShowSuggestions(true);
                 }}
-                className="w-full py-2.5 px-3 text-sm text-gray-900 bg-transparent focus:outline-none relative z-10"
+                className="w-full py-2.5 px-3 text-sm text-[#181B18] bg-transparent focus:outline-none relative z-10"
                 autoComplete="off"
               />
               {!searchQuery && (
                 <span
                   key={placeholderIdx}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3 right-3 flex items-center text-sm text-gray-500 animate-placeholder select-none overflow-hidden whitespace-nowrap text-ellipsis"
+                  className="pointer-events-none absolute inset-y-0 left-3 right-3 flex items-center text-sm text-[#6B6256] animate-placeholder select-none overflow-hidden whitespace-nowrap text-ellipsis"
                 >
                   <span className="truncate">{ROTATING_PLACEHOLDERS[placeholderIdx]}</span>
                 </span>
               )}
             </div>
+            {!searchQuery && (
+              <kbd
+                title="Press / to search"
+                className="hidden lg:inline-flex items-center justify-center mr-2.5 px-1.5 py-0.5 text-[10px] font-bold text-[#6B6256] bg-white border border-[#DFD3BE] rounded"
+              >
+                /
+              </kbd>
+            )}
             {searchQuery && (
               <button
                 type="button"
@@ -465,19 +539,19 @@ export function Header({
           <button
             type="button"
             onClick={onOpenQuickBuyModal}
-            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200 text-teal-900 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#F4EDE1] border border-[#DFD3BE] text-[#181B18] text-xs font-bold transition-all active:scale-95 cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-[#0C831F] fill-[#0C831F]/20" />
+            <Zap className="w-3.5 h-3.5 text-[#9A3412] fill-[#9A3412]/15" />
             <span>Quick Buy</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAccountModal}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-gray-700 hover:text-gray-950 hover:bg-gray-100 text-xs font-bold transition-colors cursor-pointer"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[#4A463E] hover:text-[#181B18] hover:bg-[#F4EDE1] text-xs font-bold transition-colors cursor-pointer"
             aria-label="Track orders and account"
           >
-            <User className="w-4 h-4 text-gray-600" />
+            <User className="w-4 h-4 text-[#5C5346]" />
             <span>Orders</span>
           </button>
 
@@ -487,7 +561,7 @@ export function Header({
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all active:scale-95 cursor-pointer ${
               cartCount > 0
                 ? 'bg-[#0C831F] hover:bg-[#096B19] text-white shadow-md shadow-[#0C831F]/25'
-                : 'bg-gray-100 hover:bg-gray-200/80 text-gray-800 border border-gray-200/80'
+                : 'bg-[#1B2A21] hover:bg-[#121D17] text-[#FAF8F4]'
             }`}
             aria-label={`Open cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}, subtotal ₹${cartTotal}`}
           >
@@ -516,12 +590,13 @@ export function Header({
         <label htmlFor="mobile-catalog-search" className="sr-only">
           Search medicines
         </label>
-        <div className="w-full relative flex items-center bg-[#F3F4F6] focus-within:bg-white border border-gray-200/90 focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-xl transition-all">
-          <Search className="w-4 h-4 text-gray-500 ml-3 shrink-0" aria-hidden="true" />
+        <div className="w-full relative flex items-center bg-[#F4EDE1]/75 focus-within:bg-white border border-[#DFD3BE] focus-within:border-[#1B2A21] focus-within:ring-2 focus-within:ring-[#1B2A21]/10 rounded-xl transition-all">
+          <Search className="w-4 h-4 text-[#5C5346] ml-3 shrink-0" aria-hidden="true" />
           <div className="relative flex-1">
             <input
               id="mobile-catalog-search"
-              type="search"
+              type="text"
+              inputMode="search"
               aria-label="Search Ayurvedic medicines"
               value={searchQuery}
               onFocus={() => setShowSuggestions(true)}
@@ -529,14 +604,14 @@ export function Header({
                 onSearchChange(e.target.value);
                 setShowSuggestions(true);
               }}
-              className="w-full py-2.5 px-2.5 text-xs text-gray-900 bg-transparent focus:outline-none relative z-10"
+              className="w-full py-2.5 px-2.5 text-xs text-[#181B18] bg-transparent focus:outline-none relative z-10"
               autoComplete="off"
             />
             {!searchQuery && (
               <span
                 key={placeholderIdx}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-2.5 right-2.5 flex items-center text-xs text-gray-500 animate-placeholder select-none overflow-hidden whitespace-nowrap"
+                className="pointer-events-none absolute inset-y-0 left-2.5 right-2.5 flex items-center text-xs text-[#6B6256] animate-placeholder select-none overflow-hidden whitespace-nowrap"
               >
                 <span className="truncate">{ROTATING_PLACEHOLDERS[placeholderIdx]}</span>
               </span>
@@ -555,9 +630,9 @@ export function Header({
             <button
               type="button"
               onClick={onOpenQuickBuyModal}
-              className="mr-1.5 px-2.5 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-[10.5px] font-extrabold flex items-center gap-1 shrink-0 cursor-pointer"
+              className="mr-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#DFD3BE] text-[#181B18] text-[10.5px] font-extrabold flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <Zap className="w-3 h-3 text-[#0C831F]" />
+              <Zap className="w-3 h-3 text-[#9A3412]" />
               <span>Quick Buy</span>
             </button>
           )}
@@ -568,7 +643,7 @@ export function Header({
       {/* Row 2: Clearly Separated Category Navigation Bar */}
       <nav
         aria-label="Medicine Categories"
-        className="border-t border-gray-100 bg-[#F8FAF9]/95"
+        className="border-t border-[#E6DFD3] bg-[#F4EDE1]/65"
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-5 h-10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
@@ -577,8 +652,8 @@ export function Header({
             aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
             className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               selectedCategory === 'ALL'
-                ? 'bg-[#0C831F] text-white shadow-2xs'
-                : 'text-gray-700 hover:bg-emerald-50 hover:text-[#0C831F]'
+                ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
             }`}
           >
             All Remedies
@@ -593,8 +668,8 @@ export function Header({
                 aria-current={active ? 'page' : undefined}
                 className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#0C831F] text-white shadow-2xs'
-                    : 'text-gray-700 hover:bg-emerald-50 hover:text-[#0C831F]'
+                    ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                    : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
                 }`}
               >
                 {cat}

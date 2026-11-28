@@ -1,9 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Check, MessageCircle, ArrowRight } from 'lucide-react';
+import {
+  Plus,
+  Check,
+  MessageCircle,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/initialData';
+import { extractClinicalCardSummary } from '@/lib/deliverySlots';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
 interface HeroAnimatedShowcaseProps {
@@ -71,6 +79,7 @@ export function HeroAnimatedShowcase({
       ? Math.round(((currentDeal.mrp - currentDeal.sellingPrice) / currentDeal.mrp) * 100)
       : 0;
   const showCurrentPhoto = isVerifiedProductImageUrl(currentDeal.imageUrl);
+  const currentClinical = extractClinicalCardSummary(currentDeal);
 
   const handleQuickAdd = (e: React.MouseEvent, prod: Product) => {
     e.stopPropagation();
@@ -162,7 +171,10 @@ export function HeroAnimatedShowcase({
             <div className="text-sm sm:text-base font-extrabold text-[#181B18] line-clamp-2 leading-snug">
               {currentDeal.name}
             </div>
-            <p className="text-[11px] text-[#5C574F] line-clamp-1 hidden sm:block">
+            <p className="text-[10.5px] sm:text-[11px] font-bold text-[#0F766E] truncate">
+              {currentClinical.keyHerbs}
+            </p>
+            <p className="text-[11px] text-[#5C574F] line-clamp-1">
               {currentDeal.indications}
             </p>
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -203,24 +215,54 @@ export function HeroAnimatedShowcase({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFEAE0]">
-          <div className="flex items-center gap-1.5">
-            {spotlightPool.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveIdx(idx);
-                }}
-                aria-label={`Show spotlight ${idx + 1}: ${item.name}`}
-                aria-current={idx === activeIdx % spotlightPool.length ? 'true' : undefined}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === activeIdx % spotlightPool.length
-                    ? 'w-5 bg-[#9A3412]'
-                    : 'w-1.5 bg-[#D5CBB9] hover:bg-[#A69B89]'
-                }`}
-              />
-            ))}
+          <div className="flex items-center gap-2">
+            {spotlightPool.length > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveIdx((prev) =>
+                      prev > 0 ? prev - 1 : spotlightPool.length - 1
+                    );
+                  }}
+                  aria-label="Previous featured product"
+                  className="w-6 h-6 rounded-full bg-[#F4EDE1] hover:bg-[#1B2A21] text-[#181B18] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveIdx((prev) => (prev + 1) % spotlightPool.length);
+                  }}
+                  aria-label="Next featured product"
+                  className="w-6 h-6 rounded-full bg-[#F4EDE1] hover:bg-[#1B2A21] text-[#181B18] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <div className="flex items-center gap-1.5">
+              {spotlightPool.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveIdx(idx);
+                  }}
+                  aria-label={`Show spotlight ${idx + 1}: ${item.name}`}
+                  aria-current={idx === activeIdx % spotlightPool.length ? 'true' : undefined}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    idx === activeIdx % spotlightPool.length
+                      ? 'w-5 bg-[#9A3412]'
+                      : 'w-1.5 bg-[#D5CBB9] hover:bg-[#A69B89]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           {onOpenQuickBuy && (

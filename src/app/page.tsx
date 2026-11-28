@@ -37,7 +37,12 @@ import {
   DELIVERY_PROMISE,
   isVerifiedProductImageUrl,
 } from '@/lib/initialData';
-import { getNextAvailableSlot } from '@/lib/deliverySlots';
+import {
+  getNextSlotCountdownInfo,
+  matchesSymptomPill,
+  NextSlotCountdownInfo,
+  SYMPTOM_RELIEF_PILLS,
+} from '@/lib/deliverySlots';
 import {
   Zap,
   ArrowRight,
@@ -61,6 +66,7 @@ import {
   ChevronRight,
   AlertCircle,
   RefreshCw,
+  ShoppingCart,
 } from 'lucide-react';
 
 const DEFAULT_LOCATION: LocationInfo = {
@@ -146,12 +152,19 @@ export default function StorefrontPage() {
   const [selectedMedicineDetails, setSelectedMedicineDetails] = useState<Product | null>(null);
   const [currentLocation, setCurrentLocation] = useState<LocationInfo>(DEFAULT_LOCATION);
   const [toastText, setToastText] = useState<string | null>(null);
-  const [nextSlotShort, setNextSlotShort] = useState<string>(DELIVERY_PROMISE.localTimeShort);
+  const [nextSlotCountdown, setNextSlotCountdown] = useState<NextSlotCountdownInfo>({
+    shortText: DELIVERY_PROMISE.localTimeShort,
+    slotLabel: DELIVERY_PROMISE.localSlotsSummary,
+    dayType: 'TODAY',
+    minutesRemaining: 120,
+    countdownText: 'Open for booking',
+    isUrgent: false,
+  });
 
   useEffect(() => {
-    const refreshNextSlot = () => setNextSlotShort(getNextAvailableSlot(new Date()).shortText);
+    const refreshNextSlot = () => setNextSlotCountdown(getNextSlotCountdownInfo(new Date()));
     refreshNextSlot();
-    const timer = setInterval(refreshNextSlot, 60_000);
+    const timer = setInterval(refreshNextSlot, 30_000);
     return () => clearInterval(timer);
   }, []);
 
@@ -159,6 +172,7 @@ export default function StorefrontPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
+  const [selectedSymptom, setSelectedSymptom] = useState('ALL');
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL');
   const [selectedDispatch, setSelectedDispatch] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('FEATURED');
@@ -376,6 +390,7 @@ export default function StorefrontPage() {
   const isFilterActive =
     selectedCategory !== 'ALL' ||
     selectedBrand !== 'ALL' ||
+    selectedSymptom !== 'ALL' ||
     selectedPriceRange !== 'ALL' ||
     selectedDispatch !== 'ALL' ||
     searchQuery.trim().length > 0;
@@ -383,6 +398,7 @@ export default function StorefrontPage() {
   const activeFilterCount =
     (selectedCategory !== 'ALL' ? 1 : 0) +
     (selectedBrand !== 'ALL' ? 1 : 0) +
+    (selectedSymptom !== 'ALL' ? 1 : 0) +
     (selectedPriceRange !== 'ALL' ? 1 : 0) +
     (selectedDispatch !== 'ALL' ? 1 : 0);
 
@@ -395,6 +411,7 @@ export default function StorefrontPage() {
     const result = inStockProducts.filter((p) => {
       if (selectedCategory !== 'ALL' && p.category !== selectedCategory) return false;
       if (selectedBrand !== 'ALL' && p.brand !== selectedBrand) return false;
+      if (selectedSymptom !== 'ALL' && !matchesSymptomPill(p, selectedSymptom)) return false;
       if (selectedPriceRange === 'UNDER_100' && p.sellingPrice >= 100) return false;
       if (
         selectedPriceRange === '100_TO_200' &&
@@ -448,6 +465,7 @@ export default function StorefrontPage() {
     inStockProducts,
     selectedCategory,
     selectedBrand,
+    selectedSymptom,
     selectedPriceRange,
     searchQuery,
     sortBy,
@@ -520,6 +538,7 @@ export default function StorefrontPage() {
   const handleResetFilters = () => {
     setSelectedCategory('ALL');
     setSelectedBrand('ALL');
+    setSelectedSymptom('ALL');
     setSelectedPriceRange('ALL');
     setSelectedDispatch('ALL');
     setSearchQuery('');
@@ -592,9 +611,16 @@ export default function StorefrontPage() {
   };
 
   const isLocal = activeDispatchType !== 'COURIER_OUTSIDE';
+  const amountToFreeDelivery = Math.max(0, settings.cityFreeDeliveryAbove - cartSubtotal);
+  const freeDeliveryPct =
+    settings.cityFreeDeliveryAbove > 0
+      ? Math.min(100, Math.round((cartSubtotal / settings.cityFreeDeliveryAbove) * 100))
+      : 100;
+  const activeSymptomLabel =
+    SYMPTOM_RELIEF_PILLS.find((p) => p.id === selectedSymptom)?.label || '';
 
   return (
-    <div className="min-h-screen bg-[#F8F6F1] text-gray-900 flex flex-col font-sans pb-28 md:pb-12">
+    <div className="min-h-screen bg-[#F8F6F1] text-gray-900 flex flex-col font-sans pb-36 md:pb-12">
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
       <Header
         cart={cart}
@@ -620,6 +646,7 @@ export default function StorefrontPage() {
           scrollToCatalog();
         }}
         availableCategories={availableCategories}
+        nextSlotCountdown={nextSlotCountdown}
         currentLocation={currentLocation}
         onOpenLocationModal={() => setIsLocationModalOpen(true)}
         onOpenQuickBuyModal={() => setIsQuickBuyModalOpen(true)}
@@ -654,11 +681,11 @@ export default function StorefrontPage() {
         {/* 2. Editorial Home Hero — Warm Sandalwood & Deep Apothecary Espresso (hidden while actively filtering/searching) */}
         {!isFilterActive && (
           <section aria-label="AyurSwift store highlights">
-            <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-5 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-4 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
               {/* Left Column: Core Promise & Primary Actions */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-5 relative z-10">
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-2 bg-white border border-[#DFD3BE] px-3 py-1 rounded-full text-[11px] font-bold text-[#1F2421] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="lg:col-span-5 flex flex-col justify-between gap-4 sm:gap-5 relative z-10">
+                <div className="space-y-2.5 sm:space-y-3">
+                  <div className="inline-flex items-center flex-wrap gap-1.5 bg-white border border-[#DFD3BE] px-3 py-1 rounded-full text-[11px] font-bold text-[#1F2421] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                     {isLocal ? (
                       <span className="w-2 h-2 rounded-full bg-[#15803D] shrink-0" aria-hidden="true" />
                     ) : (
@@ -666,9 +693,20 @@ export default function StorefrontPage() {
                     )}
                     <span>
                       {isLocal
-                        ? `Next Slot: ${nextSlotShort} • ${currentLocation.area}`
+                        ? `Next Slot: ${nextSlotCountdown.shortText} • ${currentLocation.area}`
                         : `All-India Tracked Courier (${DELIVERY_PROMISE.courierTimeShort})`}
                     </span>
+                    {isLocal && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
+                          nextSlotCountdown.isUrgent
+                            ? 'bg-[#9A3412] text-white'
+                            : 'bg-[#ECFDF3] text-[#0C831F]'
+                        }`}
+                      >
+                        {nextSlotCountdown.countdownText}
+                      </span>
+                    )}
                   </div>
 
                   <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.13]">
@@ -748,7 +786,7 @@ export default function StorefrontPage() {
                     Bhavnagar Slots ({DELIVERY_PROMISE.localSlotsSummary})
                   </div>
                   <p className="text-[11px] text-gray-600 mt-0.5 leading-snug">
-                    Next: {nextSlotShort} • ₹{settings.cityDeliveryFee} (Free above ₹{settings.cityFreeDeliveryAbove})
+                    Next: {nextSlotCountdown.shortText} • ₹{settings.cityDeliveryFee} (Free above ₹{settings.cityFreeDeliveryAbove})
                   </p>
                 </div>
               </button>
@@ -927,16 +965,26 @@ export default function StorefrontPage() {
                 onClick={() => {
                   setSelectedCategory('ALL');
                   setSelectedBrand('ALL');
+                  setSelectedSymptom('ALL');
                   setSearchQuery('');
                 }}
                 className={`cursor-pointer rounded ${
-                  selectedCategory === 'ALL' && selectedBrand === 'ALL' && !searchQuery.trim()
+                  selectedCategory === 'ALL' &&
+                  selectedBrand === 'ALL' &&
+                  selectedSymptom === 'ALL' &&
+                  !searchQuery.trim()
                     ? 'text-gray-900 font-bold'
                     : 'hover:text-[#0C831F]'
                 }`}
               >
                 All Remedies
               </button>
+              {selectedSymptom !== 'ALL' && (
+                <>
+                  <ChevronRight className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
+                  <span className="text-[#9A3412] font-bold">{activeSymptomLabel}</span>
+                </>
+              )}
               {selectedCategory !== 'ALL' && (
                 <>
                   <ChevronRight className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
@@ -955,25 +1003,56 @@ export default function StorefrontPage() {
               <div>
                 <h2
                   id="catalog-section-heading"
-                  className="font-extrabold text-xl sm:text-2xl text-gray-950 tracking-tight"
+                  className="font-extrabold text-xl sm:text-2xl text-[#181B18] tracking-tight"
                 >
                   {searchQuery.trim()
                     ? `Search results for "${searchQuery}"`
+                    : selectedSymptom !== 'ALL'
+                    ? `${activeSymptomLabel} Remedies`
                     : selectedCategory !== 'ALL'
                     ? selectedCategory
                     : selectedBrand !== 'ALL'
                     ? `${selectedBrand} Remedies`
                     : 'Complete Ayurvedic & OTC Catalog'}
                 </h2>
-                <p className="text-xs sm:text-[13px] text-gray-600 mt-0.5 font-medium tabular-nums">
-                  Showing <strong className="text-gray-950">{filteredProducts.length}</strong> of{' '}
-                  <strong className="text-gray-950">{inStockProducts.length}</strong> in-stock remedies •{' '}
+                <p className="text-xs sm:text-[13px] text-[#5C5346] mt-0.5 font-medium tabular-nums">
+                  Showing <strong className="text-[#181B18]">{filteredProducts.length}</strong> of{' '}
+                  <strong className="text-[#181B18]">{inStockProducts.length}</strong> in-stock remedies •{' '}
                   {isLocal
-                    ? `Est. ${DELIVERY_PROMISE.localTimeShort} in ${currentLocation.area}`
+                    ? `Est. ${nextSlotCountdown.shortText} in ${currentLocation.area}`
                     : `Est. ${DELIVERY_PROMISE.courierTimeShort} All-India courier`}
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* 1mg-Style Interactive "Shop by Symptom & Relief" 1-Tap Finder Bar */}
+          <div
+            role="region"
+            aria-label="Shop by Symptom and Relief"
+            className="bg-white rounded-2xl border border-[#E5DAC6] px-3.5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shadow-2xs"
+          >
+            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#9A3412] shrink-0 whitespace-nowrap">
+              Relief Finder:
+            </span>
+            {SYMPTOM_RELIEF_PILLS.map((pill) => {
+              const active = selectedSymptom === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSelectedSymptom(active ? 'ALL' : pill.id)}
+                  aria-pressed={active}
+                  className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 border ${
+                    active
+                      ? 'bg-[#1B2A21] border-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                      : 'bg-[#FAF8F4] border-[#E5DAC6] text-[#4A463E] hover:border-[#1B2A21]/50 hover:text-[#181B18]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
           </div>
 
           <CategoryFilter
@@ -1147,14 +1226,49 @@ export default function StorefrontPage() {
         </section>
       </main>
 
-      {/* 8. Floating Quick-Commerce Cart Bar */}
+      {/* 8. Floating Quick-Commerce Cart Bar with Blinkit-Grade Live Free-Delivery Progress */}
       {cartCount > 0 && (
-        <div className="fixed bottom-[68px] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
-          <div className="max-w-lg mx-auto pointer-events-auto">
+        <div className="fixed bottom-[64px] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
+          <div className="max-w-lg mx-auto pointer-events-auto rounded-2xl overflow-hidden shadow-2xl shadow-[#1B2A21]/30 border border-[#096B19] animate-modal-pop bg-[#1B2A21]">
+            {/* Top Live Free-Delivery Progress Strip */}
+            <div className="px-3.5 pt-2 pb-1.5 bg-[#121D17] text-[#FAF8F4] space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] font-bold">
+                {isLocal ? (
+                  amountToFreeDelivery > 0 ? (
+                    <span className="truncate">
+                      Add <strong className="text-amber-300 tabular-nums">₹{amountToFreeDelivery}</strong> more for{' '}
+                      <strong className="text-emerald-300">FREE Bhavnagar delivery</strong>
+                    </span>
+                  ) : (
+                    <span className="text-emerald-300 truncate">
+                      ✓ FREE Bhavnagar Slot Delivery unlocked! ({nextSlotCountdown.shortText})
+                    </span>
+                  )
+                ) : (
+                  <span className="text-emerald-200 truncate">
+                    All-India Tracked Courier • Official Bill Included
+                  </span>
+                )}
+                {isLocal && (
+                  <span className="text-[10px] text-stone-300 tabular-nums shrink-0">
+                    ₹{cartSubtotal}/₹{settings.cityFreeDeliveryAbove}
+                  </span>
+                )}
+              </div>
+              {isLocal && (
+                <div className="w-full h-1 bg-white/15 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                    style={{ width: `${freeDeliveryPct}%` }}
+                  />
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="w-full bg-[#0C831F] hover:bg-[#096B19] text-white p-2.5 sm:p-3 rounded-2xl shadow-2xl shadow-[#0C831F]/35 flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer animate-modal-pop"
+              className="w-full bg-[#0C831F] hover:bg-[#096B19] text-white p-2.5 sm:p-3 flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex items-center -space-x-2 shrink-0">
@@ -1188,7 +1302,7 @@ export default function StorefrontPage() {
                     {cartSavings > 0
                       ? `Saving ₹${cartSavings} on MRP`
                       : isLocal
-                      ? `Estimated ${DELIVERY_PROMISE.localTimeShort} local dispatch`
+                      ? `Next slot: ${nextSlotCountdown.shortText}`
                       : `Estimated ${DELIVERY_PROMISE.courierTimeShort} courier dispatch`}
                   </div>
                 </div>
@@ -1206,7 +1320,7 @@ export default function StorefrontPage() {
       {/* 9. Mobile Fixed Bottom Navigation */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 py-1.5 px-3 flex justify-around items-center md:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"
+        className="fixed bottom-0 inset-x-0 z-50 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E5DAC6] py-1.5 px-2 flex justify-around items-center md:hidden shadow-[0_-4px_16px_rgba(27,42,33,0.07)]"
       >
         <button
           type="button"
@@ -1214,8 +1328,8 @@ export default function StorefrontPage() {
             handleResetFilters();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[60px] py-1 rounded-xl transition-colors cursor-pointer ${
-            !isFilterActive ? 'text-[#0C831F]' : 'text-gray-600'
+          className={`flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            !isFilterActive ? 'text-[#0C831F]' : 'text-[#5C5346]'
           }`}
         >
           <Home className="w-5 h-5 mb-0.5" />
@@ -1228,18 +1342,39 @@ export default function StorefrontPage() {
             scrollToCatalog();
             setIsMobileFilterOpen(true);
           }}
-          className={`flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[60px] py-1 rounded-xl transition-colors cursor-pointer ${
-            isFilterActive ? 'text-[#0C831F]' : 'text-gray-600'
+          className={`relative flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            isFilterActive ? 'text-[#0C831F]' : 'text-[#5C5346]'
           }`}
         >
           <LayoutGrid className="w-5 h-5 mb-0.5" />
+          {activeFilterCount > 0 && (
+            <span className="absolute top-0.5 right-2 bg-[#9A3412] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
+              {activeFilterCount}
+            </span>
+          )}
           <span>Filters</span>
         </button>
 
         <button
           type="button"
+          onClick={() => setIsCartOpen(true)}
+          className={`relative flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            cartCount > 0 ? 'text-[#0C831F]' : 'text-[#5C5346]'
+          }`}
+        >
+          <ShoppingCart className="w-5 h-5 mb-0.5" />
+          {cartCount > 0 && (
+            <span className="absolute top-0.5 right-2 bg-[#0C831F] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
+              {cartCount}
+            </span>
+          )}
+          <span>Cart</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setIsOrderTrackingOpen(true)}
-          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-gray-600 hover:text-[#0C831F] min-w-[60px] py-1 rounded-xl transition-colors cursor-pointer"
+          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-[#5C5346] hover:text-[#0C831F] min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer"
         >
           <Package className="w-5 h-5 mb-0.5" />
           <span>Orders</span>
@@ -1248,7 +1383,7 @@ export default function StorefrontPage() {
         <button
           type="button"
           onClick={() => setIsAccountModalOpen(true)}
-          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-gray-600 hover:text-[#0C831F] min-w-[60px] py-1 rounded-xl transition-colors cursor-pointer"
+          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-[#5C5346] hover:text-[#0C831F] min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer"
         >
           <User className="w-5 h-5 mb-0.5" />
           <span>Account</span>
@@ -1341,6 +1476,9 @@ export default function StorefrontPage() {
         onAddToCart={handleAddToCart}
         onUpdateQuantity={handleUpdateQuantity}
         dispatchType={activeDispatchType}
+        allProducts={inStockProducts}
+        cart={cart}
+        onSelectProduct={(p) => setSelectedMedicineDetails(p)}
       />
 
       <LocationModal

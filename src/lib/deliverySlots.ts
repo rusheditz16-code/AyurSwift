@@ -1,3 +1,5 @@
+import { Product } from '@/types';
+
 export interface DeliverySlotDefinition {
   id: '09:00-10:00' | '10:00-11:00' | '18:00-19:00' | '19:00-20:00';
   label: string;
@@ -381,5 +383,196 @@ export function validateDeliverySlotSelection(
   return {
     ok: false,
     error: 'Please choose a delivery slot for Today or Tomorrow.',
+  };
+}
+
+export interface NextSlotCountdownInfo {
+  shortText: string;
+  slotLabel: string;
+  dayType: DeliveryDayType;
+  minutesRemaining: number;
+  countdownText: string;
+  isUrgent: boolean;
+}
+
+/**
+ * Live slot cutoff ticker for Blinkit-grade quick-commerce urgency on Header & Hero.
+ * Computes minutes remaining until the next available Bhavnagar delivery slot starts.
+ */
+export function getNextSlotCountdownInfo(now: Date = new Date()): NextSlotCountdownInfo {
+  const next = getNextAvailableSlot(now);
+  const clock = getIstClock(now);
+  const startMinutes = next.slot.startHour * 60;
+  const minutesRemaining =
+    next.dayType === 'TODAY'
+      ? Math.max(0, startMinutes - clock.totalMinutes)
+      : Math.max(0, 24 * 60 - clock.totalMinutes + startMinutes);
+
+  let countdownText = 'Open for booking';
+  if (minutesRemaining <= 60) {
+    countdownText = `Closes in ${Math.max(1, minutesRemaining)}m`;
+  } else if (minutesRemaining <= 360) {
+    const hrs = Math.floor(minutesRemaining / 60);
+    const mins = minutesRemaining % 60;
+    countdownText = mins > 0 ? `Closes in ${hrs}h ${mins}m` : `Closes in ${hrs}h`;
+  }
+
+  return {
+    shortText: next.shortText,
+    slotLabel: next.slot.label,
+    dayType: next.dayType,
+    minutesRemaining,
+    countdownText,
+    isUrgent: minutesRemaining <= 60,
+  };
+}
+
+export interface SymptomReliefPill {
+  id: string;
+  label: string;
+  keywords: readonly string[];
+}
+
+export const SYMPTOM_RELIEF_PILLS: readonly SymptomReliefPill[] = [
+  { id: 'ALL', label: 'All Remedies', keywords: [] },
+  {
+    id: 'PAIN_JOINT',
+    label: 'Joint & Muscle Pain',
+    keywords: [
+      'joint',
+      'knee',
+      'back pain',
+      'backache',
+      'waist pain',
+      'arthritis',
+      'rheumatic',
+      'sprain',
+      'stiff',
+      'swelling',
+      'headache',
+      'ortho',
+      'muscle',
+      'muscular',
+      'sciatica',
+      'pain balm',
+      'pain relief',
+    ],
+  },
+  {
+    id: 'ACIDITY_GAS',
+    label: 'Acidity, Gas & Gut',
+    keywords: [
+      'acidity',
+      'gas',
+      'digest',
+      'constipation',
+      'stomach',
+      'bowel',
+      'heartburn',
+      'bloating',
+      'laxative',
+      'isabgol',
+      'churna',
+      'pudin',
+    ],
+  },
+  {
+    id: 'COUGH_IMMUNITY',
+    label: 'Cough, Cold & Immunity',
+    keywords: [
+      'cough',
+      'cold',
+      'immunity',
+      'throat',
+      'fever',
+      'sinus',
+      'respiratory',
+      'chyawanprash',
+      'tulsi',
+      'giloy',
+      'honey',
+      'viral',
+    ],
+  },
+  {
+    id: 'SKIN_DENTAL',
+    label: 'Skin, Hair & Oral Care',
+    keywords: [
+      'skin',
+      'hair',
+      'tooth',
+      'teeth',
+      'gum',
+      'dental',
+      'paste',
+      'brush',
+      'soap',
+      'aloe',
+      'acne',
+      'glow',
+      'scalp',
+      'hygiene',
+    ],
+  },
+  {
+    id: 'LIVER_DETOX',
+    label: 'Liver & Daily Vitality',
+    keywords: [
+      'liver',
+      'detox',
+      'appetite',
+      'vitality',
+      'stamina',
+      'kesar',
+      'saffron',
+      'rejuvenat',
+      'liv.52',
+      'colon',
+    ],
+  },
+] as const;
+
+export function matchesSymptomPill(product: Product, symptomId: string): boolean {
+  if (!symptomId || symptomId === 'ALL') return true;
+  const pill = SYMPTOM_RELIEF_PILLS.find((p) => p.id === symptomId);
+  if (!pill || pill.keywords.length === 0) return true;
+
+  const haystack = `${product.name} ${product.category} ${product.indications} ${product.composition} ${
+    product.badgeText || ''
+  } ${product.form}`.toLowerCase();
+
+  return pill.keywords.some((kw) => haystack.includes(kw));
+}
+
+export function extractClinicalCardSummary(product: Product): {
+  keyHerbs: string;
+  primaryBenefit: string;
+} {
+  const rawComp = (product.composition || '').trim();
+  const cleanedComp = rawComp
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:mg|ml|g|%)\b/gi, '')
+    .replace(/\bq\.s\.?/gi, '')
+    .replace(/\s+/g, ' ');
+
+  const herbs = cleanedComp
+    .split(',')
+    .map((s) => s.replace(/[.:]+$/g, '').trim())
+    .filter((s) => s.length >= 2 && !/^(n\/a|na|none|nil|null|-+)$/i.test(s))
+    .slice(0, 3);
+
+  const keyHerbs =
+    herbs.length > 0
+      ? herbs.join(' • ')
+      : product.form === 'Toothbrush' || /toothbrush/i.test(product.name)
+        ? 'Sensitive Bristle Oral Care'
+        : `${product.category} Support`;
+
+  const rawInd = (product.indications || '').trim();
+  const primaryBenefit = rawInd || `${product.category} daily support`;
+
+  return {
+    keyHerbs,
+    primaryBenefit,
   };
 }

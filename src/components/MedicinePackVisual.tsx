@@ -122,6 +122,24 @@ export function MedicinePackVisual({
     .trim()
     .slice(0, 12);
   const form = product.form;
+  const formUpper = (form || 'REMEDY').toUpperCase().slice(0, 14);
+  const isKnownForm = [
+    'Balm',
+    'Spray',
+    'Tablets',
+    'Syrup',
+    'Oil',
+    'Churna',
+    'Capsules',
+    'Gel',
+    'Husk',
+    'Soap',
+    'Toothpaste',
+    'Toothbrush',
+    'Cream',
+    'Drops',
+    'Lotion',
+  ].includes(form);
 
   return (
     <div
@@ -541,6 +559,279 @@ export function MedicinePackVisual({
                 </text>
                 <rect x="80" y="104" width="60" height="16" rx="8" fill={palette.tint} />
                 <text x="110" y="115" textAnchor="middle" fill={palette.badgeText} fontSize="7.8" fontWeight="800">
+                  {packShort}
+                </text>
+              </>
+            )}
+          </g>
+        )}
+
+        {/* === FORM 10: HERBAL SOAP BAR & CARTON === */}
+        {form === 'Soap' && (
+          <g>
+            {/* Outer Carton Box */}
+            <rect
+              x="48"
+              y="38"
+              width="124"
+              height="74"
+              rx="10"
+              fill="#FFFFFF"
+              stroke={palette.primary}
+              strokeWidth="1.5"
+              strokeOpacity="0.45"
+            />
+            <rect x="48" y="38" width="124" height="22" rx="9" fill={`url(#cap-${product.id})`} />
+            <text x="110" y="52.5" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800" letterSpacing="0.8">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="110" y="75" textAnchor="middle" fill="#111827" fontSize="8" fontWeight="800">
+                  {wideLabel}
+                </text>
+                <text x="110" y="88" textAnchor="middle" fill="#64748B" fontSize="6.8" fontWeight="700">
+                  HERBAL BATHING BAR
+                </text>
+              </>
+            )}
+            {/* Sculpted Soap Bar Front Accent */}
+            <rect
+              x="70"
+              y="98"
+              width="80"
+              height="38"
+              rx="14"
+              fill={palette.tint}
+              stroke={palette.primary}
+              strokeWidth="1.4"
+              strokeOpacity="0.6"
+            />
+            <path d="M98 117 Q110 106 122 117 Q110 128 98 117 Z" fill={palette.primary} fillOpacity="0.75" />
+            {!compact && (
+              <text x="110" y="131" textAnchor="middle" fill={palette.badgeText} fontSize="6.8" fontWeight="800">
+                {packShort}
+              </text>
+            )}
+          </g>
+        )}
+
+        {/* === FORM 11: AYURVEDIC TOOTHPASTE === */}
+        {form === 'Toothpaste' && (
+          <g>
+            {/* Carton Box Behind */}
+            <rect
+              x="34"
+              y="46"
+              width="152"
+              height="48"
+              rx="7"
+              fill="#FFFFFF"
+              stroke={palette.primary}
+              strokeWidth="1.3"
+              strokeOpacity="0.45"
+            />
+            <rect x="34" y="46" width="44" height="48" rx="6" fill={`url(#cap-${product.id})`} />
+            <text x="56" y="73" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="900">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="130" y="66" textAnchor="middle" fill="#111827" fontSize="8" fontWeight="800">
+                  {wideLabel}
+                </text>
+                <text x="130" y="81" textAnchor="middle" fill={palette.badgeText} fontSize="7" fontWeight="700">
+                  HERBAL PASTE • {packShort}
+                </text>
+              </>
+            )}
+            {/* Foreground Tube */}
+            <rect x="44" y="106" width="12" height="26" rx="2" fill={palette.primaryDark} />
+            <path
+              d="M56 104 L144 108 L144 130 L56 134 Z"
+              fill={`url(#glass-${product.id})`}
+              stroke={palette.primary}
+              strokeWidth="1.2"
+              strokeOpacity="0.5"
+            />
+            <rect x="72" y="112" width="54" height="14" rx="4" fill={palette.primary} fillOpacity="0.88" />
+            <rect x="144" y="111" width="22" height="16" rx="4" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
+          </g>
+        )}
+
+        {/* === FORM 12: TOOTHBRUSH BLISTER PACK === */}
+        {form === 'Toothbrush' && (
+          <g>
+            {/* Hanging Blister Card */}
+            <rect
+              x="64"
+              y="22"
+              width="92"
+              height="120"
+              rx="12"
+              fill="#FFFFFF"
+              stroke="#CBD5E1"
+              strokeWidth="1.4"
+            />
+            <rect x="64" y="22" width="92" height="24" rx="10" fill={`url(#cap-${product.id})`} />
+            <circle cx="110" cy="29" r="3" fill="#FFFFFF" />
+            <text x="110" y="41" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="800">
+              {brandUpper}
+            </text>
+            {/* Left Brush */}
+            <rect x="92" y="55" width="11" height="16" rx="4" fill={palette.tint} stroke={palette.primary} strokeWidth="1" />
+            <line x1="95" y1="59" x2="100" y2="59" stroke={palette.primary} strokeWidth="1.5" />
+            <line x1="95" y1="63" x2="100" y2="63" stroke={palette.primary} strokeWidth="1.5" />
+            <line x1="95" y1="67" x2="100" y2="67" stroke={palette.primary} strokeWidth="1.5" />
+            <rect x="94.5" y="71" width="6" height="54" rx="3" fill={palette.primary} />
+            {/* Right Brush */}
+            <rect x="117" y="55" width="11" height="16" rx="4" fill="#ECFDF5" stroke="#0C831F" strokeWidth="1" />
+            <line x1="120" y1="59" x2="125" y2="59" stroke="#0C831F" strokeWidth="1.5" />
+            <line x1="120" y1="63" x2="125" y2="63" stroke="#0C831F" strokeWidth="1.5" />
+            <line x1="120" y1="67" x2="125" y2="67" stroke="#0C831F" strokeWidth="1.5" />
+            <rect x="119.5" y="71" width="6" height="54" rx="3" fill="#0C831F" />
+            {!compact && (
+              <text x="110" y="136" textAnchor="middle" fill={palette.badgeText} fontSize="7" fontWeight="800">
+                {packShort}
+              </text>
+            )}
+          </g>
+        )}
+
+        {/* === FORM 13: CREAM / OINTMENT JAR === */}
+        {form === 'Cream' && (
+          <g>
+            {/* Dome Cap */}
+            <path d="M62 60 C62 42 78 36 110 36 C142 36 158 42 158 60 Z" fill={`url(#cap-${product.id})`} />
+            {/* Wide Squat Jar Body */}
+            <rect
+              x="56"
+              y="60"
+              width="108"
+              height="74"
+              rx="18"
+              fill="#FFFFFF"
+              stroke={palette.primary}
+              strokeWidth="1.4"
+              strokeOpacity="0.45"
+            />
+            <rect x="64" y="72" width="92" height="50" rx="10" fill={palette.tint} />
+            <rect x="64" y="72" width="92" height="15" rx="6" fill={palette.primary} />
+            <text x="110" y="82.5" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="800">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="110" y="101" textAnchor="middle" fill="#111827" fontSize="7.6" fontWeight="800">
+                  {wideLabel}
+                </text>
+                <text x="110" y="114.5" textAnchor="middle" fill={palette.badgeText} fontSize="7" fontWeight="800">
+                  {packShort}
+                </text>
+              </>
+            )}
+          </g>
+        )}
+
+        {/* === FORM 14: DROPS DROPPER BOTTLE === */}
+        {form === 'Drops' && (
+          <g>
+            {/* Rubber Dropper Bulb */}
+            <path d="M101 18 C101 12 119 12 119 18 L121 31 L99 31 Z" fill="#1B2A21" />
+            <rect x="94" y="31" width="32" height="12" rx="3" fill={`url(#cap-${product.id})`} />
+            {/* Dropper Bottle Body */}
+            <rect
+              x="79"
+              y="46"
+              width="62"
+              height="92"
+              rx="14"
+              fill={`url(#amber-${product.id})`}
+            />
+            <rect x="85" y="64" width="50" height="56" rx="6" fill="#FFFFFF" />
+            <rect x="85" y="64" width="50" height="14" rx="4" fill={palette.primary} />
+            <text x="110" y="74" textAnchor="middle" fill="#FFFFFF" fontSize="7.8" fontWeight="800">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="110" y="92" textAnchor="middle" fill="#111827" fontSize="7" fontWeight="800">
+                  {narrowLabel}
+                </text>
+                <rect x="90" y="100" width="40" height="12" rx="6" fill={palette.tint} />
+                <text x="110" y="108.5" textAnchor="middle" fill={palette.badgeText} fontSize="6.5" fontWeight="800">
+                  {packShort}
+                </text>
+              </>
+            )}
+          </g>
+        )}
+
+        {/* === FORM 15: LOTION PUMP BOTTLE === */}
+        {form === 'Lotion' && (
+          <g>
+            {/* Pump Dispenser Spout */}
+            <path d="M98 18 L126 18 L126 24 L115 24 L115 32 L105 32 L105 24 L98 24 Z" fill="#1B2A21" />
+            <rect x="95" y="32" width="30" height="11" rx="3" fill={`url(#cap-${product.id})`} />
+            {/* Tall Bottle */}
+            <rect
+              x="76"
+              y="43"
+              width="68"
+              height="97"
+              rx="16"
+              fill={`url(#glass-${product.id})`}
+              stroke={palette.primary}
+              strokeWidth="1.3"
+              strokeOpacity="0.4"
+            />
+            <rect x="82" y="60" width="56" height="64" rx="8" fill="#FFFFFF" />
+            <rect x="82" y="60" width="56" height="15" rx="6" fill={palette.primary} />
+            <text x="110" y="70.5" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="800">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="110" y="90" textAnchor="middle" fill="#111827" fontSize="7.4" fontWeight="800">
+                  {narrowLabel}
+                </text>
+                <rect x="88" y="99" width="44" height="14" rx="7" fill={palette.tint} />
+                <text x="110" y="109" textAnchor="middle" fill={palette.badgeText} fontSize="7" fontWeight="800">
+                  {packShort}
+                </text>
+              </>
+            )}
+          </g>
+        )}
+
+        {/* === FALLBACK FOR POWDER & CUSTOM DOSAGE FORMS === */}
+        {!isKnownForm && (
+          <g>
+            <rect
+              x="64"
+              y="30"
+              width="92"
+              height="111"
+              rx="14"
+              fill="#FFFFFF"
+              stroke={palette.primary}
+              strokeWidth="1.5"
+              strokeOpacity="0.45"
+            />
+            <rect x="64" y="30" width="92" height="24" rx="10" fill={`url(#cap-${product.id})`} />
+            <text x="110" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="800">
+              {brandUpper}
+            </text>
+            {!compact && (
+              <>
+                <text x="110" y="74" textAnchor="middle" fill="#111827" fontSize="8" fontWeight="800">
+                  {wideLabel}
+                </text>
+                <text x="110" y="90" textAnchor="middle" fill="#64748B" fontSize="6.8" fontWeight="700">
+                  {formUpper}
+                </text>
+                <rect x="80" y="104" width="60" height="15" rx="7.5" fill={palette.tint} />
+                <text x="110" y="114.5" textAnchor="middle" fill={palette.badgeText} fontSize="7.2" fontWeight="800">
                   {packShort}
                 </text>
               </>

@@ -15,8 +15,12 @@ import {
   CheckCircle2,
   FlaskConical,
   ClipboardList,
+  ZoomIn,
+  ZoomOut,
+  Sparkles,
+  Check,
 } from 'lucide-react';
-import { DeliveryType, Product } from '@/types';
+import { CartItem, DeliveryType, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
@@ -27,6 +31,9 @@ interface MedicineDetailModalProps {
   onAddToCart: (product: Product) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   dispatchType?: DeliveryType;
+  allProducts?: Product[];
+  cart?: CartItem[];
+  onSelectProduct?: (product: Product) => void;
 }
 
 export function MedicineDetailModal({
@@ -36,14 +43,19 @@ export function MedicineDetailModal({
   onAddToCart,
   onUpdateQuantity,
   dispatchType = 'RAPIDO_CITY',
+  allProducts = [],
+  cart = [],
+  onSelectProduct,
 }: MedicineDetailModalProps) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [isZoomed, setIsZoomed] = useState(false);
 
   useEffect(() => {
     setActiveImageIdx(0);
     setFailedImages({});
+    setIsZoomed(false);
   }, [product?.id]);
 
   useEffect(() => {
@@ -73,6 +85,16 @@ export function MedicineDetailModal({
       ? Math.round(((product.mrp - product.sellingPrice) / product.mrp) * 100)
       : 0;
   const isLocal = dispatchType !== 'COURIER_OUTSIDE';
+
+  const pairedProducts = (() => {
+    if (!allProducts || allProducts.length === 0) return [];
+    const others = allProducts.filter(
+      (p) => p.id !== product.id && p.isLive && p.stockQuantity > 0
+    );
+    const sameCat = others.filter((p) => p.category === product.category);
+    const diffCat = others.filter((p) => p.category !== product.category);
+    return [...sameCat, ...diffCat].slice(0, 3);
+  })();
 
   return (
     <div
@@ -160,11 +182,35 @@ export function MedicineDetailModal({
                     alt={`${product.name} (${product.packSize}) by ${product.brand} — View ${activeImageIdx + 1}`}
                     width={420}
                     height={320}
+                    onClick={() => setIsZoomed((z) => !z)}
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [activeImageIdx]: true }))
                     }
-                    className="relative z-10 h-full w-full object-contain pointer-events-none select-none transition-transform duration-300"
+                    className={`relative z-10 h-full w-full object-contain select-none transition-transform duration-300 ${
+                      isZoomed ? 'scale-150 cursor-zoom-out' : 'cursor-zoom-in'
+                    }`}
                   />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsZoomed((z) => !z);
+                    }}
+                    className="absolute bottom-3 right-3 z-20 bg-[#1B2A21]/90 hover:bg-[#1B2A21] text-white text-[10.5px] font-bold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 cursor-pointer"
+                    aria-label={isZoomed ? 'Reset label zoom' : 'Zoom pack label'}
+                  >
+                    {isZoomed ? (
+                      <>
+                        <ZoomOut className="w-3.5 h-3.5" />
+                        <span>Reset Zoom</span>
+                      </>
+                    ) : (
+                      <>
+                        <ZoomIn className="w-3.5 h-3.5" />
+                        <span>Zoom Label</span>
+                      </>
+                    )}
+                  </button>
                 </>
               ) : (
                 <MedicinePackVisual product={product} className="w-full h-full" />
@@ -279,8 +325,38 @@ export function MedicineDetailModal({
               <span aria-hidden="true">•</span>
               <span className="inline-flex items-center gap-1 text-[#0C831F] font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>In Stock • Ready to Dispatch</span>
+                <span>100% Authentic Sealed Pack</span>
               </span>
+            </div>
+
+            {/* Pharmacy Authenticity & Statutory Metadata Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-100 text-[10.5px]">
+              <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                <div className="text-gray-500 font-semibold">Form</div>
+                <div className="font-bold text-gray-900 truncate">{product.form}</div>
+              </div>
+              <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                <div className="text-gray-500 font-semibold">Pack Size</div>
+                <div className="font-bold text-gray-900 truncate">{product.packSize}</div>
+              </div>
+              {product.batchNo && (
+                <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                  <div className="text-gray-500 font-semibold">Batch No.</div>
+                  <div className="font-bold text-gray-900 font-mono truncate">{product.batchNo}</div>
+                </div>
+              )}
+              {product.expiryDate && (
+                <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                  <div className="text-gray-500 font-semibold">Best Before</div>
+                  <div className="font-bold text-gray-900 font-mono truncate">{product.expiryDate}</div>
+                </div>
+              )}
+              {product.hsnCode && (
+                <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                  <div className="text-gray-500 font-semibold">HSN Code</div>
+                  <div className="font-bold text-gray-900 font-mono truncate">{product.hsnCode}</div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -322,6 +398,91 @@ export function MedicineDetailModal({
               </div>
             )}
           </div>
+
+          {/* 1mg/Blinkit Style: Frequently Paired for Complete Relief Rail */}
+          {pairedProducts.length > 0 && (
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#1B2A21] uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 text-[#9A3412]" />
+                  <span>Frequently Paired for Complete Relief</span>
+                </div>
+                <span className="text-[10px] font-bold text-[#0C831F]">1-Tap Add</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {pairedProducts.map((paired) => {
+                  const pairedQty =
+                    cart.find((c) => c.product.id === paired.id)?.quantity ?? 0;
+                  const pairedImg = paired.imageUrl || paired.images?.[0] || '';
+                  const showPairedPhoto = isVerifiedProductImageUrl(pairedImg);
+
+                  return (
+                    <div
+                      key={paired.id}
+                      className="rounded-xl border border-[#E5DAC6] bg-[#FAF8F4] p-2 flex sm:flex-col items-center sm:items-stretch justify-between gap-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectProduct?.(paired)}
+                        className="flex sm:flex-col items-center sm:items-start gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <div className="w-11 h-11 sm:w-full sm:h-20 rounded-lg bg-white border border-[#EFEAE0] flex items-center justify-center shrink-0 overflow-hidden">
+                          {showPairedPhoto ? (
+                            <img
+                              src={pairedImg}
+                              alt={paired.name}
+                              width={80}
+                              height={80}
+                              className="w-full h-full object-cover object-center"
+                            />
+                          ) : (
+                            <MedicinePackVisual product={paired} compact className="w-full h-full" />
+                          )}
+                        </div>
+                        <div className="min-w-0 w-full">
+                          <div className="text-[11px] font-bold text-gray-900 line-clamp-2 leading-tight">
+                            {paired.name}
+                          </div>
+                          <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                            {paired.packSize}
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex sm:items-center justify-between gap-2 shrink-0 sm:pt-1">
+                        <span className="text-xs font-extrabold text-gray-950 tabular-nums">
+                          ₹{paired.sellingPrice}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAddToCart(paired)}
+                          disabled={pairedQty >= paired.stockQuantity}
+                          className={`px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                            pairedQty > 0
+                              ? 'bg-[#0C831F] text-white'
+                              : 'bg-[#F2FBF4] border border-[#0C831F] text-[#0C831F] hover:bg-[#0C831F] hover:text-white'
+                          }`}
+                        >
+                          {pairedQty > 0 ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>{pairedQty}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" />
+                              <span>ADD</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sticky Bottom Price + Action Bar */}
