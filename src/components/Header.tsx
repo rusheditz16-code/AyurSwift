@@ -16,6 +16,7 @@ import {
   Truck,
   TrendingUp,
   MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
@@ -434,9 +435,12 @@ export function Header({
           <button
             type="button"
             onClick={onOpenLocationModal}
-            className="text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 -mx-1 hover:bg-[#F4EDE1]/80 transition-colors min-w-0 max-w-[205px] sm:max-w-[265px]"
+            className="text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 -mx-1 hover:bg-[#F4EDE1]/80 transition-colors min-w-0 max-w-[205px] sm:max-w-[275px]"
             aria-label={`Change delivery location. Currently ${currentLocation.area}, estimated ${isLocalExpress ? DELIVERY_PROMISE.localTimeShort : DELIVERY_PROMISE.courierTimeShort}`}
           >
+            <div className="hidden sm:block text-[9.5px] font-bold uppercase tracking-wider text-[#6B6256] leading-none mb-0.5">
+              Delivery Address
+            </div>
             <div className="flex items-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[13px] font-extrabold text-[#181B18] tracking-tight leading-tight">
               {isLocalExpress ? (
                 <>
@@ -640,42 +644,49 @@ export function Header({
         {renderSuggestionsDropdown()}
       </div>
 
-      {/* Row 2: Clearly Separated Category Navigation Bar */}
+      {/* Row 2: Apollo-Style Category & Condition Strip + Pharmacy Trust Seal */}
       <nav
         aria-label="Medicine Categories"
         className="border-t border-[#E6DFD3] bg-[#F4EDE1]/65"
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => onSelectCategory('ALL')}
-            aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
-            className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-              selectedCategory === 'ALL'
-                ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
-                : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
-            }`}
-          >
-            All Remedies
-          </button>
-          {navCategories.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => onSelectCategory(cat)}
-                aria-current={active ? 'page' : undefined}
-                className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                  active
-                    ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
-                    : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-10 flex items-center justify-between gap-3">
+          <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => onSelectCategory('ALL')}
+              aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
+              className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                selectedCategory === 'ALL'
+                  ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                  : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
+              }`}
+            >
+              All Medicines
+            </button>
+            {navCategories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => onSelectCategory(cat)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                    active
+                      ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                      : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1B2A21] shrink-0 pl-3 border-l border-[#DFD3BE]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
+            <span>100% Genuine Sealed • Official Bill</span>
+          </div>
         </div>
       </nav>
     </header>

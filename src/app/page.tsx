@@ -63,10 +63,13 @@ import {
   MessageCircle,
   Search,
   Truck,
+  ChevronLeft,
   ChevronRight,
   AlertCircle,
   RefreshCw,
   ShoppingCart,
+  Receipt,
+  Clock,
 } from 'lucide-react';
 
 const DEFAULT_LOCATION: LocationInfo = {
@@ -181,9 +184,19 @@ export default function StorefrontPage() {
   const [callbackPhone, setCallbackPhone] = useState('');
   const [callbackError, setCallbackError] = useState<string | null>(null);
   const [callbackSent, setCallbackSent] = useState(false);
+  const [heroSearchInput, setHeroSearchInput] = useState('');
 
   const catalogRef = useRef<HTMLElement>(null);
+  const dealShelfRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const scrollDealShelf = (direction: 'left' | 'right') => {
+    if (!dealShelfRef.current) return;
+    dealShelfRef.current.scrollBy({
+      left: direction === 'left' ? -520 : 520,
+      behavior: 'smooth',
+    });
+  };
 
   const showToast = useCallback((msg: string) => {
     setToastText(msg);
@@ -344,6 +357,14 @@ export default function StorefrontPage() {
     return counts;
   }, [inStockProducts]);
 
+  const brandCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    inStockProducts.forEach((p) => {
+      counts[p.brand] = (counts[p.brand] || 0) + 1;
+    });
+    return counts;
+  }, [inStockProducts]);
+
   // Show Health Concern tiles for every live category (preset + custom categories created in Admin)
   const visibleCategoryCards = useMemo(() => {
     const presetCards = CATEGORY_CARDS.filter((c) => (categoryCounts[c.id] || 0) > 0);
@@ -368,7 +389,7 @@ export default function StorefrontPage() {
     return [...presetCards, ...customCards];
   }, [availableCategories, categoryCounts]);
 
-  // Single focused 4-card Featured Savings row (1 highest-discount item per distinct category, zero repetition)
+  // Apollo-Style Horizontal "Value Deals & Hot Sellers" Shelf (up to 8 top-discount products)
   const featuredSavingsPicks = useMemo(() => {
     const sorted = [...inStockProducts].sort((a, b) => {
       const discA = a.mrp > 0 ? (a.mrp - a.sellingPrice) / a.mrp : 0;
@@ -376,15 +397,24 @@ export default function StorefrontPage() {
       return discB - discA;
     });
     const seenCat = new Set<string>();
-    const diverse: Product[] = [];
+    const pickedIds = new Set<string>();
+    const picks: Product[] = [];
     for (const p of sorted) {
       if (!seenCat.has(p.category)) {
         seenCat.add(p.category);
-        diverse.push(p);
+        pickedIds.add(p.id);
+        picks.push(p);
       }
-      if (diverse.length >= 4) break;
+      if (picks.length >= 8) break;
     }
-    return diverse;
+    for (const p of sorted) {
+      if (picks.length >= 8) break;
+      if (!pickedIds.has(p.id)) {
+        pickedIds.add(p.id);
+        picks.push(p);
+      }
+    }
+    return picks;
   }, [inStockProducts]);
 
   const isFilterActive =
@@ -542,6 +572,7 @@ export default function StorefrontPage() {
     setSelectedPriceRange('ALL');
     setSelectedDispatch('ALL');
     setSearchQuery('');
+    setHeroSearchInput('');
     setSortBy('FEATURED');
   };
 
@@ -678,12 +709,12 @@ export default function StorefrontPage() {
           </div>
         )}
 
-        {/* 2. Editorial Home Hero — Warm Sandalwood & Deep Apothecary Espresso (hidden while actively filtering/searching) */}
+        {/* 2. Apollo-Style "Buy Medicines & Essentials" Search Hero + Deal Spotlight */}
         {!isFilterActive && (
-          <section aria-label="AyurSwift store highlights">
-            <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-4 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
-              {/* Left Column: Core Promise & Primary Actions */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-4 sm:gap-5 relative z-10">
+          <section aria-label="AyurSwift pharmacy highlights">
+            <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-4 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
+              {/* Left Column: Apollo-Grade Pharmacy Headline, Embedded Hero Search & Quick Chips */}
+              <div className="lg:col-span-6 flex flex-col justify-between gap-4 relative z-10">
                 <div className="space-y-2.5 sm:space-y-3">
                   <div className="inline-flex items-center flex-wrap gap-1.5 bg-white border border-[#DFD3BE] px-3 py-1 rounded-full text-[11px] font-bold text-[#1F2421] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                     {isLocal ? (
@@ -710,7 +741,7 @@ export default function StorefrontPage() {
                   </div>
 
                   <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.13]">
-                    Authentic Ayurvedic &amp; OTC Essentials,{' '}
+                    Buy Authentic Ayurvedic &amp; OTC Medicines,{' '}
                     <span className="text-[#9A3412]">
                       {isLocal
                         ? 'delivered in your chosen slot.'
@@ -719,7 +750,7 @@ export default function StorefrontPage() {
                   </h1>
 
                   <p className="text-xs sm:text-sm text-[#4A463E] leading-relaxed font-medium max-w-lg">
-                    Genuine Ayurvedic &amp; wellness essentials dispatched from our Bhavnagar store.{' '}
+                    100% genuine sealed packs with sequential cash memo / GST billing.{' '}
                     {isLocal ? (
                       <strong className="text-[#181B18] font-bold">
                         Daily slots: {DELIVERY_PROMISE.localSlotsSummary} • ₹{settings.cityDeliveryFee} (Free above ₹{settings.cityFreeDeliveryAbove}).
@@ -732,13 +763,72 @@ export default function StorefrontPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 relative z-10">
+                {/* Apollo-Style Embedded Hero Search Bar */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const q = heroSearchInput.trim();
+                    if (!q) {
+                      scrollToCatalog();
+                      return;
+                    }
+                    setSearchQuery(q);
+                    scrollToCatalog();
+                  }}
+                  className="bg-white border border-[#DFD3BE] focus-within:border-[#1B2A21] focus-within:ring-4 focus-within:ring-[#1B2A21]/10 rounded-xl p-1.5 flex items-center gap-2 shadow-xs"
+                >
+                  <Search className="w-4 h-4 text-[#5C5346] ml-2 shrink-0" aria-hidden="true" />
+                  <label htmlFor="hero-medicine-search" className="sr-only">
+                    Search medicines, symptoms, or herbs
+                  </label>
+                  <input
+                    id="hero-medicine-search"
+                    type="text"
+                    value={heroSearchInput}
+                    onChange={(e) => setHeroSearchInput(e.target.value)}
+                    placeholder='Search medicines, herbs or symptoms (e.g. "acidity", "balm")...'
+                    className="flex-1 min-w-0 py-1.5 px-1 text-xs sm:text-sm text-[#181B18] placeholder:text-[#8A8277] bg-transparent focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-[#1B2A21] hover:bg-[#0C831F] text-[#FAF8F4] font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0 cursor-pointer"
+                  >
+                    Find
+                  </button>
+                </form>
+
+                {/* Popular Quick-Tap Apollo Search Chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold text-[#6B6256] mr-0.5">
+                    Popular:
+                  </span>
+                  {[
+                    { label: 'Pain Balm', symptomId: 'PAIN_JOINT' },
+                    { label: 'Gas & Acidity', symptomId: 'ACIDITY_GAS' },
+                    { label: 'Cough & Cold', symptomId: 'COUGH_IMMUNITY' },
+                    { label: 'Skin & Dental', symptomId: 'SKIN_DENTAL' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.symptomId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSymptom(chip.symptomId);
+                        scrollToCatalog();
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-white hover:bg-[#1B2A21] border border-[#DFD3BE] hover:border-[#1B2A21] text-[11px] font-bold text-[#1F2421] hover:text-white transition-colors cursor-pointer"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 relative z-10 pt-0.5">
                   <button
                     type="button"
                     onClick={scrollToCatalog}
                     className="bg-[#1B2A21] hover:bg-[#121D17] text-[#FAF8F4] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
                   >
-                    <span>Browse All Remedies</span>
+                    <span>Browse All Medicines</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
@@ -747,13 +837,13 @@ export default function StorefrontPage() {
                     className="bg-white hover:bg-[#FAF7F0] text-[#181B18] border border-[#D8CCB7] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                   >
                     <MessageCircle className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />
-                    <span>Quick Buy / WhatsApp</span>
+                    <span>WhatsApp Medicine List</span>
                   </button>
                 </div>
               </div>
 
               {/* Right Column: Brand Filter + Featured Value Spotlight */}
-              <div className="lg:col-span-7 relative z-10 min-w-0">
+              <div className="lg:col-span-6 relative z-10 min-w-0">
                 <HeroAnimatedShowcase
                   products={products}
                   onAddToCart={handleAddToCart}
@@ -769,24 +859,60 @@ export default function StorefrontPage() {
           </section>
         )}
 
-        {/* 3. Compact Horizontal Trust & Delivery Strip (No Oversized Cards, Zero Truncation) */}
+        {/* 3. Apollo Pharmacy's 4 Signature Quick-Action Pharmacy Cards */}
         {!isFilterActive && (
-          <section aria-label="Delivery and order verification summary">
-            <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-100 overflow-hidden">
+          <section aria-label="Apollo-style quick pharmacy actions">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setIsQuickBuyModalOpen(true)}
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-[#9A3412] flex items-center justify-center shrink-0">
+                  <MessageCircle className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
+                    Order via WhatsApp List
+                  </div>
+                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
+                    Type medicine list or inquire
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsOrderTrackingOpen(true)}
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#F4EDE1] border border-[#DFD3BE] text-[#1B2A21] flex items-center justify-center shrink-0">
+                  <Receipt className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
+                    Track &amp; Download Bill
+                  </div>
+                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
+                    Live order &amp; official invoice
+                  </p>
+                </div>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setIsLocationModalOpen(true)}
-                className="px-4 py-3 flex items-center gap-3 text-left hover:bg-emerald-50/50 transition-colors cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[#0C831F] flex items-center justify-center shrink-0">
-                  <Zap className="w-4 h-4" aria-hidden="true" />
+                <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
+                  <Clock className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-gray-950 leading-tight">
-                    Bhavnagar Slots ({DELIVERY_PROMISE.localSlotsSummary})
+                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
+                    Bhavnagar Slot Delivery
                   </div>
-                  <p className="text-[11px] text-gray-600 mt-0.5 leading-snug">
-                    Next: {nextSlotCountdown.shortText} • ₹{settings.cityDeliveryFee} (Free above ₹{settings.cityFreeDeliveryAbove})
+                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
+                    {nextSlotCountdown.shortText} • Free &gt; ₹{settings.cityFreeDeliveryAbove}
                   </p>
                 </div>
               </button>
@@ -797,56 +923,50 @@ export default function StorefrontPage() {
                   handleSelectDispatchFilter('COURIER_OUTSIDE');
                   scrollToCatalog();
                 }}
-                className="px-4 py-3 flex items-center gap-3 text-left hover:bg-teal-50/50 transition-colors cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0F766E]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200/80 text-teal-700 flex items-center justify-center shrink-0">
-                  <Truck className="w-4 h-4" aria-hidden="true" />
+                <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-[#0F766E] flex items-center justify-center shrink-0">
+                  <Truck className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-gray-950 leading-tight">
-                    All-India Courier ({DELIVERY_PROMISE.courierTimeShort})
+                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
+                    All-India Courier
                   </div>
-                  <p className="text-[11px] text-gray-600 mt-0.5 leading-snug">
-                    Flat ₹{settings.courierDeliveryFee} tracked parcel
+                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
+                    Flat ₹{settings.courierDeliveryFee} • {DELIVERY_PROMISE.courierTimeShort} Pan-India
                   </p>
                 </div>
               </button>
-
-              <div className="px-4 py-3 flex items-center gap-3 text-left">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[#0C831F] flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-gray-950 leading-tight">
-                    Stock Checked Before Confirmation
-                  </div>
-                  <p className="text-[11px] text-gray-600 mt-0.5 leading-snug">
-                    Direct UPI (₹0 gateway fee)
-                  </p>
-                </div>
-              </div>
             </div>
           </section>
         )}
 
-        {/* 4. Shop by Health Concern — Focused Shortcut Cards (Only Active Categories) */}
+        {/* 4. Apollo-Style "Browse by Health Conditions" Horizontal Tile Grid */}
         {!isFilterActive && visibleCategoryCards.length > 0 && (
           <section aria-labelledby="health-concern-heading" className="space-y-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h2
                   id="health-concern-heading"
-                  className="font-extrabold text-lg sm:text-xl text-gray-950 tracking-tight"
+                  className="font-extrabold text-lg sm:text-xl text-[#181B18] tracking-tight"
                 >
-                  Shop by Health Concern
+                  Browse by Health Conditions
                 </h2>
-                <p className="text-xs text-gray-600 mt-0.5">
-                  Jump directly to verified OTC categories ready for dispatch
+                <p className="text-xs text-[#5C5346] mt-0.5">
+                  Jump directly to verified remedies grouped by everyday health need
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={scrollToCatalog}
+                className="text-xs font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <span>View All</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
               {visibleCategoryCards.map((cat) => {
                 const Icon = cat.icon;
                 const count = categoryCounts[cat.id] || 0;
@@ -861,32 +981,32 @@ export default function StorefrontPage() {
                       scrollToCatalog();
                     }}
                     aria-pressed={isSelected}
-                    className={`group p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`group p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 sm:gap-3 ${
                       isSelected
                         ? 'bg-[#ECFDF3] border-[#0C831F] ring-2 ring-[#0C831F]/25 shadow-sm'
-                        : 'bg-white border-gray-200/90 hover:border-[#0C831F]/50 hover:shadow-sm'
+                        : 'bg-white border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-1 mb-3">
-                      <div
-                        className={`w-10 h-10 rounded-xl ${cat.bg} border ${cat.border} ${cat.iconColor} flex items-center justify-center transition-transform group-hover:scale-105`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      {isSelected ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#0C831F] shrink-0" />
-                      ) : (
-                        <span className="text-[11px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md tabular-nums">
-                          {count}
-                        </span>
-                      )}
+                    <div
+                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl ${cat.bg} border ${cat.border} ${cat.iconColor} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
+                    >
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <div>
-                      <div className="font-extrabold text-xs sm:text-[13px] text-gray-950 line-clamp-1">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-extrabold text-xs sm:text-[13px] text-[#181B18] line-clamp-1">
                         {cat.title}
                       </div>
-                      <div className="text-[11px] text-gray-600 line-clamp-1 mt-0.5">
+                      <div className="text-[10.5px] text-[#5C5346] line-clamp-1 mt-0.5">
                         {cat.sub}
+                      </div>
+                      <div className="mt-1 flex items-center gap-1">
+                        {isSelected ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
+                        ) : (
+                          <span className="text-[10px] font-bold text-[#5C5346] bg-[#FAF8F4] border border-[#E5DAC6] px-1.5 py-0.2 rounded tabular-nums">
+                            {count} items
+                          </span>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -896,35 +1016,56 @@ export default function StorefrontPage() {
           </section>
         )}
 
-        {/* 5. Single Focused Featured Savings Row (1 Top Deal per Distinct Category) */}
+        {/* 5. Apollo-Style Horizontal Scrollable "Value Deals & Hot Sellers" Shelf */}
         {!isFilterActive && featuredSavingsPicks.length > 0 && (
           <section aria-labelledby="featured-savings-heading" className="space-y-3.5">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2
                   id="featured-savings-heading"
-                  className="font-extrabold text-lg sm:text-xl text-gray-950 tracking-tight"
+                  className="font-extrabold text-lg sm:text-xl text-[#181B18] tracking-tight"
                 >
-                  Top Savings Across Categories
+                  Value Deals &amp; Top Discounts
                 </h2>
-                <p className="text-xs text-gray-600 mt-0.5">
-                  Highest verified MRP discounts across pain relief, digestion, immunity &amp; wellness
+                <p className="text-xs text-[#5C5346] mt-0.5">
+                  Highest verified MRP savings across pain relief, digestion, immunity &amp; personal care
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy('DISCOUNT_DESC');
-                  scrollToCatalog();
-                }}
-                className="text-xs sm:text-sm font-bold text-[#0C831F] hover:text-[#096B19] inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <span>Sort all by discount</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollDealShelf('left')}
+                  aria-label="Scroll deals left"
+                  className="hidden sm:flex w-8 h-8 rounded-full bg-white border border-[#DFD3BE] hover:bg-[#1B2A21] hover:text-white text-[#181B18] items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollDealShelf('right')}
+                  aria-label="Scroll deals right"
+                  className="hidden sm:flex w-8 h-8 rounded-full bg-white border border-[#DFD3BE] hover:bg-[#1B2A21] hover:text-white text-[#181B18] items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortBy('DISCOUNT_DESC');
+                    scrollToCatalog();
+                  }}
+                  className="text-xs sm:text-sm font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer ml-1"
+                >
+                  <span>View All Deals</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div
+              ref={dealShelfRef}
+              className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-2"
+            >
               {featuredSavingsPicks.map((product) => {
                 const qty = cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
                 return (
@@ -936,7 +1077,84 @@ export default function StorefrontPage() {
                     onUpdateQuantity={handleUpdateQuantity}
                     onViewDetails={(p) => setSelectedMedicineDetails(p)}
                     dispatchType={activeDispatchType}
+                    compact
                   />
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 5B. Apollo-Style Dedicated "Shop by Trusted Brand" Interactive Strip */}
+        {!isFilterActive && availableBrands.length > 0 && (
+          <section aria-labelledby="shop-by-brand-heading" className="space-y-3">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <h2
+                  id="shop-by-brand-heading"
+                  className="font-extrabold text-lg sm:text-xl text-[#181B18] tracking-tight"
+                >
+                  Shop by Trusted Brand
+                </h2>
+                <p className="text-xs text-[#5C5346] mt-0.5">
+                  Filter authentic sealed remedies by manufacturer or brand
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={scrollToCatalog}
+                className="text-xs font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <span>All Brands</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {availableBrands.map((brand) => {
+                const isSelected = selectedBrand === brand;
+                const count = brandCounts[brand] || 0;
+                const initials = brand
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => w[0]?.toUpperCase() || '')
+                  .join('');
+
+                return (
+                  <button
+                    key={brand}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBrand(isSelected ? 'ALL' : brand);
+                      scrollToCatalog();
+                    }}
+                    aria-pressed={isSelected}
+                    className={`min-w-[148px] sm:min-w-0 p-3 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer shrink-0 ${
+                      isSelected
+                        ? 'bg-[#1B2A21] border-[#1B2A21] text-white shadow-sm'
+                        : 'bg-white border-[#E5DAC6] hover:border-[#1B2A21]/50 text-[#181B18] hover:shadow-sm'
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                        isSelected
+                          ? 'bg-white/15 text-amber-200 border border-white/20'
+                          : 'bg-[#F4EDE1] text-[#9A3412] border border-[#E2D8C6]'
+                      }`}
+                    >
+                      {initials || brand.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold truncate">{brand}</div>
+                      <div
+                        className={`text-[10.5px] font-semibold tabular-nums ${
+                          isSelected ? 'text-stone-300' : 'text-[#5C5346]'
+                        }`}
+                      >
+                        {count} {count === 1 ? 'Product' : 'Products'}
+                      </div>
+                    </div>
+                  </button>
                 );
               })}
             </div>

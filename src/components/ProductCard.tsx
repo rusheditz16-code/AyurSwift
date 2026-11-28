@@ -61,7 +61,7 @@ export function ProductCard({
   return (
     <article
       className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_14px_32px_-12px_rgba(27,42,33,0.18)] transition-all duration-200 overflow-hidden group relative ${
-        compact ? 'w-[216px] sm:w-[248px] shrink-0' : 'w-full'
+        compact ? 'w-[210px] sm:w-[238px] shrink-0 snap-start' : 'w-full'
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
@@ -95,7 +95,7 @@ export function ProductCard({
         onMouseLeave={() => {
           if (hasMultiplePhotos) setActiveImgIdx(0);
         }}
-        className={`relative w-full aspect-[4/5] bg-[#F8F6F1] group-hover:bg-[#F4EDE1]/65 border-b border-[#EFEAE0] transition-colors flex items-center justify-center overflow-hidden ${
+        className={`relative w-full aspect-[11/10] bg-[#F8F6F1] group-hover:bg-[#F4EDE1]/65 border-b border-[#EFEAE0] transition-colors flex items-center justify-center overflow-hidden ${
           showPhoto ? 'p-0' : 'p-3'
         }`}
       >
@@ -231,23 +231,23 @@ export function ProductCard({
           </span>
         </div>
 
-        {/* Bottom Price, Exact ₹ Savings + Accessible Add / Stepper */}
-        <div className="pt-3 mt-auto flex items-end justify-between gap-1.5 border-t border-[#EFEAE0] mt-2.5">
-          <div className="leading-tight min-w-0">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
+        {/* Apollo-Style 2-Tier Pricing + Full-Width Thumb CTA / Stepper */}
+        <div className="pt-2.5 mt-auto space-y-2.5 border-t border-[#EFEAE0] mt-2.5">
+          <div className="flex items-center justify-between gap-1.5 leading-tight">
+            <div className="flex items-baseline gap-1.5 min-w-0">
               <span className="font-extrabold text-[15px] sm:text-base text-[#181B18] tabular-nums">
                 ₹{product.sellingPrice}
               </span>
               {product.mrp > product.sellingPrice && (
                 <span className="text-[10.5px] sm:text-[11px] text-[#8A8277] line-through tabular-nums">
-                  ₹{product.mrp}
+                  MRP ₹{product.mrp}
                 </span>
               )}
             </div>
             {rupeeSavings > 0 && (
-              <div className="text-[10px] font-extrabold text-[#0C831F] tabular-nums mt-0.5">
+              <span className="text-[10px] font-extrabold text-[#0C831F] bg-[#ECFDF3] border border-[#BBF7D0] px-1.5 py-0.5 rounded tabular-nums shrink-0">
                 Save ₹{rupeeSavings}
-              </div>
+              </span>
             )}
           </div>
 
@@ -255,36 +255,37 @@ export function ProductCard({
             <button
               type="button"
               onClick={() => onAddToCart(product)}
-              className="h-9 px-3.5 sm:px-4 rounded-xl border border-[#0C831F] bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white font-extrabold text-xs tracking-wide transition-all active:scale-95 shadow-2xs cursor-pointer shrink-0"
+              className="w-full h-9 rounded-xl bg-[#1B2A21] hover:bg-[#0C831F] text-white font-extrabold text-[11.5px] sm:text-xs tracking-wide transition-all active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
               aria-label={`Add ${product.name} to cart`}
             >
-              ADD
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>ADD TO CART</span>
             </button>
           ) : (
             <div
-              className="h-9 flex items-center bg-[#0C831F] text-white rounded-xl shadow-sm shadow-[#0C831F]/25 overflow-hidden animate-badge-pop shrink-0"
+              className="w-full h-9 flex items-center justify-between px-1 bg-[#0C831F] text-white rounded-xl shadow-sm shadow-[#0C831F]/25 overflow-hidden animate-badge-pop"
               role="group"
               aria-label={`Quantity in cart for ${product.name}`}
             >
               <button
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart - 1)}
-                className="w-7.5 sm:w-8 h-full hover:bg-[#096B19] transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-9 h-7 rounded-lg hover:bg-[#096B19] transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Decrease quantity for ${product.name}`}
               >
                 <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
               <span
-                className="min-w-[22px] sm:min-w-[24px] text-center text-xs font-extrabold tabular-nums"
+                className="text-xs font-extrabold tabular-nums"
                 aria-live="polite"
               >
-                {quantityInCart}
+                {quantityInCart} in Cart
               </span>
               <button
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart + 1)}
                 disabled={quantityInCart >= product.stockQuantity}
-                className="w-7.5 sm:w-8 h-full hover:bg-[#096B19] disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-9 h-7 rounded-lg hover:bg-[#096B19] disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Increase quantity for ${product.name}`}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
