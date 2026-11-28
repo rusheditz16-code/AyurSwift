@@ -134,7 +134,7 @@ export function HeroAnimatedShowcase({
             Value Spotlight • {currentDeal.category}
           </span>
           {discountPct > 0 && (
-            <span className="text-[10.5px] font-extrabold bg-[#9A3412] text-[#FFFBF5] px-2.5 py-0.5 rounded-md tracking-wide tabular-nums shrink-0">
+            <span className="text-[10.5px] font-extrabold bg-[#0C831F] text-white px-2.5 py-0.5 rounded-md tracking-wide tabular-nums shrink-0">
               SAVE {discountPct}%
             </span>
           )}
@@ -165,7 +165,7 @@ export function HeroAnimatedShowcase({
           </div>
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#9A3412] truncate">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0C831F] truncate">
               {currentDeal.brand} • {currentDeal.packSize}
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#181B18] line-clamp-2 leading-snug">
@@ -257,7 +257,7 @@ export function HeroAnimatedShowcase({
                   aria-current={idx === activeIdx % spotlightPool.length ? 'true' : undefined}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === activeIdx % spotlightPool.length
-                      ? 'w-5 bg-[#9A3412]'
+                      ? 'w-5 bg-[#0C831F]'
                       : 'w-1.5 bg-[#D5CBB9] hover:bg-[#A69B89]'
                   }`}
                 />

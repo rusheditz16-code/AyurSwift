@@ -228,7 +228,7 @@ export function Header({
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#1B2A21] hover:text-white border border-[#DFD3BE] text-[11.5px] font-bold text-[#1F2421] transition-colors cursor-pointer"
                     >
-                      <Tag className="w-3 h-3 text-[#9A3412]" />
+                      <Tag className="w-3 h-3 text-[#0C831F]" />
                       <span>{cat}</span>
                     </button>
                   ))}
@@ -452,7 +452,7 @@ export function Header({
                     <span
                       className={`hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-extrabold tracking-tight shrink-0 ${
                         nextSlotCountdown.isUrgent
-                          ? 'bg-[#9A3412] text-white'
+                          ? 'bg-[#15803D] text-white'
                           : 'bg-[#ECFDF3] text-[#0C831F] border border-[#BBF7D0]'
                       }`}
                     >
@@ -468,7 +468,7 @@ export function Header({
               )}
             </div>
             <div className="flex items-center gap-1 text-[11px] text-[#5C5346] font-medium mt-0.5">
-              <MapPin className="w-3 h-3 text-[#9A3412] shrink-0 hidden sm:inline" />
+              <MapPin className="w-3 h-3 text-[#0C831F] shrink-0 hidden sm:inline" />
               <span className="truncate">
                 {currentLocation.area}
                 {currentLocation.pincode && currentLocation.pincode !== 'Other'
@@ -545,7 +545,7 @@ export function Header({
             onClick={onOpenQuickBuyModal}
             className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#F4EDE1] border border-[#DFD3BE] text-[#181B18] text-xs font-bold transition-all active:scale-95 cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-[#9A3412] fill-[#9A3412]/15" />
+            <Zap className="w-3.5 h-3.5 text-[#0C831F] fill-[#0C831F]/15" />
             <span>Quick Buy</span>
           </button>
 
@@ -636,7 +636,7 @@ export function Header({
               onClick={onOpenQuickBuyModal}
               className="mr-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#DFD3BE] text-[#181B18] text-[10.5px] font-extrabold flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <Zap className="w-3 h-3 text-[#9A3412]" />
+              <Zap className="w-3 h-3 text-[#0C831F]" />
               <span>Quick Buy</span>
             </button>
           )}

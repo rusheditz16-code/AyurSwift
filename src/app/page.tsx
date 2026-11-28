@@ -113,9 +113,9 @@ const CATEGORY_CARDS = [
     title: 'Skin & Hair',
     sub: 'Aloe gel, paste & oil',
     icon: Sparkles,
-    bg: 'bg-rose-50',
-    iconColor: 'text-rose-700',
-    border: 'border-rose-200/80',
+    bg: 'bg-emerald-50',
+    iconColor: 'text-[#0C831F]',
+    border: 'border-emerald-200/80',
   },
   {
     id: 'Liver & Detox',
@@ -720,7 +720,7 @@ export default function StorefrontPage() {
                     {isLocal ? (
                       <span className="w-2 h-2 rounded-full bg-[#15803D] shrink-0" aria-hidden="true" />
                     ) : (
-                      <Truck className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />
+                      <Truck className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
                     )}
                     <span>
                       {isLocal
@@ -731,7 +731,7 @@ export default function StorefrontPage() {
                       <span
                         className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
                           nextSlotCountdown.isUrgent
-                            ? 'bg-[#9A3412] text-white'
+                            ? 'bg-[#15803D] text-white'
                             : 'bg-[#ECFDF3] text-[#0C831F]'
                         }`}
                       >
@@ -742,7 +742,7 @@ export default function StorefrontPage() {
 
                   <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.13]">
                     Buy Authentic Ayurvedic &amp; OTC Medicines,{' '}
-                    <span className="text-[#9A3412]">
+                    <span className="text-[#0C831F]">
                       {isLocal
                         ? 'delivered in your chosen slot.'
                         : `delivered in ${DELIVERY_PROMISE.courierTimeShort}.`}
@@ -836,7 +836,7 @@ export default function StorefrontPage() {
                     onClick={() => setIsQuickBuyModalOpen(true)}
                     className="bg-white hover:bg-[#FAF7F0] text-[#181B18] border border-[#D8CCB7] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                   >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />
+                    <MessageCircle className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
                     <span>WhatsApp Medicine List</span>
                   </button>
                 </div>
@@ -868,7 +868,7 @@ export default function StorefrontPage() {
                 onClick={() => setIsQuickBuyModalOpen(true)}
                 className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-[#9A3412] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
                   <MessageCircle className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
@@ -959,7 +959,7 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="text-xs font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-xs font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <span>View All</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1054,7 +1054,7 @@ export default function StorefrontPage() {
                     setSortBy('DISCOUNT_DESC');
                     scrollToCatalog();
                   }}
-                  className="text-xs sm:text-sm font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer ml-1"
+                  className="text-xs sm:text-sm font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer ml-1"
                 >
                   <span>View All Deals</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1103,7 +1103,7 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="text-xs font-bold text-[#9A3412] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-xs font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <span>All Brands</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1139,7 +1139,7 @@ export default function StorefrontPage() {
                       className={`w-9 h-9 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${
                         isSelected
                           ? 'bg-white/15 text-amber-200 border border-white/20'
-                          : 'bg-[#F4EDE1] text-[#9A3412] border border-[#E2D8C6]'
+                          : 'bg-[#ECFDF3] text-[#0C831F] border border-[#BBF7D0]'
                       }`}
                     >
                       {initials || brand.slice(0, 2).toUpperCase()}
@@ -1200,7 +1200,7 @@ export default function StorefrontPage() {
               {selectedSymptom !== 'ALL' && (
                 <>
                   <ChevronRight className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
-                  <span className="text-[#9A3412] font-bold">{activeSymptomLabel}</span>
+                  <span className="text-[#0C831F] font-bold">{activeSymptomLabel}</span>
                 </>
               )}
               {selectedCategory !== 'ALL' && (
@@ -1250,7 +1250,7 @@ export default function StorefrontPage() {
             aria-label="Shop by Symptom and Relief"
             className="bg-white rounded-2xl border border-[#E5DAC6] px-3.5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar shadow-2xs"
           >
-            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#9A3412] shrink-0 whitespace-nowrap">
+            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0C831F] shrink-0 whitespace-nowrap">
               Relief Finder:
             </span>
             {SYMPTOM_RELIEF_PILLS.map((pill) => {
@@ -1566,7 +1566,7 @@ export default function StorefrontPage() {
         >
           <LayoutGrid className="w-5 h-5 mb-0.5" />
           {activeFilterCount > 0 && (
-            <span className="absolute top-0.5 right-2 bg-[#9A3412] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
+            <span className="absolute top-0.5 right-2 bg-[#0C831F] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
               {activeFilterCount}
             </span>
           )}

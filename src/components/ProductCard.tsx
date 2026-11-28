@@ -67,7 +67,7 @@ export function ProductCard({
     >
       {/* Verified Discount Pill */}
       {discountPercent > 0 && (
-        <div className="absolute top-2.5 left-2.5 z-10 bg-[#9A3412] text-[#FFFBF5] text-[10px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-md shadow-xs tracking-wide tabular-nums pointer-events-none">
+        <div className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-md shadow-xs tracking-wide tabular-nums pointer-events-none">
           {discountPercent}% OFF
         </div>
       )}
@@ -175,7 +175,7 @@ export function ProductCard({
       <div className="p-2.5 sm:p-3.5 flex flex-col flex-1">
         {/* Brand Eyebrow & Optional Highlight Badge */}
         <div className="flex items-center justify-between gap-1.5 mb-1">
-          <span className="text-[10px] sm:text-[11px] font-extrabold text-[#9A3412] uppercase tracking-wide truncate">
+          <span className="text-[10px] sm:text-[11px] font-extrabold text-[#0F766E] uppercase tracking-wide truncate">
             {product.brand}
           </span>
           {product.badgeText && (

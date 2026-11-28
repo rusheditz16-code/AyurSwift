@@ -404,7 +404,7 @@ export function MedicineDetailModal({
             <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#1B2A21] uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5 text-[#9A3412]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#0C831F]" />
                   <span>Frequently Paired for Complete Relief</span>
                 </div>
                 <span className="text-[10px] font-bold text-[#0C831F]">1-Tap Add</span>
