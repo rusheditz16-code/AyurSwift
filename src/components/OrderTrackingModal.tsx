@@ -82,6 +82,7 @@ export function OrderTrackingModal({
     window.addEventListener('keydown', onKey);
     return () => {
       clearInterval(interval);
+      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
     };
@@ -194,10 +195,11 @@ export function OrderTrackingModal({
   const merchantPhoneClean = (settings.merchantWhatsApp || '919624766242').replace(/\D/g, '');
 
   return (
-    <div
-      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-fade-in"
-      onClick={onClose}
-    >
+    <>
+      <div
+        className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs overscroll-contain animate-fade-in"
+        onClick={onClose}
+      >
       <div
         role="dialog"
         aria-modal="true"
@@ -244,7 +246,7 @@ export function OrderTrackingModal({
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto thin-scrollbar flex-1 bg-[#F8FAFC]">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain thin-scrollbar flex-1 bg-[#F8F6F1]">
           {!hasConsent && (
             <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <div className="flex items-start gap-2 min-w-0">
@@ -279,6 +281,7 @@ export function OrderTrackingModal({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
               handlePerformLookup(searchId);
             }}
             className="space-y-1.5"
@@ -345,6 +348,7 @@ export function OrderTrackingModal({
           )}
         </div>
       </div>
+      </div>
 
       <InvoiceModal
         order={viewingBillOrder}
@@ -353,6 +357,6 @@ export function OrderTrackingModal({
         settings={settings}
         initialFormat="A4"
       />
-    </div>
+    </>
   );
 }

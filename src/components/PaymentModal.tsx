@@ -139,11 +139,7 @@ export function PaymentModal({
     upiUri
   )}`;
 
-  const effectiveUtr = (utrNumber || savedUtr || '').trim();
   const baseWhatsAppUrl = generateWhatsAppOrderUrl(order, settings.merchantWhatsApp);
-  const whatsAppUrl = effectiveUtr
-    ? `${baseWhatsAppUrl}${encodeURIComponent(`\n\n✅ UPI Paid — UTR / Ref: ${effectiveUtr}`)}`
-    : baseWhatsAppUrl;
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(settings.merchantUpiId);
@@ -188,14 +184,29 @@ export function PaymentModal({
 
   const handleWhatsAppConfirmClick = async () => {
     const clean = utrNumber.replace(/[^a-zA-Z0-9]/g, '').trim();
-    if (order.paymentMethod === 'UPI' && clean.length >= 6 && clean !== savedUtr) {
-      await handleSaveUtr();
+    const popup = window.open('about:blank', '_blank');
+    let finalUrl = baseWhatsAppUrl;
+
+    if (order.paymentMethod === 'UPI' && clean.length >= 6) {
+      if (clean === savedUtr) {
+        finalUrl = `${baseWhatsAppUrl}${encodeURIComponent(`\n\n✅ UPI Paid — UTR / Ref: ${clean}`)}`;
+      } else {
+        const savedOk = await handleSaveUtr();
+        if (savedOk) {
+          finalUrl = `${baseWhatsAppUrl}${encodeURIComponent(`\n\n✅ UPI Paid — UTR / Ref: ${clean}`)}`;
+        }
+      }
     }
-    window.open(whatsAppUrl, '_blank');
+
+    if (popup && !popup.closed) {
+      popup.location.href = finalUrl;
+    } else {
+      window.open(finalUrl, '_blank');
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-70 overflow-y-auto bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+    <div className="fixed inset-0 z-70 overflow-y-auto overscroll-contain bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
       <div
         role="dialog"
         aria-modal="true"
@@ -238,7 +249,7 @@ export function PaymentModal({
           </p>
         </div>
 
-        <div className="p-5 space-y-4 bg-[#F8FAFC]">
+        <div className="p-5 space-y-4 bg-[#F8F6F1]">
           {/* Order Summary */}
           <div className="bg-white rounded-2xl p-3.5 text-xs space-y-2 border border-gray-200/80 shadow-2xs">
             <div className="flex justify-between items-center">

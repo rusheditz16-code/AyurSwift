@@ -9,6 +9,12 @@ import {
   persistOffloadedProductImages,
   prepareOffloadedProductImages,
 } from '@/lib/productImages';
+import {
+  cleanProductText,
+  deduplicatePublicCatalog,
+  inferAccurateProductForm,
+  normalizeProductMetadata,
+} from '@/lib/productUtils';
 import { Product } from '@/types';
 import {
   checkMemoryRateLimit,
@@ -61,12 +67,16 @@ export async function GET(request: NextRequest) {
         success: true,
         source: 'fallback',
         products: isPublicMode
-          ? INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0).map((p) => ({
-              ...p,
-              agencyCostPrice: 0,
-              stockQuantity: Math.min(p.stockQuantity, MAX_CUSTOMER_ORDER_QTY),
-            }))
-          : INITIAL_PRODUCTS,
+          ? deduplicatePublicCatalog(
+              INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0).map((p) =>
+                normalizeProductMetadata({
+                  ...p,
+                  agencyCostPrice: 0,
+                  stockQuantity: Math.min(p.stockQuantity, MAX_CUSTOMER_ORDER_QTY),
+                })
+              )
+            )
+          : INITIAL_PRODUCTS.map(normalizeProductMetadata),
       },
       { headers: NO_STORE_HEADERS }
     );
@@ -144,7 +154,7 @@ export async function GET(request: NextRequest) {
     );
 
     const filtered = isPublicMode
-      ? mapped.filter((p) => p.isLive && p.stockQuantity > 0)
+      ? deduplicatePublicCatalog(mapped.filter((p) => p.isLive && p.stockQuantity > 0))
       : mapped;
 
     return NextResponse.json(
@@ -364,14 +374,15 @@ export async function POST(request: NextRequest) {
     const name = sanitizeText(body.name, 120);
     const brand = sanitizeText(body.brand, 80);
     const category = sanitizeText(body.category, 80);
+    const manufacturer = cleanProductText(sanitizeText(body.manufacturer, 100));
     const packSize = sanitizeText(body.packSize, 60);
-    const manufacturer = sanitizeText(body.manufacturer, 100);
-    const form = sanitizeText(body.form, 40);
-    const indications = sanitizeText(body.indications, 500);
-    const dosage = sanitizeText(body.dosage, 350);
-    const composition = sanitizeText(body.composition, 500);
-    const safetyAdvice = sanitizeText(body.safetyAdvice, 350);
-    const badgeText = sanitizeText(body.badgeText, 40);
+    const rawForm = sanitizeText(body.form, 40) || 'Tablets';
+    const form = inferAccurateProductForm(name, packSize, rawForm);
+    const indications = cleanProductText(sanitizeText(body.indications, 500));
+    const dosage = cleanProductText(sanitizeText(body.dosage, 350));
+    const composition = cleanProductText(sanitizeText(body.composition, 500));
+    const safetyAdvice = cleanProductText(sanitizeText(body.safetyAdvice, 350));
+    const badgeText = cleanProductText(sanitizeText(body.badgeText, 100));
     const hsnCode = sanitizeText(body.hsnCode, 16).replace(/[^0-9A-Za-z]/g, '');
     const batchNo = sanitizeText(body.batchNo, 40);
     const expiryDate = sanitizeText(body.expiryDate, 20);
@@ -413,6 +424,16 @@ export async function POST(request: NextRequest) {
           success: false,
           error:
             'Please fill Name, Brand, Category, Pack Size, MRP (>0), Selling Price (>0), and valid Stock.',
+        },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (sellingPrice > mrp) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Selling Price cannot exceed MRP.',
         },
         { status: 400, headers: NO_STORE_HEADERS }
       );

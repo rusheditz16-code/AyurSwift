@@ -57,7 +57,7 @@ export function LocationModal({
 
   return (
     <div
-      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs overscroll-contain animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -112,7 +112,7 @@ export function LocationModal({
         </div>
 
         {/* Areas List */}
-        <div className="p-3 max-h-80 overflow-y-auto thin-scrollbar space-y-3">
+        <div className="p-3 max-h-80 overflow-y-auto overscroll-contain thin-scrollbar space-y-3">
           <div className="space-y-1">
             <div className="text-[10.5px] font-extrabold text-gray-500 uppercase tracking-wider px-2 py-1 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />

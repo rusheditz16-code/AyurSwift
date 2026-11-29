@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { X, SlidersHorizontal, RotateCcw, Check, Zap, Truck } from 'lucide-react';
+import { X, SlidersHorizontal, RotateCcw, Check } from 'lucide-react';
 import { Product } from '@/types';
-import { DELIVERY_PROMISE } from '@/lib/initialData';
+import { SYMPTOM_RELIEF_PILLS } from '@/lib/deliverySlots';
 
 interface MobileFilterDrawerProps {
   isOpen: boolean;
@@ -13,10 +13,10 @@ interface MobileFilterDrawerProps {
   onSelectCategory: (cat: string) => void;
   selectedBrand: string;
   onSelectBrand: (brand: string) => void;
+  selectedSymptom?: string;
+  onSelectSymptom?: (symptom: string) => void;
   selectedPriceRange: string;
   onSelectPriceRange: (range: string) => void;
-  selectedDispatch: string;
-  onSelectDispatch: (dispatch: string) => void;
   availableCategories: string[];
   availableBrands: string[];
   onResetFilters: () => void;
@@ -37,10 +37,10 @@ export function MobileFilterDrawer({
   onSelectCategory,
   selectedBrand,
   onSelectBrand,
+  selectedSymptom = 'ALL',
+  onSelectSymptom,
   selectedPriceRange,
   onSelectPriceRange,
-  selectedDispatch,
-  onSelectDispatch,
   availableCategories,
   availableBrands,
   onResetFilters,
@@ -59,7 +59,7 @@ export function MobileFilterDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-70 bg-slate-950/55 backdrop-blur-xs flex items-end justify-center animate-fade-in"
+      className="fixed inset-0 z-70 bg-slate-950/55 backdrop-blur-xs flex items-end justify-center overscroll-contain animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -100,7 +100,7 @@ export function MobileFilterDrawer({
           </div>
         </div>
 
-        <div className="p-4 overflow-y-auto thin-scrollbar space-y-5 flex-1">
+        <div className="p-4 overflow-y-auto overscroll-contain thin-scrollbar space-y-5 flex-1">
           {/* Health Concern */}
           <div className="space-y-2.5">
             <h4 className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">
@@ -139,66 +139,50 @@ export function MobileFilterDrawer({
             </div>
           </div>
 
-          {/* Delivery Dispatch Mode */}
-          <div className="space-y-2.5 pt-3 border-t border-gray-100">
-            <h4 className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">
-              Delivery Dispatch Mode
-            </h4>
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectDispatch('ALL')}
-                aria-pressed={selectedDispatch === 'ALL'}
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  selectedDispatch === 'ALL'
-                    ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
-                    : 'bg-white border-gray-200 text-gray-700'
-                }`}
-              >
-                <span>All Delivery Modes (Bhavnagar &amp; All India)</span>
-                {selectedDispatch === 'ALL' && <Check className="w-4 h-4 text-[#0C831F]" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectDispatch('RAPIDO_CITY')}
-                aria-pressed={selectedDispatch === 'RAPIDO_CITY'}
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  selectedDispatch === 'RAPIDO_CITY'
-                    ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
-                    : 'bg-white border-gray-200 text-gray-700'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span>{DELIVERY_PROMISE.localLabel}</span>
-                </span>
-                {selectedDispatch === 'RAPIDO_CITY' && <Check className="w-4 h-4 text-[#0C831F]" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectDispatch('COURIER_OUTSIDE')}
-                aria-pressed={selectedDispatch === 'COURIER_OUTSIDE'}
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-all cursor-pointer flex items-center justify-between ${
-                  selectedDispatch === 'COURIER_OUTSIDE'
-                    ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
-                    : 'bg-white border-gray-200 text-gray-700'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-[#0C831F]" />
-                  <span>{DELIVERY_PROMISE.courierLabel}</span>
-                </span>
-                {selectedDispatch === 'COURIER_OUTSIDE' && (
-                  <Check className="w-4 h-4 text-[#0C831F]" />
-                )}
-              </button>
+          {/* Symptom & Relief Finder */}
+          {onSelectSymptom && (
+            <div className="space-y-2.5 pt-3 border-t border-gray-100">
+              <h4 className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">
+                Symptom Relief
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectSymptom('ALL')}
+                  aria-pressed={selectedSymptom === 'ALL'}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    selectedSymptom === 'ALL'
+                      ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
+                      : 'bg-white border-gray-200 text-gray-700'
+                  }`}
+                >
+                  All Relief Areas
+                </button>
+                {SYMPTOM_RELIEF_PILLS.map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() =>
+                      onSelectSymptom(selectedSymptom === pill.id ? 'ALL' : pill.id)
+                    }
+                    aria-pressed={selectedSymptom === pill.id}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selectedSymptom === pill.id
+                        ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
+                        : 'bg-white border-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Ayurvedic Brand */}
+          {/* Trusted Brand */}
           <div className="space-y-2.5 pt-3 border-t border-gray-100">
             <h4 className="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">
-              Ayurvedic Brand
+              Brand
             </h4>
             <div className="flex flex-wrap gap-2">
               <button
@@ -256,7 +240,7 @@ export function MobileFilterDrawer({
           </div>
         </div>
 
-        <div className="p-4 bg-white border-t border-gray-100">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-white border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}

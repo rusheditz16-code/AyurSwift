@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Minus, Eye, Zap, Truck, ShieldCheck, Images } from 'lucide-react';
+import { Plus, Minus } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
-import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
-import { extractClinicalCardSummary } from '@/lib/deliverySlots';
+import { isVerifiedProductImageUrl } from '@/lib/initialData';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
 interface ProductCardProps {
@@ -23,7 +22,6 @@ export function ProductCard({
   onAddToCart,
   onUpdateQuantity,
   onViewDetails,
-  dispatchType = 'RAPIDO_CITY',
   compact = false,
 }: ProductCardProps) {
   const [activeImgIdx, setActiveImgIdx] = useState(0);
@@ -53,200 +51,113 @@ export function ProductCard({
     product.mrp > product.sellingPrice
       ? Math.round(((product.mrp - product.sellingPrice) / product.mrp) * 100)
       : 0;
-  const rupeeSavings = Math.max(0, Math.round(product.mrp - product.sellingPrice));
-  const isLocal = dispatchType !== 'COURIER_OUTSIDE';
-  const clinical = useMemo(() => extractClinicalCardSummary(product), [product]);
   const isLowStock = product.stockQuantity > 0 && product.stockQuantity <= 5;
 
   return (
     <article
-      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_14px_32px_-12px_rgba(27,42,33,0.18)] transition-all duration-200 overflow-hidden group relative ${
-        compact ? 'w-[210px] sm:w-[238px] shrink-0 snap-start' : 'w-full'
+      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative ${
+        compact ? 'w-[200px] sm:w-[228px] shrink-0 snap-start' : 'w-full'
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
-      {/* Verified Discount Pill */}
-      {discountPercent > 0 && (
-        <div className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] sm:text-[10.5px] font-extrabold px-2 py-0.5 rounded-md shadow-xs tracking-wide tabular-nums pointer-events-none">
-          {discountPercent}% OFF
-        </div>
-      )}
-
-      {/* Top-Right Dosage Form & Multi-Photo Indicator */}
-      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 pointer-events-none">
-        {hasMultiplePhotos && (
-          <span className="bg-[#1B2A21]/85 text-white text-[9.5px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5 tabular-nums">
-            <Images className="w-2.5 h-2.5" aria-hidden="true" />
-            <span>
-              {safeIdx + 1}/{verifiedGallery.length}
-            </span>
+      {/* Clean Studio Packshot Stage */}
+      <div className="relative w-full h-40 sm:h-44 bg-white border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
+        {discountPercent > 0 && (
+          <span className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
+            {discountPercent}% OFF
           </span>
         )}
-        <span className="bg-white/95 border border-[#E5DAC6] text-[#4A463E] text-[10px] font-bold px-2 py-0.5 rounded-md shadow-2xs">
-          {product.form}
-        </span>
-      </div>
 
-      {/* Interactive Image Frame (Desktop hover alternates front/back, Mobile tap dots switch photos) */}
-      <div
-        onMouseEnter={() => {
-          if (hasMultiplePhotos) setActiveImgIdx(1);
-        }}
-        onMouseLeave={() => {
-          if (hasMultiplePhotos) setActiveImgIdx(0);
-        }}
-        className={`relative w-full aspect-[11/10] bg-[#F8F6F1] group-hover:bg-[#F4EDE1]/65 border-b border-[#EFEAE0] transition-colors flex items-center justify-center overflow-hidden ${
-          showPhoto ? 'p-0' : 'p-3'
-        }`}
-      >
         <button
           type="button"
           onClick={() => onViewDetails(product)}
           aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-          className="w-full h-full flex items-center justify-center cursor-pointer text-left"
+          className="w-full h-full flex items-center justify-center p-2.5 cursor-pointer text-left"
         >
           {showPhoto ? (
             <img
               src={activePhotoUrl}
               alt={`${product.name} (${product.packSize}) by ${product.brand}`}
               width={400}
-              height={500}
+              height={400}
               loading="lazy"
               decoding="async"
               onError={() => setFailedMap((prev) => ({ ...prev, [safeIdx]: true }))}
-              className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-105"
+              className="w-full h-full object-contain object-center transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <>
-              <MedicinePackVisual
-                product={product}
-                className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
-              <span className="absolute bottom-2 left-2.5 bg-white/90 border border-[#E5DAC6] text-[#5C5346] text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md pointer-events-none">
-                Illustrative
-              </span>
-            </>
+            <MedicinePackVisual
+              product={product}
+              className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+            />
           )}
         </button>
 
-        {/* Low Stock Urgency Pill */}
         {isLowStock && (
-          <span className="absolute bottom-2.5 left-2.5 z-10 bg-amber-100/95 border border-amber-300 text-amber-950 text-[9.5px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs pointer-events-none">
+          <span className="absolute bottom-2 left-2.5 z-10 bg-amber-100/95 border border-amber-300 text-amber-950 text-[9.5px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs pointer-events-none">
             Only {product.stockQuantity} left
           </span>
         )}
-
-        {/* Mobile/Touch & Mouse Multi-Photo Switcher Dots (siblings, never nested in button) */}
-        {hasMultiplePhotos && (
-          <div
-            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-white/90 backdrop-blur-xs border border-[#E5DAC6] px-2 py-1 rounded-full shadow-xs"
-            role="group"
-            aria-label="Switch pack photo view"
-          >
-            {verifiedGallery.slice(0, 4).map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveImgIdx(idx);
-                }}
-                aria-label={`Show pack view ${idx + 1}`}
-                aria-pressed={idx === safeIdx}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === safeIdx ? 'w-3.5 bg-[#1B2A21]' : 'w-1.5 bg-[#C7B79D] hover:bg-[#8A8277]'
-                }`}
-              />
-            ))}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onViewDetails(product)}
-          aria-label={`Quick clinical preview for ${product.name}`}
-          className="hidden sm:flex items-center justify-center absolute bottom-2.5 right-2.5 z-20 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-white/95 border border-[#DFD3BE] p-1.5 rounded-full shadow-xs cursor-pointer"
-        >
-          <Eye className="w-3.5 h-3.5 text-[#1B2A21]" />
-        </button>
       </div>
 
-      {/* Clinical & Action Product Body */}
-      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1">
-        {/* Brand Eyebrow & Optional Highlight Badge */}
-        <div className="flex items-center justify-between gap-1.5 mb-1">
-          <span className="text-[10px] sm:text-[11px] font-extrabold text-[#0F766E] uppercase tracking-wide truncate">
+      {/* Subtle Below-Image Packshot Dots (Never Obscures Bottle Labels) */}
+      {hasMultiplePhotos && (
+        <div
+          className="flex items-center justify-center gap-1 py-1 bg-[#FAF8F4]/70 border-b border-[#EFEAE0]"
+          role="group"
+          aria-label="Switch pack photo view"
+        >
+          {verifiedGallery.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setActiveImgIdx(idx)}
+              aria-label={`Show pack view ${idx + 1}`}
+              aria-pressed={idx === safeIdx}
+              className="w-5 h-4 flex items-center justify-center cursor-pointer rounded"
+            >
+              <span
+                className={`h-1.5 rounded-full transition-all ${
+                  idx === safeIdx
+                    ? 'w-3.5 bg-[#0C831F]'
+                    : 'w-1.5 bg-[#94A3B8] hover:bg-[#475569]'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* High-Signal 3-Row Product Body with Exact Baseline Alignment */}
+      <div className="p-3 sm:p-3.5 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-1 text-[10.5px] sm:text-[11px]">
+          <span className="font-bold text-[#0F766E] uppercase tracking-wide truncate">
             {product.brand}
           </span>
-          {product.badgeText && (
-            <span className="text-[9px] sm:text-[9.5px] font-bold text-[#1B2A21] bg-[#F4EDE1] border border-[#E2D8C6] px-1.5 py-0.5 rounded-md truncate max-w-[55%] shrink-0">
-              {product.badgeText}
-            </span>
-          )}
+          <span className="font-semibold text-[#5C5346] shrink-0 truncate max-w-[48%]">
+            {product.packSize}
+          </span>
         </div>
 
-        {/* Product Name */}
-        <h3 className="font-bold text-[12.5px] sm:text-[14.5px] text-[#181B18] line-clamp-2 leading-[1.32] min-h-[33px] sm:min-h-[38px]">
+        <h3 className="font-bold text-[13px] sm:text-[14px] text-[#181B18] leading-[1.35] min-h-[2.45rem] mb-2">
           <button
             type="button"
             onClick={() => onViewDetails(product)}
-            className="text-left hover:text-[#0C831F] transition-colors cursor-pointer rounded"
+            className="block w-full text-left hover:text-[#0C831F] transition-colors cursor-pointer rounded"
           >
-            {product.name}
+            <span className="line-clamp-2">{product.name}</span>
           </button>
         </h3>
 
-        {/* 1mg-Grade Key Herbs & Clinical Indication Strip */}
-        <div className="mt-1.5 bg-[#FAF8F4] border border-[#EFEAE0] rounded-xl px-2 py-1.5 space-y-0.5">
-          <div className="text-[10px] sm:text-[10.5px] font-bold text-[#0F766E] truncate">
-            {clinical.keyHerbs}
-          </div>
-          <p className="text-[10px] sm:text-[10.5px] text-[#5C5346] line-clamp-1">
-            {clinical.primaryBenefit}
-          </p>
-        </div>
-
-        {/* Pack Size, Delivery Speed & Sealed Authenticity */}
-        <div className="mt-2 flex items-center justify-between gap-1 text-[10.5px]">
-          <span className="text-[#4A463E] font-semibold truncate">{product.packSize}</span>
-          <span className="inline-flex items-center gap-0.5 text-[#0C831F] font-bold shrink-0">
-            <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Sealed</span>
-          </span>
-        </div>
-
-        <div className="mt-1">
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F4EDE1]/80 text-[10px] font-bold text-[#1F2421]">
-            {isLocal ? (
-              <>
-                <Zap className="w-2.5 h-2.5 text-amber-500 fill-amber-500 shrink-0" aria-hidden="true" />
-                <span>{DELIVERY_PROMISE.localTimeShort}</span>
-              </>
-            ) : (
-              <>
-                <Truck className="w-2.5 h-2.5 text-[#0C831F] shrink-0" aria-hidden="true" />
-                <span>{DELIVERY_PROMISE.courierTimeShort}</span>
-              </>
-            )}
-          </span>
-        </div>
-
-        {/* Apollo-Style 2-Tier Pricing + Full-Width Thumb CTA / Stepper */}
-        <div className="pt-2.5 mt-auto space-y-2.5 border-t border-[#EFEAE0] mt-2.5">
-          <div className="flex items-center justify-between gap-1.5 leading-tight">
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-extrabold text-[15px] sm:text-base text-[#181B18] tabular-nums">
-                ₹{product.sellingPrice}
-              </span>
-              {product.mrp > product.sellingPrice && (
-                <span className="text-[10.5px] sm:text-[11px] text-[#8A8277] line-through tabular-nums">
-                  MRP ₹{product.mrp}
-                </span>
-              )}
-            </div>
-            {rupeeSavings > 0 && (
-              <span className="text-[10px] font-extrabold text-[#0C831F] bg-[#ECFDF3] border border-[#BBF7D0] px-1.5 py-0.5 rounded tabular-nums shrink-0">
-                Save ₹{rupeeSavings}
+        {/* Pinned Baseline Footer */}
+        <div className="pt-2.5 mt-auto border-t border-[#EFEAE0] flex flex-col gap-2">
+          <div className="flex items-baseline gap-1.5 leading-tight">
+            <span className="font-extrabold text-[15px] sm:text-base text-[#181B18] tabular-nums">
+              ₹{product.sellingPrice}
+            </span>
+            {product.mrp > product.sellingPrice && (
+              <span className="text-[11px] text-[#8A8277] line-through tabular-nums">
+                MRP ₹{product.mrp}
               </span>
             )}
           </div>
@@ -255,15 +166,15 @@ export function ProductCard({
             <button
               type="button"
               onClick={() => onAddToCart(product)}
-              className="w-full h-9 rounded-xl bg-[#1B2A21] hover:bg-[#0C831F] text-white font-extrabold text-[11.5px] sm:text-xs tracking-wide transition-all active:scale-95 shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-9 rounded-xl bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-[#0C831F]/45 hover:border-[#0C831F] font-extrabold text-xs tracking-wide transition-colors active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
               aria-label={`Add ${product.name} to cart`}
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>ADD TO CART</span>
+              <span>ADD</span>
             </button>
           ) : (
             <div
-              className="w-full h-9 flex items-center justify-between px-1 bg-[#0C831F] text-white rounded-xl shadow-sm shadow-[#0C831F]/25 overflow-hidden animate-badge-pop"
+              className="w-full h-9 flex items-center justify-between px-1 bg-[#0C831F] text-white rounded-xl shadow-xs shadow-[#0C831F]/25 overflow-hidden animate-badge-pop"
               role="group"
               aria-label={`Quantity in cart for ${product.name}`}
             >

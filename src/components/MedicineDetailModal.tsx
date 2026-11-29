@@ -95,10 +95,12 @@ export function MedicineDetailModal({
     const diffCat = others.filter((p) => p.category !== product.category);
     return [...sameCat, ...diffCat].slice(0, 3);
   })();
+  const hasOnlySameCategory =
+    pairedProducts.length > 0 && pairedProducts.every((p) => p.category === product.category);
 
   return (
     <div
-      className="fixed inset-0 z-70 bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-70 bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 overscroll-contain animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -139,17 +141,17 @@ export function MedicineDetailModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto thin-scrollbar p-4 sm:p-5 space-y-4 bg-[#F8FAFC]">
+        <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-4 sm:p-5 space-y-4 bg-[#F8F6F1]">
           {/* Image Stage */}
           <div className="space-y-2.5">
             <div
               onTouchStart={(e) => {
-                if (verifiedImages.length > 1 && e.touches.length === 1) {
+                if (!isZoomed && verifiedImages.length > 1 && e.touches.length === 1) {
                   setTouchStartX(e.touches[0].clientX);
                 }
               }}
               onTouchEnd={(e) => {
-                if (touchStartX === null || verifiedImages.length <= 1) return;
+                if (isZoomed || touchStartX === null || verifiedImages.length <= 1) return;
                 const deltaX = e.changedTouches[0].clientX - touchStartX;
                 setTouchStartX(null);
                 if (Math.abs(deltaX) < 35) return;
@@ -163,20 +165,12 @@ export function MedicineDetailModal({
                   );
                 }
               }}
-              className={`relative bg-white rounded-2xl border border-gray-200/80 flex items-center justify-center h-72 sm:h-80 overflow-hidden select-none ${
-                showVerifiedPhoto ? 'p-0' : 'p-5'
+              className={`relative bg-white rounded-2xl border border-[#E5DAC6] flex items-center justify-center h-72 sm:h-80 select-none ${
+                isZoomed ? 'overflow-auto p-3' : showVerifiedPhoto ? 'overflow-hidden p-3' : 'overflow-hidden p-5'
               }`}
             >
               {showVerifiedPhoto ? (
                 <>
-                  {/* Layer 0: Ambient edge-fill backdrop eliminates white side bars while keeping full label visible */}
-                  <img
-                    src={currentImage}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 z-0 w-full h-full object-cover object-center scale-110 blur-xl opacity-60 pointer-events-none select-none"
-                  />
-                  {/* Layer 1: Full-height product image (pointer-events-none so overlay arrows never get blocked) */}
                   <img
                     src={currentImage}
                     alt={`${product.name} (${product.packSize}) by ${product.brand} — View ${activeImageIdx + 1}`}
@@ -186,8 +180,10 @@ export function MedicineDetailModal({
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [activeImageIdx]: true }))
                     }
-                    className={`relative z-10 h-full w-full object-contain select-none transition-transform duration-300 ${
-                      isZoomed ? 'scale-150 cursor-zoom-out' : 'cursor-zoom-in'
+                    className={`select-none transition-all duration-300 ${
+                      isZoomed
+                        ? 'h-auto w-[155%] max-w-none m-auto cursor-zoom-out object-contain'
+                        : 'h-full w-full object-contain cursor-zoom-in'
                     }`}
                   />
                   <button
@@ -216,24 +212,20 @@ export function MedicineDetailModal({
                 <MedicinePackVisual product={product} className="w-full h-full" />
               )}
 
-              {/* Layer 2 (z-20): Always above product image */}
-              {discountPercent > 0 && (
-                <span className="absolute top-3 left-3 z-20 bg-[#0C831F] text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-md tabular-nums">
+              {/* Corner Badges (hidden while zoomed so full label fine print stays readable) */}
+              {!isZoomed && discountPercent > 0 && (
+                <span className="absolute top-3 left-3 z-20 bg-[#0C831F] text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-md tabular-nums pointer-events-none">
                   {discountPercent}% OFF
                 </span>
               )}
 
-              <span className="absolute bottom-3 left-3 z-20 bg-white/95 backdrop-blur-xs border border-gray-200 text-gray-900 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-md">
-                {product.packSize} • {product.form}
-              </span>
-
-              {!showVerifiedPhoto && (
-                <span className="absolute bottom-3 right-3 z-20 bg-gray-100/95 border border-gray-200 text-gray-700 text-[10px] font-semibold px-2 py-0.5 rounded-md">
-                  Illustrative pack — actual pack may vary
+              {!isZoomed && (
+                <span className="absolute bottom-3 left-3 z-20 bg-white/95 backdrop-blur-xs border border-gray-200 text-gray-900 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-md pointer-events-none">
+                  {product.packSize} • {product.form}
                 </span>
               )}
 
-              {verifiedImages.length > 1 && (
+              {!isZoomed && verifiedImages.length > 1 && (
                 <>
                   <button
                     type="button"
@@ -261,7 +253,7 @@ export function MedicineDetailModal({
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
-                  <div className="absolute top-3 right-3 z-20 bg-gray-900/80 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+                  <div className="absolute top-3 right-3 z-20 bg-gray-900/80 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-md pointer-events-none">
                     <Images className="w-3 h-3" />
                     <span>
                       {activeImageIdx + 1}/{verifiedImages.length}
@@ -277,9 +269,12 @@ export function MedicineDetailModal({
                   <button
                     key={idx}
                     type="button"
-                    onClick={() => setActiveImageIdx(idx)}
+                    onClick={() => {
+                      setIsZoomed(false);
+                      setActiveImageIdx(idx);
+                    }}
                     aria-label={`View image ${idx + 1} of ${product.name}`}
-                    className={`w-13 h-13 rounded-xl border bg-white p-0 shrink-0 overflow-hidden cursor-pointer transition-all ${
+                    className={`w-13 h-13 rounded-xl border bg-white p-1 shrink-0 overflow-hidden cursor-pointer transition-all ${
                       idx === activeImageIdx
                         ? 'border-[#0C831F] ring-2 ring-[#0C831F]/30'
                         : 'border-gray-200 opacity-70 hover:opacity-100'
@@ -290,7 +285,7 @@ export function MedicineDetailModal({
                       alt={`${product.name} thumbnail ${idx + 1}`}
                       width={52}
                       height={52}
-                      className="w-full h-full object-cover object-center"
+                      className="w-full h-full object-contain object-center"
                     />
                   </button>
                 ))}
@@ -381,7 +376,7 @@ export function MedicineDetailModal({
             <div className="bg-white rounded-2xl border border-gray-200/80 p-3.5 space-y-1">
               <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-gray-900 uppercase tracking-wider">
                 <FlaskConical className="w-3.5 h-3.5 text-[#0C831F]" />
-                <span>Key Ayurvedic Composition</span>
+                <span>Composition / Key Ingredients</span>
               </div>
               <p className="text-xs text-gray-700 leading-relaxed">{product.composition}</p>
             </div>
@@ -405,7 +400,11 @@ export function MedicineDetailModal({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#1B2A21] uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5 text-[#0C831F]" />
-                  <span>Frequently Paired for Complete Relief</span>
+                  <span>
+                    {hasOnlySameCategory
+                      ? 'Frequently Paired Together'
+                      : 'Popular Store Essentials'}
+                  </span>
                 </div>
                 <span className="text-[10px] font-bold text-[#0C831F]">1-Tap Add</span>
               </div>
@@ -427,14 +426,14 @@ export function MedicineDetailModal({
                         onClick={() => onSelectProduct?.(paired)}
                         className="flex sm:flex-col items-center sm:items-start gap-2 min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        <div className="w-11 h-11 sm:w-full sm:h-20 rounded-lg bg-white border border-[#EFEAE0] flex items-center justify-center shrink-0 overflow-hidden">
+                        <div className="w-11 h-11 sm:w-full sm:h-20 rounded-lg bg-white border border-[#EFEAE0] p-1 flex items-center justify-center shrink-0 overflow-hidden">
                           {showPairedPhoto ? (
                             <img
                               src={pairedImg}
                               alt={paired.name}
                               width={80}
                               height={80}
-                              className="w-full h-full object-cover object-center"
+                              className="w-full h-full object-contain object-center"
                             />
                           ) : (
                             <MedicinePackVisual product={paired} compact className="w-full h-full" />
@@ -454,28 +453,40 @@ export function MedicineDetailModal({
                         <span className="text-xs font-extrabold text-gray-950 tabular-nums">
                           ₹{paired.sellingPrice}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(paired)}
-                          disabled={pairedQty >= paired.stockQuantity}
-                          className={`px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                            pairedQty > 0
-                              ? 'bg-[#0C831F] text-white'
-                              : 'bg-[#F2FBF4] border border-[#0C831F] text-[#0C831F] hover:bg-[#0C831F] hover:text-white'
-                          }`}
-                        >
-                          {pairedQty > 0 ? (
-                            <>
-                              <Check className="w-3 h-3" />
-                              <span>{pairedQty}</span>
-                            </>
-                          ) : (
-                            <>
+                        {pairedQty === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => onAddToCart(paired)}
+                            disabled={pairedQty >= paired.stockQuantity}
+                            className="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1 bg-[#F2FBF4] border border-[#0C831F] text-[#0C831F] hover:bg-[#0C831F] hover:text-white"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>ADD</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center bg-[#0C831F] text-white rounded-lg overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => onUpdateQuantity(paired.id, pairedQty - 1)}
+                              aria-label={`Decrease quantity for ${paired.name}`}
+                              className="px-1.5 py-1 hover:bg-[#096B19] cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="px-1.5 text-[10.5px] font-extrabold tabular-nums">
+                              {pairedQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateQuantity(paired.id, pairedQty + 1)}
+                              disabled={pairedQty >= paired.stockQuantity}
+                              aria-label={`Increase quantity for ${paired.name}`}
+                              className="px-1.5 py-1 hover:bg-[#096B19] disabled:opacity-40 cursor-pointer"
+                            >
                               <Plus className="w-3 h-3" />
-                              <span>ADD</span>
-                            </>
-                          )}
-                        </button>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -486,7 +497,7 @@ export function MedicineDetailModal({
         </div>
 
         {/* Sticky Bottom Price + Action Bar */}
-        <div className="p-4 bg-white border-t border-gray-200 flex items-center justify-between gap-4 shrink-0 shadow-[0_-6px_20px_rgba(15,23,42,0.05)]">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-white border-t border-gray-200 flex items-center justify-between gap-4 shrink-0 shadow-[0_-6px_20px_rgba(15,23,42,0.05)]">
           <div>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-gray-950 tabular-nums leading-none">

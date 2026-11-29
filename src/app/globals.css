@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F5F7FA;
-  --foreground: #111827;
+  --background: #F8F6F1;
+  --foreground: #181B18;
   --surface: #FFFFFF;
   --brand-emerald: #0C831F;
   --brand-emerald-dark: #096B19;
   --brand-emerald-soft: #ECFDF3;
   --brand-amber: #F59E0B;
-  --border-subtle: #E5E7EB;
+  --border-subtle: #E5DAC6;
   --font-jakarta: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -20,17 +20,30 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #F5F7FA;
+  scroll-padding-top: 8.5rem;
+  scroll-padding-bottom: 6.5rem;
+  background-color: #F8F6F1;
 }
 
 body {
-  background-color: #F5F7FA;
-  color: #111827;
+  background-color: #F8F6F1;
+  color: #181B18;
   font-family: var(--font-jakarta);
   overflow-x: clip;
   max-width: 100vw;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 .tabular-nums {

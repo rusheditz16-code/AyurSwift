@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag, revalidateTag } from 'next/cache';
 import { INITIAL_PRODUCTS, isVerifiedProductImageUrl } from '@/lib/initialData';
 import { getSupabaseAdminClient } from '@/lib/serverSecurity';
+import { deduplicatePublicCatalog, normalizeProductMetadata } from '@/lib/productUtils';
 import { Product } from '@/types';
 
 export const PUBLIC_CATALOG_TAG = 'public-catalog';
@@ -36,7 +37,7 @@ export function mapDbRowToProduct(
   const expiryFromRow =
     typeof row.expiry_date === 'string' ? row.expiry_date.trim() : '';
 
-  return {
+  return normalizeProductMetadata({
     id,
     name: String(row.name || ''),
     brand: String(row.brand || 'Other') as Product['brand'],
@@ -64,7 +65,7 @@ export function mapDbRowToProduct(
     gstRate: gstRateFromRow !== undefined ? gstRateFromRow : base?.gstRate,
     batchNo: batchFromRow || base?.batchNo || undefined,
     expiryDate: expiryFromRow || base?.expiryDate || undefined,
-  };
+  });
 }
 
 export interface CachedPublicCatalogResult {
@@ -102,12 +103,14 @@ export async function getCachedPublicCatalog(): Promise<CachedPublicCatalogResul
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    const liveFallback = INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0).map(
-      (p) => ({
-        ...p,
-        agencyCostPrice: 0,
-        stockQuantity: Math.min(p.stockQuantity, MAX_CUSTOMER_ORDER_QTY),
-      })
+    const liveFallback = deduplicatePublicCatalog(
+      INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0).map((p) =>
+        normalizeProductMetadata({
+          ...p,
+          agencyCostPrice: 0,
+          stockQuantity: Math.min(p.stockQuantity, MAX_CUSTOMER_ORDER_QTY),
+        })
+      )
     );
     return {
       success: true,
@@ -134,9 +137,11 @@ export async function getCachedPublicCatalog(): Promise<CachedPublicCatalogResul
   const baseMap = new Map<string, Product>();
   INITIAL_PRODUCTS.forEach((p) => baseMap.set(p.id, p));
 
-  const products = (data as Array<Record<string, unknown>>)
-    .map((row) => mapDbRowToProduct(row, true, baseMap))
-    .filter((p) => p.isLive && p.stockQuantity > 0);
+  const products = deduplicatePublicCatalog(
+    (data as Array<Record<string, unknown>>)
+      .map((row) => mapDbRowToProduct(row, true, baseMap))
+      .filter((p) => p.isLive && p.stockQuantity > 0)
+  );
 
   return {
     success: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Product } from '@/types';
 
 interface MedicinePackVisualProps {
@@ -111,6 +111,7 @@ export function MedicinePackVisual({
   className = 'w-full h-full',
   compact = false,
 }: MedicinePackVisualProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const palette = getBrandPalette(product.brand);
   const wideLabel = getShortLabel(product.name, product.brand, 15);
   const medLabel = getShortLabel(product.name, product.brand, 11);
@@ -144,7 +145,7 @@ export function MedicinePackVisual({
   return (
     <div
       role="img"
-      aria-label={`${product.name} (${product.packSize}) by ${product.brand} — branded ${form.toLowerCase()} pack illustration`}
+      aria-label={`${product.name} (${product.packSize}) by ${product.brand} — branded ${(form || 'remedy').toLowerCase()} pack illustration`}
       className={`relative flex items-center justify-center select-none overflow-hidden ${className}`}
     >
       <svg
@@ -153,22 +154,22 @@ export function MedicinePackVisual({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <radialGradient id={`bg-${product.id}`} cx="50%" cy="48%" r="52%">
+          <radialGradient id={`bg-${uid}`} cx="50%" cy="48%" r="52%">
             <stop offset="0%" stopColor={palette.tint} stopOpacity="1" />
             <stop offset="100%" stopColor="#F8FAFC" stopOpacity="0.2" />
           </radialGradient>
-          <linearGradient id={`cap-${product.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={`cap-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor={palette.primaryDark} />
             <stop offset="45%" stopColor={palette.primary} />
             <stop offset="100%" stopColor={palette.primaryDark} />
           </linearGradient>
-          <linearGradient id={`glass-${product.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={`glass-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#E5E7EB" />
             <stop offset="28%" stopColor="#FFFFFF" />
             <stop offset="72%" stopColor="#F9FAFB" />
             <stop offset="100%" stopColor="#E2E8F0" />
           </linearGradient>
-          <linearGradient id={`amber-${product.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={`amber-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#5C2808" />
             <stop offset="35%" stopColor="#92400E" />
             <stop offset="70%" stopColor="#78350F" />
@@ -177,14 +178,14 @@ export function MedicinePackVisual({
         </defs>
 
         {/* Soft Studio Halo & Pedestal Shadow */}
-        <rect x="6" y="6" width="208" height="153" rx="18" fill={`url(#bg-${product.id})`} />
+        <rect x="6" y="6" width="208" height="153" rx="18" fill={`url(#bg-${uid})`} />
         <ellipse cx="110" cy="144" rx="54" ry="7" fill="#0F172A" fillOpacity="0.08" />
 
         {/* === FORM 1: BALM JAR === */}
         {form === 'Balm' && (
           <g>
             {/* Screw Lid */}
-            <rect x="64" y="42" width="92" height="22" rx="7" fill={`url(#cap-${product.id})`} />
+            <rect x="64" y="42" width="92" height="22" rx="7" fill={`url(#cap-${uid})`} />
             <rect x="68" y="46" width="84" height="3" rx="1.5" fill="#FFFFFF" fillOpacity="0.3" />
             {/* Glass Jar Body */}
             <rect
@@ -252,7 +253,7 @@ export function MedicinePackVisual({
               width="60"
               height="95"
               rx="8"
-              fill={`url(#cap-${product.id})`}
+              fill={`url(#cap-${uid})`}
             />
             {/* Front Label */}
             <rect x="85" y="60" width="50" height="68" rx="6" fill="#FFFFFF" />
@@ -294,7 +295,7 @@ export function MedicinePackVisual({
               width="78"
               height="100"
               rx="14"
-              fill={`url(#glass-${product.id})`}
+              fill={`url(#glass-${uid})`}
               stroke="#CBD5E1"
               strokeWidth="1.4"
             />
@@ -335,13 +336,13 @@ export function MedicinePackVisual({
         {form === 'Syrup' && (
           <g>
             {/* Cap */}
-            <rect x="93" y="18" width="34" height="15" rx="4" fill={`url(#cap-${product.id})`} />
+            <rect x="93" y="18" width="34" height="15" rx="4" fill={`url(#cap-${uid})`} />
             {/* Bottle Neck */}
-            <rect x="98" y="33" width="24" height="14" fill={`url(#amber-${product.id})`} />
+            <rect x="98" y="33" width="24" height="14" fill={`url(#amber-${uid})`} />
             {/* Shoulder + Body */}
             <path
               d="M78 62 C78 48 94 46 98 46 L122 46 C126 46 142 48 142 62 L142 132 C142 137 137 141 132 141 L88 141 C83 141 78 137 78 132 Z"
-              fill={`url(#amber-${product.id})`}
+              fill={`url(#amber-${uid})`}
             />
             {/* Glass Highlight */}
             <rect x="84" y="60" width="7" height="72" rx="3.5" fill="#FFFFFF" fillOpacity="0.18" />
@@ -369,7 +370,7 @@ export function MedicinePackVisual({
         {form === 'Oil' && (
           <g>
             {/* Cap */}
-            <rect x="94" y="18" width="32" height="15" rx="4" fill={`url(#cap-${product.id})`} />
+            <rect x="94" y="18" width="32" height="15" rx="4" fill={`url(#cap-${uid})`} />
             {/* Neck */}
             <rect x="99" y="33" width="22" height="12" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="1" />
             {/* Oil Bottle Body */}
@@ -412,7 +413,7 @@ export function MedicinePackVisual({
         {form === 'Churna' && (
           <g>
             {/* Wide Lid */}
-            <rect x="64" y="34" width="92" height="18" rx="6" fill={`url(#cap-${product.id})`} />
+            <rect x="64" y="34" width="92" height="18" rx="6" fill={`url(#cap-${uid})`} />
             <rect x="68" y="38" width="84" height="3" rx="1.5" fill="#FFFFFF" fillOpacity="0.28" />
             {/* Wide Container Body */}
             <rect
@@ -421,7 +422,7 @@ export function MedicinePackVisual({
               width="100"
               height="90"
               rx="14"
-              fill={`url(#glass-${product.id})`}
+              fill={`url(#glass-${uid})`}
               stroke="#CBD5E1"
               strokeWidth="1.4"
             />
@@ -514,12 +515,12 @@ export function MedicinePackVisual({
             {/* Tapered Tube Body */}
             <path
               d="M80 28 L140 28 L131 124 L89 124 Z"
-              fill={`url(#glass-${product.id})`}
+              fill={`url(#glass-${uid})`}
               stroke="#CBD5E1"
               strokeWidth="1.4"
             />
             {/* Flip Cap at Bottom */}
-            <rect x="93" y="124" width="34" height="16" rx="4" fill={`url(#cap-${product.id})`} />
+            <rect x="93" y="124" width="34" height="16" rx="4" fill={`url(#cap-${uid})`} />
             {/* Label */}
             <rect x="86" y="42" width="48" height="68" rx="6" fill="#FFFFFF" stroke={palette.primary} strokeOpacity="0.35" />
             <rect x="86" y="42" width="48" height="15" rx="5" fill={palette.primary} />
@@ -545,7 +546,7 @@ export function MedicinePackVisual({
           <g>
             {/* Box Top */}
             <rect x="66" y="28" width="88" height="113" rx="10" fill="#FFFFFF" stroke={palette.primary} strokeWidth="1.5" strokeOpacity="0.45" />
-            <rect x="66" y="28" width="88" height="26" rx="9" fill={`url(#cap-${product.id})`} />
+            <rect x="66" y="28" width="88" height="26" rx="9" fill={`url(#cap-${uid})`} />
             <text x="110" y="44.5" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800" letterSpacing="0.8">
               {brandUpper}
             </text>
@@ -581,7 +582,7 @@ export function MedicinePackVisual({
               strokeWidth="1.5"
               strokeOpacity="0.45"
             />
-            <rect x="48" y="38" width="124" height="22" rx="9" fill={`url(#cap-${product.id})`} />
+            <rect x="48" y="38" width="124" height="22" rx="9" fill={`url(#cap-${uid})`} />
             <text x="110" y="52.5" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800" letterSpacing="0.8">
               {brandUpper}
             </text>
@@ -631,7 +632,7 @@ export function MedicinePackVisual({
               strokeWidth="1.3"
               strokeOpacity="0.45"
             />
-            <rect x="34" y="46" width="44" height="48" rx="6" fill={`url(#cap-${product.id})`} />
+            <rect x="34" y="46" width="44" height="48" rx="6" fill={`url(#cap-${uid})`} />
             <text x="56" y="73" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="900">
               {brandUpper}
             </text>
@@ -649,7 +650,7 @@ export function MedicinePackVisual({
             <rect x="44" y="106" width="12" height="26" rx="2" fill={palette.primaryDark} />
             <path
               d="M56 104 L144 108 L144 130 L56 134 Z"
-              fill={`url(#glass-${product.id})`}
+              fill={`url(#glass-${uid})`}
               stroke={palette.primary}
               strokeWidth="1.2"
               strokeOpacity="0.5"
@@ -673,7 +674,7 @@ export function MedicinePackVisual({
               stroke="#CBD5E1"
               strokeWidth="1.4"
             />
-            <rect x="64" y="22" width="92" height="24" rx="10" fill={`url(#cap-${product.id})`} />
+            <rect x="64" y="22" width="92" height="24" rx="10" fill={`url(#cap-${uid})`} />
             <circle cx="110" cy="29" r="3" fill="#FFFFFF" />
             <text x="110" y="41" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="800">
               {brandUpper}
@@ -702,7 +703,7 @@ export function MedicinePackVisual({
         {form === 'Cream' && (
           <g>
             {/* Dome Cap */}
-            <path d="M62 60 C62 42 78 36 110 36 C142 36 158 42 158 60 Z" fill={`url(#cap-${product.id})`} />
+            <path d="M62 60 C62 42 78 36 110 36 C142 36 158 42 158 60 Z" fill={`url(#cap-${uid})`} />
             {/* Wide Squat Jar Body */}
             <rect
               x="56"
@@ -738,7 +739,7 @@ export function MedicinePackVisual({
           <g>
             {/* Rubber Dropper Bulb */}
             <path d="M101 18 C101 12 119 12 119 18 L121 31 L99 31 Z" fill="#1B2A21" />
-            <rect x="94" y="31" width="32" height="12" rx="3" fill={`url(#cap-${product.id})`} />
+            <rect x="94" y="31" width="32" height="12" rx="3" fill={`url(#cap-${uid})`} />
             {/* Dropper Bottle Body */}
             <rect
               x="79"
@@ -746,7 +747,7 @@ export function MedicinePackVisual({
               width="62"
               height="92"
               rx="14"
-              fill={`url(#amber-${product.id})`}
+              fill={`url(#amber-${uid})`}
             />
             <rect x="85" y="64" width="50" height="56" rx="6" fill="#FFFFFF" />
             <rect x="85" y="64" width="50" height="14" rx="4" fill={palette.primary} />
@@ -772,7 +773,7 @@ export function MedicinePackVisual({
           <g>
             {/* Pump Dispenser Spout */}
             <path d="M98 18 L126 18 L126 24 L115 24 L115 32 L105 32 L105 24 L98 24 Z" fill="#1B2A21" />
-            <rect x="95" y="32" width="30" height="11" rx="3" fill={`url(#cap-${product.id})`} />
+            <rect x="95" y="32" width="30" height="11" rx="3" fill={`url(#cap-${uid})`} />
             {/* Tall Bottle */}
             <rect
               x="76"
@@ -780,7 +781,7 @@ export function MedicinePackVisual({
               width="68"
               height="97"
               rx="16"
-              fill={`url(#glass-${product.id})`}
+              fill={`url(#glass-${uid})`}
               stroke={palette.primary}
               strokeWidth="1.3"
               strokeOpacity="0.4"
@@ -818,7 +819,7 @@ export function MedicinePackVisual({
               strokeWidth="1.5"
               strokeOpacity="0.45"
             />
-            <rect x="64" y="30" width="92" height="24" rx="10" fill={`url(#cap-${product.id})`} />
+            <rect x="64" y="30" width="92" height="24" rx="10" fill={`url(#cap-${uid})`} />
             <text x="110" y="45" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="800">
               {brandUpper}
             </text>

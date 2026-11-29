@@ -29,6 +29,15 @@ export function QuickBuyModal({
   const [sentWhatsapp, setSentWhatsapp] = useState(false);
 
   useEffect(() => {
+    if (!sentWhatsapp) return;
+    const t = setTimeout(() => {
+      setSentWhatsapp(false);
+      onClose();
+    }, 2200);
+    return () => clearTimeout(t);
+  }, [sentWhatsapp, onClose]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -53,17 +62,14 @@ export function QuickBuyModal({
     const message = encodeURIComponent(
       `Hello AyurSwift! I want to order the following medicines:\n\n${typedList.trim()}\n\nPlease confirm availability and delivery.`
     );
-    window.open(`https://wa.me/${settings.merchantWhatsApp}?text=${message}`, '_blank');
+    const waDigits = (settings.merchantWhatsApp || '919624766242').replace(/\D/g, '');
+    window.open(`https://wa.me/${waDigits}?text=${message}`, '_blank');
     setSentWhatsapp(true);
-    setTimeout(() => {
-      setSentWhatsapp(false);
-      onClose();
-    }, 2200);
   };
 
   return (
     <div
-      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs overscroll-contain animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -104,7 +110,7 @@ export function QuickBuyModal({
         </div>
 
         {/* Body */}
-        <div className="p-4 overflow-y-auto thin-scrollbar space-y-5 bg-[#F8FAFC]">
+        <div className="p-4 overflow-y-auto overscroll-contain thin-scrollbar space-y-5 bg-[#F8F6F1]">
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <h4 className="text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">
@@ -133,18 +139,14 @@ export function QuickBuyModal({
                       className="p-2.5 rounded-2xl border border-gray-200/85 bg-white flex items-center justify-between gap-3 shadow-2xs hover:border-[#0C831F]/40 transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div
-                          className={`w-12 h-12 rounded-xl bg-[#F7FAF8] border border-gray-100 flex items-center justify-center shrink-0 overflow-hidden ${
-                            isVerifiedProductImageUrl(thumbUrl) ? 'p-0' : 'p-1'
-                          }`}
-                        >
+                        <div className="w-12 h-12 rounded-xl bg-white border border-gray-100 flex items-center justify-center shrink-0 overflow-hidden p-1">
                           {isVerifiedProductImageUrl(thumbUrl) ? (
                             <img
                               src={thumbUrl}
                               alt={`${product.name} (${product.packSize})`}
                               width={48}
                               height={48}
-                              className="w-full h-full object-cover object-center"
+                              className="w-full h-full object-contain object-center"
                             />
                           ) : (
                             <MedicinePackVisual product={product} compact className="w-full h-full" />
@@ -177,7 +179,8 @@ export function QuickBuyModal({
                       <button
                         type="button"
                         onClick={() => onAddToCart(product)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1 active:scale-95 shrink-0 cursor-pointer ${
+                        disabled={qty >= product.stockQuantity}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1 active:scale-95 disabled:opacity-45 shrink-0 cursor-pointer ${
                           qty > 0
                             ? 'bg-[#0C831F] text-white'
                             : 'bg-[#F2FBF4] border border-[#0C831F] text-[#0C831F] hover:bg-[#0C831F] hover:text-white'
@@ -237,7 +240,7 @@ export function QuickBuyModal({
 
         {/* Sticky Cart Shortcut */}
         {cartCount > 0 && (
-          <div className="p-3.5 bg-white border-t border-gray-200 flex items-center justify-between shrink-0">
+          <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom,0px))] bg-white border-t border-gray-200 flex items-center justify-between shrink-0">
             <div className="text-xs">
               <span className="font-bold text-gray-600">
                 {cartCount} {cartCount === 1 ? 'item' : 'items'} in cart •{' '}

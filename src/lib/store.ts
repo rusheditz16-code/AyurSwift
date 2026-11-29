@@ -14,6 +14,7 @@ import {
   formatInvoiceNumber,
   getLegalPaymentStatusDisplay,
 } from './billing';
+import { deduplicatePublicCatalog, normalizeProductMetadata } from './productUtils';
 
 const STORAGE_KEYS = {
   PRODUCTS: 'ayurswift_products_v3',
@@ -137,6 +138,22 @@ export function getStoredSettings(): MerchantSettings {
         typeof parsed.restrictCourierToGujarat === 'boolean'
           ? parsed.restrictCourierToGujarat
           : DEFAULT_SETTINGS.restrictCourierToGujarat,
+      thermalPaperWidth:
+        parsed.thermalPaperWidth === '58mm' || parsed.thermalPaperWidth === '80mm'
+          ? parsed.thermalPaperWidth
+          : DEFAULT_SETTINGS.thermalPaperWidth,
+      thermalCompactMode:
+        typeof parsed.thermalCompactMode === 'boolean'
+          ? parsed.thermalCompactMode
+          : DEFAULT_SETTINGS.thermalCompactMode,
+      thermalShowAddress:
+        typeof parsed.thermalShowAddress === 'boolean'
+          ? parsed.thermalShowAddress
+          : DEFAULT_SETTINGS.thermalShowAddress,
+      thermalShowLogo:
+        typeof parsed.thermalShowLogo === 'boolean'
+          ? parsed.thermalShowLogo
+          : DEFAULT_SETTINGS.thermalShowLogo,
     };
 
     if (needsMigration) {
@@ -228,27 +245,20 @@ export function getStoredProducts(): Product[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
 
-    const cleaned: Product[] = parsed.map((p: Product) => {
-      const cleanImg = isVerifiedProductImageUrl(p.imageUrl) ? p.imageUrl : '';
-      const cleanImages = Array.isArray(p.images)
-        ? p.images.filter((u) => isVerifiedProductImageUrl(u))
-        : [];
-      const fixedBrand = p.id === 'prod-004' && p.brand === 'Other' ? 'Moov' : p.brand;
-      const fixedForm = p.id === 'prod-004' && p.form === 'Oil' ? 'Spray' : p.form;
-      const fixedCategory =
-        p.id === 'prod-018' && p.category === 'Daily Wellness' ? 'Liver & Detox' : p.category;
+    const cleaned: Product[] = deduplicatePublicCatalog(
+      parsed.map((p: Product) => {
+        const cleanImg = isVerifiedProductImageUrl(p.imageUrl) ? p.imageUrl : '';
+        const cleanImages = Array.isArray(p.images)
+          ? p.images.filter((u) => isVerifiedProductImageUrl(u))
+          : [];
 
-      return {
-        ...p,
-        brand: fixedBrand,
-        form: fixedForm,
-        category: fixedCategory,
-        imageUrl: cleanImg,
-        images: cleanImages,
-        rating: undefined,
-        reviewCount: undefined,
-      };
-    });
+        return normalizeProductMetadata({
+          ...p,
+          imageUrl: cleanImg,
+          images: cleanImages,
+        });
+      })
+    );
 
     return cleaned;
   } catch {
@@ -375,16 +385,39 @@ export async function lookupOrdersCrossDevice(query: string): Promise<Order[]> {
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.orders) && data.orders.length > 0) {
+        const mergedResults = (data.orders as Order[]).map((srvOrder) => {
+          const existingLocal = local.find((lo) => lo.id === srvOrder.id);
+          if (!existingLocal) return srvOrder;
+          // Preserve unmasked local customer PII while applying authoritative live server statuses
+          const hasUnmaskedPhone =
+            existingLocal.customerPhone.replace(/\D/g, '').length === 10;
+          if (!hasUnmaskedPhone) return srvOrder;
+          return {
+            ...existingLocal,
+            invoiceNumber: srvOrder.invoiceNumber ?? existingLocal.invoiceNumber,
+            orderStatus: srvOrder.orderStatus,
+            paymentStatus: srvOrder.paymentStatus,
+            deliverySlot: srvOrder.deliverySlot ?? existingLocal.deliverySlot,
+            slotRescheduledCount:
+              srvOrder.slotRescheduledCount ?? existingLocal.slotRescheduledCount,
+            courierTracking: srvOrder.courierTracking ?? existingLocal.courierTracking,
+            utrNumber:
+              existingLocal.utrNumber && !existingLocal.utrNumber.includes('•')
+                ? existingLocal.utrNumber
+                : srvOrder.utrNumber ?? existingLocal.utrNumber,
+          };
+        });
+
         if (typeof window !== 'undefined') {
           const mergedMap = new Map<string, Order>();
           local.forEach((o) => mergedMap.set(o.id, o));
-          data.orders.forEach((o: Order) => mergedMap.set(o.id, o));
+          mergedResults.forEach((o) => mergedMap.set(o.id, o));
           const merged = Array.from(mergedMap.values()).sort(
             (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
-          localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(merged));
+          saveStoredOrders(merged);
         }
-        return data.orders;
+        return mergedResults;
       }
     }
   } catch {
@@ -645,10 +678,12 @@ export async function fetchLiveCatalogFromServer(
       if (res.ok) {
         const data = await res.json();
         if (data?.success && Array.isArray(data.products)) {
+          const normalized = (data.products as Product[]).map(normalizeProductMetadata);
+          const finalProds = isAdmin ? normalized : deduplicatePublicCatalog(normalized);
           if (typeof window !== 'undefined') {
-            saveStoredProducts(data.products);
+            saveStoredProducts(finalProds);
           }
-          return data.products as Product[];
+          return finalProds;
         }
       }
       if (res.status < 500) return null;

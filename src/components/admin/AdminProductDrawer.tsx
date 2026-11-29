@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { X, Upload, Plus, TrendingUp, Loader2, Eye, EyeOff } from 'lucide-react';
+import { inferAccurateProductForm } from '@/lib/productUtils';
 import { Product } from '@/types';
 
 const PRESET_BRANDS = [
@@ -124,7 +125,7 @@ export function AdminProductDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-70 bg-slate-950/60 backdrop-blur-xs flex justify-end animate-fade-in"
+      className="fixed inset-0 z-70 bg-slate-950/60 backdrop-blur-xs flex justify-end overscroll-contain animate-fade-in"
       onClick={() => !isSaving && onClose()}
     >
       <div
@@ -171,7 +172,7 @@ export function AdminProductDrawer({
         <form
           id="admin-sku-form"
           onSubmit={onSubmit}
-          className="flex-1 overflow-y-auto thin-scrollbar p-5 space-y-4"
+          className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-5 space-y-4"
         >
           {/* Live Profit & Margin Preview Strip */}
           <div className="rounded-2xl bg-gradient-to-r from-[#0A6B19] to-[#0C831F] text-white p-4 flex items-center justify-between gap-3 shadow-sm">
@@ -240,7 +241,7 @@ export function AdminProductDrawer({
                       <button
                         type="button"
                         onClick={() => onSetPrimaryImage(idx)}
-                        className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 bg-slate-900/85 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                        className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 focus:opacity-100 bg-slate-900/85 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded cursor-pointer"
                       >
                         Set Cover
                       </button>
@@ -259,7 +260,7 @@ export function AdminProductDrawer({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl aspect-square flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                    className={`border-2 border-dashed rounded-xl aspect-[4/5] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                       dark
                         ? 'border-slate-700 text-slate-400 hover:border-emerald-500'
                         : 'border-slate-300 text-slate-500 hover:border-[#0C831F]'
@@ -271,9 +272,10 @@ export function AdminProductDrawer({
                 )}
               </div>
             ) : (
-              <div
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
+                className={`w-full border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors block ${
                   dark
                     ? 'border-slate-700 hover:border-emerald-500'
                     : 'border-slate-300 hover:border-[#0C831F]'
@@ -284,7 +286,7 @@ export function AdminProductDrawer({
                 <div className={`text-[10.5px] mt-0.5 ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
                   Optional — if none uploaded, a clean illustrative pack matches your dosage form
                 </div>
-              </div>
+              </button>
             )}
 
             <input
@@ -297,8 +299,13 @@ export function AdminProductDrawer({
             />
 
             <div className="flex items-center gap-2">
+              <label htmlFor="admin-sku-image-url" className="sr-only">
+                Product image HTTPS URL
+              </label>
               <input
+                id="admin-sku-image-url"
                 type="url"
+                aria-label="Product image HTTPS URL"
                 value={imageUrlInput}
                 onChange={(e) => onImageUrlInputChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -330,7 +337,21 @@ export function AdminProductDrawer({
                 id="admin-sku-name"
                 type="text"
                 value={newProd.name || ''}
-                onChange={(e) => onChangeProd({ ...newProd, name: e.target.value })}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  const nextForm = !editingProductId
+                    ? inferAccurateProductForm(
+                        nextName,
+                        newProd.packSize || '',
+                        newProd.form || 'Tablets'
+                      )
+                    : newProd.form;
+                  onChangeProd({
+                    ...newProd,
+                    name: nextName,
+                    form: nextForm as Product['form'],
+                  });
+                }}
                 placeholder="e.g. Zandu Balm Ultra Fast Relief"
                 required
                 className={inputClass}
@@ -342,20 +363,15 @@ export function AdminProductDrawer({
               </label>
               <select
                 id="admin-sku-brand"
-                value={isCustomBrand ? '__OTHER__' : rawBrand || 'Dabur'}
+                value={isCustomBrand ? '__OTHER__' : rawBrand || ''}
                 onChange={(e) => {
                   const val = e.target.value;
                   if (val === '__OTHER__') {
                     setUseCustomBrand(true);
                     const nextBrand = brandOptions.includes(rawBrand) ? '' : rawBrand;
-                    const nextMfg =
-                      !editingProductId && newProd.manufacturer === 'Dabur India Ltd.'
-                        ? ''
-                        : newProd.manufacturer;
                     onChangeProd({
                       ...newProd,
                       brand: nextBrand,
-                      manufacturer: nextMfg,
                     });
                     setTimeout(() => customBrandInputRef.current?.focus(), 0);
                   } else {
@@ -368,6 +384,9 @@ export function AdminProductDrawer({
                 }}
                 className={inputClass}
               >
+                <option value="" disabled>
+                  Select Brand...
+                </option>
                 {brandOptions.map((b) => (
                   <option key={b} value={b}>
                     {b}
@@ -486,28 +505,29 @@ export function AdminProductDrawer({
               </label>
               <select
                 id="admin-sku-form"
-                value={newProd.form || 'Balm'}
+                value={newProd.form || 'Tablets'}
                 onChange={(e) =>
                   onChangeProd({ ...newProd, form: e.target.value as Product['form'] })
                 }
                 className={inputClass}
               >
-                <option value="Balm">Balm (Jar)</option>
-                <option value="Gel">Gel / Paste (Tube / Jar)</option>
-                <option value="Cream">Cream / Ointment</option>
-                <option value="Powder">Powder</option>
-                <option value="Soap">Soap (Bar)</option>
-                <option value="Toothpaste">Toothpaste</option>
-                <option value="Toothbrush">Toothbrush</option>
                 <option value="Tablets">Tablets (Bottle)</option>
                 <option value="Capsules">Capsules (Blister)</option>
                 <option value="Syrup">Syrup (Bottle)</option>
+                <option value="Balm">Balm (Jar)</option>
+                <option value="Gel">Gel / Face Wash / Scrub</option>
+                <option value="Cream">Cream / Ointment</option>
+                <option value="Powder">Powder / Sachet</option>
+                <option value="Soap">Soap (Bar)</option>
+                <option value="Toothpaste">Toothpaste</option>
+                <option value="Toothbrush">Toothbrush</option>
                 <option value="Oil">Oil (Bottle)</option>
                 <option value="Drops">Drops</option>
                 <option value="Lotion">Lotion</option>
                 <option value="Spray">Spray (Can)</option>
                 <option value="Churna">Churna (Tub)</option>
                 <option value="Husk">Husk (Box)</option>
+                <option value="Combo">Combo Pack</option>
               </select>
             </div>
             <div>
@@ -644,7 +664,7 @@ export function AdminProductDrawer({
               <input
                 id="admin-sku-badge"
                 type="text"
-                maxLength={40}
+                maxLength={100}
                 value={newProd.badgeText || ''}
                 onChange={(e) => onChangeProd({ ...newProd, badgeText: e.target.value })}
                 placeholder="e.g. Fast Relief, Classical Oil, 40+ Herbs"

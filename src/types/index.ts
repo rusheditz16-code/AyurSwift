@@ -42,6 +42,7 @@ export interface Product {
     | 'Cream'
     | 'Drops'
     | 'Lotion'
+    | 'Combo'
     | string;
   packSize: string;               // e.g. '25g Jar', '100ml Bottle', '60 Tablets'
   agencyCostPrice: number;        // Wholesale agency purchase price with GST

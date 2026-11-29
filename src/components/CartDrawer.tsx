@@ -78,6 +78,12 @@ interface CartDrawerProps {
   }) => Promise<void>;
   settings: MerchantSettings;
   defaultDeliveryType?: DeliveryType;
+  currentLocation?: {
+    area: string;
+    city: string;
+    pincode: string;
+    dispatchType?: DeliveryType;
+  };
 }
 
 export function CartDrawer({
@@ -91,6 +97,7 @@ export function CartDrawer({
   onPlaceOrder,
   settings,
   defaultDeliveryType = 'RAPIDO_CITY',
+  currentLocation,
 }: CartDrawerProps) {
   const [deliveryType, setDeliveryType] = useState<DeliveryType>(defaultDeliveryType);
   const paymentMethod: PaymentMethod = 'UPI';
@@ -174,6 +181,27 @@ export function CartDrawer({
     setDeliveryType(defaultDeliveryType);
   }, [defaultDeliveryType]);
 
+  useEffect(() => {
+    if (!currentLocation) return;
+    if (currentLocation.dispatchType) {
+      setDeliveryType(currentLocation.dispatchType);
+    }
+    if (currentLocation.city && currentLocation.city !== 'All India') {
+      setCity(currentLocation.city);
+    }
+    if (currentLocation.pincode && /^\d{6}$/.test(currentLocation.pincode)) {
+      setPincode(currentLocation.pincode);
+    } else if (currentLocation.dispatchType === 'COURIER_OUTSIDE') {
+      setCity((prev) => (prev === 'Bhavnagar' ? '' : prev));
+      setPincode((prev) => (prev.startsWith('364') ? '' : prev));
+    }
+  }, [
+    currentLocation?.area,
+    currentLocation?.city,
+    currentLocation?.pincode,
+    currentLocation?.dispatchType,
+  ]);
+
   // Refresh IST clock immediately when drawer opens and every 30s while open
   useEffect(() => {
     if (!isOpen) return;
@@ -249,7 +277,7 @@ export function CartDrawer({
         setDeliveryAddress(parsed.deliveryAddress || '');
         setLandmark(parsed.landmark || '');
         setCity(parsed.city || 'Bhavnagar');
-        setPincode(parsed.pincode || '');
+        setPincode((prev) => parsed.pincode || prev || '364001');
         if (parsed.customerName || parsed.deliveryAddress) {
           setHasSavedProfile(true);
         }
@@ -319,9 +347,9 @@ export function CartDrawer({
       setFormError('Please enter your full name.');
       return;
     }
-    const cleanPhone = customerPhone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setFormError('Please enter a valid 10-digit mobile number.');
+    const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
     if (!deliveryAddress.trim()) {
@@ -334,6 +362,13 @@ export function CartDrawer({
     }
     if (!pincode.trim() || pincode.replace(/\D/g, '').length < 6) {
       setFormError('Please enter a valid 6-digit postal pincode.');
+      return;
+    }
+    const cleanPin = pincode.replace(/\D/g, '').slice(0, 6);
+    if (deliveryType === 'RAPIDO_CITY' && !cleanPin.startsWith('364')) {
+      setFormError(
+        `Bhavnagar Slot Delivery is available for 364xxx pincodes. Switch Delivery mode above to "All-India Courier" for PIN ${cleanPin}.`
+      );
       return;
     }
     if (
@@ -453,7 +488,7 @@ export function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-70 bg-slate-950/50 backdrop-blur-xs flex justify-end animate-fade-in"
+      className="fixed inset-0 z-70 bg-slate-950/50 backdrop-blur-xs flex justify-end overscroll-contain animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -461,7 +496,7 @@ export function CartDrawer({
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] bg-[#F5F7FA] text-gray-900 h-full flex flex-col shadow-2xl animate-drawer-right"
+        className="w-full max-w-[460px] bg-[#F8F6F1] text-gray-900 h-full flex flex-col shadow-2xl animate-drawer-right"
       >
         {/* Top Sticky Header */}
         <div className="px-4 py-3.5 bg-white border-b border-gray-200 flex items-center justify-between shrink-0">
@@ -489,7 +524,7 @@ export function CartDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto thin-scrollbar p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-3.5 sm:p-4 space-y-3.5">
           {cart.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center space-y-3 my-8">
               <div className="w-16 h-16 rounded-2xl bg-[#ECFDF3] text-[#0C831F] flex items-center justify-center mx-auto">
@@ -589,18 +624,14 @@ export function CartDrawer({
                 <div className="divide-y divide-gray-100">
                   {cart.map((item) => (
                     <div key={item.product.id} className="p-3 flex items-center gap-3">
-                      <div
-                        className={`w-13 h-13 rounded-xl bg-[#F7FAF8] border border-gray-200/80 flex items-center justify-center shrink-0 overflow-hidden ${
-                          isVerifiedProductImageUrl(item.product.imageUrl) ? 'p-0' : 'p-1'
-                        }`}
-                      >
+                      <div className="w-13 h-13 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center shrink-0 overflow-hidden p-1">
                         {isVerifiedProductImageUrl(item.product.imageUrl) ? (
                           <img
                             src={item.product.imageUrl}
                             alt={`${item.product.name} (${item.product.packSize})`}
                             width={52}
                             height={52}
-                            className="w-full h-full object-cover object-center"
+                            className="w-full h-full object-contain object-center"
                           />
                         ) : (
                           <MedicinePackVisual product={item.product} compact className="w-full h-full" />
@@ -671,18 +702,14 @@ export function CartDrawer({
                         className="w-[126px] shrink-0 rounded-xl border border-gray-200/80 bg-[#F8FAFC] p-2 flex flex-col justify-between gap-1.5"
                       >
                         <div>
-                          <div
-                            className={`h-24 bg-[#F7FAF8] rounded-lg flex items-center justify-center border border-gray-100 mb-1.5 overflow-hidden ${
-                              isVerifiedProductImageUrl(prod.imageUrl) ? 'p-0' : 'p-1'
-                            }`}
-                          >
+                          <div className="h-24 bg-white rounded-lg flex items-center justify-center border border-gray-100 mb-1.5 overflow-hidden p-1">
                             {isVerifiedProductImageUrl(prod.imageUrl) ? (
                               <img
                                 src={prod.imageUrl}
                                 alt={`${prod.name} (${prod.packSize})`}
                                 width={110}
                                 height={96}
-                                className="w-full h-full object-cover object-center"
+                                className="w-full h-full object-contain object-center"
                               />
                             ) : (
                               <MedicinePackVisual product={prod} compact className="w-full h-full" />
@@ -929,104 +956,147 @@ export function CartDrawer({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="checkout-name" className="sr-only">
-                      Full name
+                    <label
+                      htmlFor="checkout-name"
+                      className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                    >
+                      Full name *
                     </label>
                     <input
                       id="checkout-name"
+                      name="name"
                       type="text"
-                      aria-label="Full name"
+                      autoComplete="name"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Full name *"
+                      placeholder="Full name"
                       required
-                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
+                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
                     />
                   </div>
                   <div>
-                    <label htmlFor="checkout-phone" className="sr-only">
-                      10-digit mobile number
+                    <label
+                      htmlFor="checkout-phone"
+                      className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                    >
+                      10-digit mobile *
                     </label>
                     <input
                       id="checkout-phone"
+                      name="tel"
                       type="tel"
-                      aria-label="10-digit mobile number"
+                      inputMode="numeric"
+                      autoComplete="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="10-digit mobile *"
-                      maxLength={12}
+                      placeholder="10-digit mobile number"
+                      maxLength={16}
                       required
-                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
+                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-address" className="sr-only">
-                    Delivery street address and locality
+                  <label
+                    htmlFor="checkout-address"
+                    className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                  >
+                    Street address &amp; locality *
                   </label>
                   <textarea
                     id="checkout-address"
-                    aria-label="Delivery street address and locality"
+                    name="street-address"
+                    autoComplete="street-address"
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="House / Flat no., Building, Street, Locality *"
+                    placeholder="House / Flat no., Building, Street, Locality"
                     rows={2}
                     required
-                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15 resize-none"
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15 resize-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-landmark" className="sr-only">
+                  <label
+                    htmlFor="checkout-landmark"
+                    className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                  >
                     Nearby landmark (optional)
                   </label>
                   <input
                     id="checkout-landmark"
+                    name="address-line2"
                     type="text"
-                    aria-label="Nearby landmark (optional)"
+                    autoComplete="address-line2"
                     value={landmark}
                     onChange={(e) => setLandmark(e.target.value)}
-                    placeholder="Nearby landmark (optional)"
-                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
+                    placeholder="Opposite temple, near circle, etc."
+                    className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label htmlFor="checkout-city" className="sr-only">
-                      City
+                    <label
+                      htmlFor="checkout-city"
+                      className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                    >
+                      City *
                     </label>
                     <input
                       id="checkout-city"
+                      name="address-level2"
                       type="text"
-                      aria-label="City"
+                      autoComplete="address-level2"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="City *"
+                      placeholder="City"
                       required
-                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
+                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15"
                     />
                   </div>
                   <div>
-                    <label htmlFor="checkout-pincode" className="sr-only">
-                      6-digit pincode
+                    <label
+                      htmlFor="checkout-pincode"
+                      className="block text-[10.5px] font-bold text-gray-600 mb-1"
+                    >
+                      6-digit pincode *
                     </label>
                     <input
                       id="checkout-pincode"
+                      name="postal-code"
                       type="text"
-                      aria-label="6-digit pincode"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
                       value={pincode}
-                      onChange={(e) => setPincode(e.target.value)}
-                      placeholder="6-digit pincode *"
+                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="364001"
                       maxLength={6}
                       required
-                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-500 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15 font-mono"
+                      className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-[#0C831F] focus:ring-2 focus:ring-[#0C831F]/15 font-mono"
                     />
                   </div>
                 </div>
+
+                {deliveryType === 'RAPIDO_CITY' &&
+                  cleanPinDigits.length === 6 &&
+                  !cleanPinDigits.startsWith('364') && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] flex items-center justify-between gap-2">
+                      <span>
+                        PIN <strong>{cleanPinDigits}</strong> is outside Bhavnagar city slots.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeliveryTypeChange('COURIER_OUTSIDE')}
+                        className="px-2.5 py-1 rounded-lg bg-[#0C831F] text-white font-extrabold text-[10.5px] shrink-0 cursor-pointer"
+                      >
+                        Switch to Courier
+                      </button>
+                    </div>
+                  )}
 
                 {resolvedPinState && (
                   <div className="flex items-center justify-between text-[10.5px] text-gray-600 px-1">
@@ -1090,13 +1160,6 @@ export function CartDrawer({
                   </div>
                 </div>
 
-                {formError && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{formError}</span>
-                  </div>
-                )}
-
                 {/* Hidden anti-bot honeypot field */}
                 <input
                   type="text"
@@ -1155,7 +1218,16 @@ export function CartDrawer({
 
         {/* Sticky Bottom Proceed Bar */}
         {cart.length > 0 && (
-          <div className="p-3.5 bg-white border-t border-gray-200 shrink-0 shadow-[0_-8px_24px_rgba(15,23,42,0.06)]">
+          <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom,0px))] bg-white border-t border-gray-200 shrink-0 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] space-y-2">
+            {formError && (
+              <div
+                role="alert"
+                className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center gap-2"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
             <button
               type="submit"
               form="ayurswift-checkout-form"

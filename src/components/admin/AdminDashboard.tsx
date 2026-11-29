@@ -119,10 +119,10 @@ async function hasValidImageMagicBytes(file: File): Promise<boolean> {
 
 const DEFAULT_NEW_PROD: Partial<Product> = {
   name: '',
-  brand: 'Dabur',
-  category: 'Joint & Muscle Pain',
-  manufacturer: 'Dabur India Ltd.',
-  form: 'Balm',
+  brand: '',
+  category: 'Daily Wellness',
+  manufacturer: '',
+  form: 'Tablets',
   packSize: '',
   agencyCostPrice: 50,
   mrp: 80,
@@ -130,8 +130,8 @@ const DEFAULT_NEW_PROD: Partial<Product> = {
   stockQuantity: 10,
   isLive: true,
   indications: '',
-  dosage: 'Apply or take as directed on pack',
-  composition: 'Ayurvedic Botanical Extracts',
+  dosage: 'Use as directed on the pack.',
+  composition: '',
   imageUrl: '',
 };
 
@@ -667,6 +667,22 @@ export function AdminDashboard() {
       showToast('error', 'MRP and Selling Price must be greater than ₹0.');
       return;
     }
+    if (sellVal > mrpVal) {
+      showToast('error', 'Selling Price cannot exceed MRP.');
+      return;
+    }
+
+    if (!editingProductId) {
+      const duplicate = products.find(
+        (p) =>
+          p.name.trim().toLowerCase() === trimmedName.toLowerCase() &&
+          p.packSize.trim().toLowerCase() === trimmedPack.toLowerCase()
+      );
+      if (duplicate) {
+        showToast('error', `SKU "${trimmedName} (${trimmedPack})" already exists in catalog.`);
+        return;
+      }
+    }
 
     const finalImages = uploadedImages.filter(Boolean).slice(0, 6);
     const primaryImageUrl = finalImages[0] || '';
@@ -687,7 +703,7 @@ export function AdminDashboard() {
         trimmedBrand ||
         'Ayurvedic Pharmacy'
       ).trim(),
-      form: ((newProd.form as Product['form']) || existingProd?.form || 'Balm'),
+      form: ((newProd.form as Product['form']) || existingProd?.form || 'Tablets'),
       packSize: trimmedPack,
       agencyCostPrice: Math.max(0, costVal),
       mrp: mrpVal,
@@ -945,6 +961,7 @@ export function AdminDashboard() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleOpenBill = (order: Order, format: 'A4' | 'THERMAL' = 'THERMAL') => {
@@ -1171,6 +1188,8 @@ export function AdminDashboard() {
 
       {actionToast && (
         <div
+          role="status"
+          aria-live="polite"
           className={`fixed bottom-5 right-5 z-80 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold flex items-center gap-2 border animate-fade-in ${
             actionToast.type === 'error'
               ? 'bg-rose-600 text-white border-rose-500'

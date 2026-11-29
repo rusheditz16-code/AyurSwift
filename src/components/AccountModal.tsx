@@ -26,6 +26,11 @@ import {
   lookupOrdersCrossDevice,
   syncOrderStatuses,
 } from '@/lib/store';
+import {
+  acceptPrivacyConsent,
+  checkPrivacyConsentStatus,
+  CONSENT_EVENT_NAME,
+} from '@/lib/checkoutGuardClient';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -53,6 +58,8 @@ export function AccountModal({
   const [lastSyncedLabel, setLastSyncedLabel] = useState('just now');
   const [searchStatus, setSearchStatus] = useState<string | null>(null);
   const [accountBillOrder, setAccountBillOrder] = useState<Order | null>(null);
+  const [hasConsent, setHasConsent] = useState<boolean>(true);
+  const [isAcceptingConsent, setIsAcceptingConsent] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleManualRefresh = useCallback(async () => {
@@ -77,6 +84,10 @@ export function AccountModal({
     if (!isOpen) return;
     setOrders(getStoredOrders());
     handleManualRefresh();
+    checkPrivacyConsentStatus().then((ok) => setHasConsent(ok));
+
+    const onConsentAccepted = () => setHasConsent(true);
+    window.addEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
 
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && !document.hidden) {
@@ -91,6 +102,7 @@ export function AccountModal({
     return () => {
       clearInterval(interval);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
     };
   }, [isOpen, accountBillOrder, onClose, handleManualRefresh]);
 
@@ -99,6 +111,11 @@ export function AccountModal({
     if (!clean) {
       setSearchStatus(null);
       setOrders(getStoredOrders());
+      return;
+    }
+
+    if (!hasConsent) {
+      setSearchStatus('Please accept our Privacy Policy & Essential Security Cookies below to search live orders.');
       return;
     }
 
@@ -251,10 +268,11 @@ export function AccountModal({
   const merchantPhoneClean = (settings.merchantWhatsApp || '919624766242').replace(/\D/g, '');
 
   return (
-    <div
-      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-fade-in"
-      onClick={onClose}
-    >
+    <>
+      <div
+        className="fixed inset-0 z-70 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs overscroll-contain animate-fade-in"
+        onClick={onClose}
+      >
       <div
         role="dialog"
         aria-modal="true"
@@ -322,9 +340,39 @@ export function AccountModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-4 sm:p-5 space-y-4 text-xs text-gray-700 overflow-y-auto thin-scrollbar flex-1 bg-[#F8FAFC]">
+        <div className="p-4 sm:p-5 space-y-4 text-xs text-gray-700 overflow-y-auto overscroll-contain thin-scrollbar flex-1 bg-[#F8F6F1]">
           {activeTab === 'TRACKING' ? (
             <div className="space-y-3.5">
+              {!hasConsent && (
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-[#0C831F] shrink-0 mt-0.5" />
+                    <span className="text-gray-800 leading-snug">
+                      Accept our{' '}
+                      <Link href="/privacy" className="text-[#0C831F] font-bold underline">
+                        Privacy Policy
+                      </Link>{' '}
+                      &amp; essential security cookies to search live orders.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isAcceptingConsent}
+                    onClick={async () => {
+                      setIsAcceptingConsent(true);
+                      const ok = await acceptPrivacyConsent();
+                      if (ok) {
+                        setHasConsent(true);
+                        setSearchStatus(null);
+                      }
+                      setIsAcceptingConsent(false);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-[11px] shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    {isAcceptingConsent ? 'Securing...' : 'Accept & Unlock'}
+                  </button>
+                </div>
+              )}
               <div className="flex items-center justify-between text-[11px] text-gray-500 font-medium px-0.5">
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -452,11 +500,11 @@ export function AccountModal({
                 <div className="space-y-1.5 text-xs text-gray-600">
                   <div className="flex items-center gap-2">
                     <PhoneCall className="w-3.5 h-3.5 text-[#0C831F]" />
-                    <span>+91 96247 66242 (WhatsApp &amp; Helpline)</span>
+                    <span>+{merchantPhoneClean} (WhatsApp &amp; Helpline)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Mail className="w-3.5 h-3.5 text-[#0C831F]" />
-                    <span>ayurswift.care@gmail.com</span>
+                    <span>{settings.adminEmail || 'ayurswift.care@gmail.com'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F]" />
@@ -523,6 +571,7 @@ export function AccountModal({
           )}
         </div>
       </div>
+      </div>
 
       <InvoiceModal
         order={accountBillOrder}
@@ -531,6 +580,6 @@ export function AccountModal({
         settings={settings}
         initialFormat="A4"
       />
-    </div>
+    </>
   );
 }
