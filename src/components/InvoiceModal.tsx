@@ -860,8 +860,12 @@ export function InvoiceModal({
               <div
                 className={`${
                   thermalOptions.paperWidth === '58mm' ? 'w-[216px]' : 'w-[292px]'
-                } mx-auto bg-white border border-gray-400 p-2.5 rounded shadow-xs font-mono text-black select-text ${
-                  thermalOptions.compactMode ? 'text-[9.5px] leading-[1.18]' : 'text-[10.5px] leading-[1.22]'
+                } mx-auto bg-white border border-gray-400 p-2 rounded shadow-xs font-sans font-bold text-black select-text tabular-nums ${
+                  thermalOptions.paperWidth === '58mm'
+                    ? 'text-[10px] leading-[1.18]'
+                    : thermalOptions.compactMode
+                      ? 'text-[11px] leading-[1.2]'
+                      : 'text-[12px] leading-[1.22]'
                 }`}
               >
                 {thermalOptions.showLogo && (
@@ -876,86 +880,151 @@ export function InvoiceModal({
 
                 <div className="text-center">
                   <div
-                    className={`font-bold uppercase tracking-tight leading-tight ${
+                    className={`font-black uppercase tracking-tight leading-tight ${
                       thermalOptions.paperWidth === '58mm'
-                        ? 'text-[11px]'
+                        ? 'text-[13px]'
                         : thermalOptions.compactMode
-                          ? 'text-[12px]'
-                          : 'text-[13px]'
+                          ? 'text-[15.5px]'
+                          : 'text-[16.5px]'
                     }`}
                   >
                     {thermalData.billing.sellerLegalName}
                   </div>
-                  <div className="text-[8px] mt-0.5 leading-tight">
+                  <div
+                    className={`font-bold mt-0.5 leading-tight ${
+                      thermalOptions.paperWidth === '58mm'
+                        ? 'text-[9.5px]'
+                        : thermalOptions.compactMode
+                          ? 'text-[10.5px]'
+                          : 'text-[11px]'
+                    }`}
+                  >
                     {thermalData.billing.sellerAddress} • {thermalData.helplineDisplay}
                   </div>
                   {thermalData.complianceLine && (
-                    <div className="text-[8px] font-bold mt-0.5">
+                    <div
+                      className={`font-black mt-0.5 ${
+                        thermalOptions.paperWidth === '58mm' ? 'text-[9.5px]' : 'text-[10.5px]'
+                      }`}
+                    >
                       {thermalData.complianceLine}
                     </div>
                   )}
                 </div>
 
-                <hr className="border-0 border-t border-dashed border-black my-1" />
+                <hr className="border-0 border-t-[1.5px] border-dashed border-black my-1" />
 
-                <div className="flex justify-between font-bold text-[9.5px]">
+                <div
+                  className={`flex justify-between font-black ${
+                    thermalOptions.paperWidth === '58mm'
+                      ? 'text-[11px]'
+                      : thermalOptions.compactMode
+                        ? 'text-[12.5px]'
+                        : 'text-[13px]'
+                  }`}
+                >
                   <span>{thermalData.billing.isGstInvoice ? 'TAX INVOICE' : 'CASH MEMO'}</span>
                   <span>{thermalData.invoiceNo}</span>
                 </div>
-                <div className="flex justify-between text-[8px]">
+                <div
+                  className={`flex justify-between font-bold ${
+                    thermalOptions.paperWidth === '58mm'
+                      ? 'text-[9.5px]'
+                      : thermalOptions.compactMode
+                        ? 'text-[10.5px]'
+                        : 'text-[11px]'
+                  }`}
+                >
                   <span>
                     {thermalData.shortDate} {thermalData.shortTime}
                   </span>
                   <span>Ref:{order.id}</span>
                 </div>
-                <div className="flex justify-between text-[8px]">
+                <div
+                  className={`flex justify-between font-bold ${
+                    thermalOptions.paperWidth === '58mm'
+                      ? 'text-[9.5px]'
+                      : thermalOptions.compactMode
+                        ? 'text-[10.5px]'
+                        : 'text-[11px]'
+                  }`}
+                >
                   <span className="truncate pr-1">
                     {order.customerName} ({order.customerPhone})
                   </span>
                   <span className="shrink-0">POS:{thermalData.billing.placeOfSupply.stateCode}</span>
                 </div>
                 {thermalOptions.showAddress ? (
-                  <div className="text-[8px] leading-tight mt-0.5 break-words">
+                  <div
+                    className={`font-bold leading-tight mt-0.5 break-words ${
+                      thermalOptions.paperWidth === '58mm'
+                        ? 'text-[9.5px]'
+                        : thermalOptions.compactMode
+                          ? 'text-[10.5px]'
+                          : 'text-[11px]'
+                    }`}
+                  >
                     <b>Addr:</b> {thermalData.buyerAddressLine}
                     {thermalData.shortSlot ? ` | Slot: ${thermalData.shortSlot}` : ''}
                   </div>
                 ) : thermalData.shortSlot ? (
-                  <div className="text-[8px] leading-tight mt-0.5">
+                  <div
+                    className={`font-bold leading-tight mt-0.5 ${
+                      thermalOptions.paperWidth === '58mm' ? 'text-[9.5px]' : 'text-[10.5px]'
+                    }`}
+                  >
                     <b>Slot:</b> {thermalData.shortSlot}
                   </div>
                 ) : null}
 
-                <hr className="border-0 border-t border-dashed border-black my-1" />
+                <hr className="border-0 border-t-[1.5px] border-dashed border-black my-1" />
 
                 <table className="w-full border-collapse tabular-nums">
                   <thead>
-                    <tr className="border-b border-dashed border-black text-[8px] font-bold">
+                    <tr
+                      className={`border-b-[1.5px] border-dashed border-black font-black ${
+                        thermalOptions.paperWidth === '58mm' ? 'text-[9.5px]' : 'text-[10.5px]'
+                      }`}
+                    >
                       <th className="text-left pb-0.5 w-[52%]">ITEM</th>
-                      <th className="text-center pb-0.5 w-[12%]">QTY</th>
+                      <th className="text-center pb-0.5 w-[11%]">QTY</th>
                       <th className="text-right pb-0.5 w-[16%]">RATE</th>
-                      <th className="text-right pb-0.5 w-[20%]">AMT</th>
+                      <th className="text-right pb-0.5 w-[21%]">AMT</th>
                     </tr>
                   </thead>
                   <tbody>
                     {thermalData.lines.map((ln, idx) => (
-                      <tr key={idx} className="align-top text-[9px] leading-[1.15]">
+                      <tr
+                        key={idx}
+                        className={`align-top font-bold leading-[1.18] ${
+                          thermalOptions.paperWidth === '58mm'
+                            ? 'text-[10.5px]'
+                            : thermalOptions.compactMode
+                              ? 'text-[12px]'
+                              : 'text-[12.5px]'
+                        }`}
+                      >
                         <td className="py-0.5 pr-1 break-words">
                           <div>{ln.label}</div>
-                          {ln.subInfo && <div className="text-[7.5px]">{ln.subInfo}</div>}
+                          {ln.subInfo && <div className="text-[9.5px] font-bold">{ln.subInfo}</div>}
                         </td>
                         <td className="py-0.5 text-center whitespace-nowrap">{ln.qty}</td>
                         <td className="py-0.5 text-right whitespace-nowrap">{ln.rate}</td>
-                        <td className="py-0.5 text-right font-bold whitespace-nowrap">{ln.amount}</td>
+                        <td className="py-0.5 text-right font-black whitespace-nowrap">{ln.amount}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
 
-                <hr className="border-0 border-t border-dashed border-black my-1" />
+                <hr className="border-0 border-t-[1.5px] border-dashed border-black my-1" />
 
                 {order.deliveryFee > 0 ? (
                   thermalOptions.compactMode ? (
-                    <div className="flex justify-between text-[8.5px]">
+                    <div
+                      className={`flex justify-between font-bold ${
+                        thermalOptions.paperWidth === '58mm' ? 'text-[10px]' : 'text-[11px]'
+                      }`}
+                    >
                       <span>
                         Items: ₹{order.subtotal.toFixed(2)} + Deliv: ₹{order.deliveryFee.toFixed(2)}
                       </span>
@@ -963,11 +1032,11 @@ export function InvoiceModal({
                     </div>
                   ) : (
                     <>
-                      <div className="flex justify-between text-[9px]">
+                      <div className="flex justify-between text-[11px] font-bold">
                         <span>Items Subtotal:</span>
                         <span>₹{order.subtotal.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between text-[9px]">
+                      <div className="flex justify-between text-[11px] font-bold">
                         <span>Delivery:</span>
                         <span>₹{order.deliveryFee.toFixed(2)}</span>
                       </div>
@@ -975,11 +1044,11 @@ export function InvoiceModal({
                   )
                 ) : !thermalOptions.compactMode ? (
                   <>
-                    <div className="flex justify-between text-[9px]">
+                    <div className="flex justify-between text-[11px] font-bold">
                       <span>Items Subtotal:</span>
                       <span>₹{order.subtotal.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between text-[9px]">
+                    <div className="flex justify-between text-[11px] font-bold">
                       <span>Delivery:</span>
                       <span>FREE</span>
                     </div>
@@ -987,17 +1056,23 @@ export function InvoiceModal({
                 ) : null}
 
                 {thermalData.billing.isGstInvoice && (
-                  <div className="text-center space-y-0.5 my-0.5">
-                    <div className="text-[8px] leading-tight">{thermalData.taxSummaryLine}</div>
+                  <div className="text-center space-y-0.5 my-0.5 font-bold">
+                    <div
+                      className={`leading-tight ${
+                        thermalOptions.paperWidth === '58mm' ? 'text-[9px]' : 'text-[10px]'
+                      }`}
+                    >
+                      {thermalData.taxSummaryLine}
+                    </div>
                     {thermalData.hsnCompactLine && (
-                      <div className="text-[7.5px] leading-tight">{thermalData.hsnCompactLine}</div>
+                      <div className="text-[9.5px] leading-tight">{thermalData.hsnCompactLine}</div>
                     )}
                   </div>
                 )}
 
                 <div
-                  className={`flex justify-between font-bold border-t border-b border-black py-0.5 my-1 tabular-nums ${
-                    thermalOptions.paperWidth === '58mm' ? 'text-[11px]' : 'text-[12px]'
+                  className={`flex justify-between font-black border-t-2 border-b-2 border-black py-0.5 my-1 tabular-nums ${
+                    thermalOptions.paperWidth === '58mm' ? 'text-[13.5px]' : 'text-[15.5px]'
                   }`}
                 >
                   <span>
@@ -1006,11 +1081,17 @@ export function InvoiceModal({
                   <span>₹{order.totalAmount.toFixed(2)}</span>
                 </div>
 
-                <div className="text-[8.5px] font-bold text-center">{thermalData.paymentLine}</div>
+                <div
+                  className={`font-extrabold text-center ${
+                    thermalOptions.paperWidth === '58mm' ? 'text-[10px]' : 'text-[11.5px]'
+                  }`}
+                >
+                  {thermalData.paymentLine}
+                </div>
 
-                <div className="border-t border-dashed border-black mt-1 pt-1 text-center text-[7.5px] leading-tight">
+                <div className="border-t-[1.5px] border-dashed border-black mt-1 pt-1 text-center text-[9.5px] font-bold leading-tight">
                   <div>Incl. all taxes • Opened goods non-returnable • E.&amp;O.E.</div>
-                  <div className="font-bold">Thank you! {thermalData.billing.sellerLegalName}</div>
+                  <div className="font-black">Thank you! {thermalData.billing.sellerLegalName}</div>
                 </div>
               </div>
 
@@ -1031,6 +1112,9 @@ export function InvoiceModal({
                   </div>
                   <div>
                     4. <strong>1-Click Silent Print:</strong> Launch your store browser shortcut with <code>--kiosk-printing</code> flag (with TM-T88IV set as default Windows printer) to skip the dialog completely.
+                  </div>
+                  <div>
+                    5. <strong>Dark Print (Density):</strong> In Printer Preferences → Document Settings / Advanced, set <strong>Print Density</strong> → <code>Dark (+20% / Level 4)</code> and <strong>Halftoning</strong> → <code>None (Threshold)</code> for pitch-black ink.
                   </div>
                 </div>
               </details>

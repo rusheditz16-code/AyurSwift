@@ -624,6 +624,7 @@ export function AdminSettingsTab({
               <div>• <strong>Paper Size:</strong> <code>Roll Paper 80 x 3276 mm</code> (or <code>80 x 297 mm</code>) in Epson APD driver</div>
               <div>• <strong>Chrome Print Settings:</strong> Margins → <code>None</code> • Headers &amp; footers → <code>OFF</code> • Scale → <code>100%</code></div>
               <div>• <strong>Auto-Cut:</strong> Printer Preferences → Document Settings → Paper Cut → <code>Cut after page</code></div>
+              <div>• <strong>Dark Print (Density):</strong> Printer Preferences → Document Settings / Advanced → Print Density → <code>Dark (+20% / Level 4)</code> &amp; Halftoning → <code>None (Threshold)</code></div>
               <div>• <strong>Silent 1-Click Print:</strong> Add <code>--kiosk-printing</code> to Chrome shortcut with TM-T88IV as default printer</div>
             </div>
           </div>
