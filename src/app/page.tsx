@@ -1566,14 +1566,6 @@ export default function StorefrontPage() {
             >
               WhatsApp Desk
             </a>
-            <span className="text-gray-300" aria-hidden="true">•</span>
-            <Link
-              href="/admin"
-              className="text-[#0C831F] hover:text-[#096B19] font-extrabold inline-flex items-center gap-1"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Merchant Hub</span>
-            </Link>
           </div>
         </div>
       </footer>

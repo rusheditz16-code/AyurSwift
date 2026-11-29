@@ -557,14 +557,6 @@ export function AccountModal({
                       Terms &amp; Refunds
                     </Link>
                   </div>
-                  <Link
-                    href="/admin"
-                    onClick={onClose}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0C831F] hover:underline"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Merchant Hub</span>
-                  </Link>
                 </div>
               </div>
             </div>
