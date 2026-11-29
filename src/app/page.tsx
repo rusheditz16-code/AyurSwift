@@ -43,7 +43,11 @@ import {
   NextSlotCountdownInfo,
   SYMPTOM_RELIEF_PILLS,
 } from '@/lib/deliverySlots';
-import { isBrandFilterable } from '@/lib/productUtils';
+import {
+  formatShortCategoryLabel,
+  isBrandFilterable,
+  normalizeCategoryName,
+} from '@/lib/productUtils';
 import {
   Zap,
   ArrowRight,
@@ -119,6 +123,15 @@ const CATEGORY_CARDS = [
     border: 'border-emerald-200/80',
   },
   {
+    id: 'Vitamins & Supplements',
+    title: 'Vitamins',
+    sub: 'Iron, zinc & vitality',
+    icon: HeartPulse,
+    bg: 'bg-rose-50',
+    iconColor: 'text-rose-700',
+    border: 'border-rose-200/80',
+  },
+  {
     id: 'Liver & Detox',
     title: 'Liver & Detox',
     sub: 'Liv.52 & liver support',
@@ -137,6 +150,16 @@ const CATEGORY_CARDS = [
     border: 'border-sky-200/80',
   },
 ];
+
+const VALID_PRICE_RANGES = new Set(['ALL', 'UNDER_100', '100_TO_200', 'ABOVE_200']);
+const VALID_SORT_KEYS = new Set<SortKey>([
+  'FEATURED',
+  'PRICE_ASC',
+  'PRICE_DESC',
+  'DISCOUNT_DESC',
+  'NAME_ASC',
+]);
+const VALID_SYMPTOM_IDS = new Set(SYMPTOM_RELIEF_PILLS.map((p) => p.id));
 
 export default function StorefrontPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -179,6 +202,7 @@ export default function StorefrontPage() {
   const [selectedSymptom, setSelectedSymptom] = useState('ALL');
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('FEATURED');
+  const [isUrlHydrated, setIsUrlHydrated] = useState(false);
 
   // WhatsApp callback form
   const [callbackPhone, setCallbackPhone] = useState('');
@@ -375,7 +399,7 @@ export default function StorefrontPage() {
         const theme = customThemes[idx % customThemes.length];
         return {
           id: cat,
-          title: cat,
+          title: formatShortCategoryLabel(cat),
           sub: 'Ayurvedic essentials',
           ...theme,
         };
@@ -428,8 +452,15 @@ export default function StorefrontPage() {
 
   const filteredProducts = useMemo(() => {
     const result = inStockProducts.filter((p) => {
-      if (selectedCategory !== 'ALL' && p.category !== selectedCategory) return false;
-      if (selectedBrand !== 'ALL' && p.brand !== selectedBrand) return false;
+      if (
+        selectedCategory !== 'ALL' &&
+        p.category.toLowerCase() !== selectedCategory.toLowerCase()
+      ) {
+        return false;
+      }
+      if (selectedBrand !== 'ALL' && p.brand.toLowerCase() !== selectedBrand.toLowerCase()) {
+        return false;
+      }
       if (selectedSymptom !== 'ALL' && !matchesSymptomPill(p, selectedSymptom)) return false;
       if (selectedPriceRange === 'UNDER_100' && p.sellingPrice >= 100) return false;
       if (
@@ -581,7 +612,7 @@ export default function StorefrontPage() {
     setSortBy('FEATURED');
   };
 
-  const scrollToCatalog = () => {
+  const scrollToCatalog = useCallback(() => {
     if (typeof window === 'undefined') return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -592,7 +623,105 @@ export default function StorefrontPage() {
         window.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
       });
     });
-  };
+  }, []);
+
+  // Hydrate filter & sort state from URL query params on mount + browser Back/Forward
+  useEffect(() => {
+    const applyUrlFilters = (shouldScroll: boolean) => {
+      const params = new URLSearchParams(window.location.search);
+      const qParam = (params.get('q') || '').trim();
+      const rawCat = (params.get('category') || '').trim();
+      const catParam =
+        rawCat && rawCat.toUpperCase() !== 'ALL' ? normalizeCategoryName(rawCat) : 'ALL';
+      const rawBrand = (params.get('brand') || '').trim();
+      const brandParam = rawBrand && rawBrand.toUpperCase() !== 'ALL' ? rawBrand : 'ALL';
+      const rawSymptom = (params.get('symptom') || '').trim();
+      const symptomParam =
+        rawSymptom && VALID_SYMPTOM_IDS.has(rawSymptom) ? rawSymptom : 'ALL';
+      const rawPrice = (params.get('price') || '').trim();
+      const priceParam =
+        rawPrice && VALID_PRICE_RANGES.has(rawPrice) ? rawPrice : 'ALL';
+      const rawSort = (params.get('sort') || '').trim() as SortKey;
+      const sortParam: SortKey =
+        rawSort && VALID_SORT_KEYS.has(rawSort) ? rawSort : 'FEATURED';
+
+      setSearchQuery(qParam);
+      setSelectedCategory(catParam);
+      setSelectedBrand(brandParam);
+      setSelectedSymptom(symptomParam);
+      setSelectedPriceRange(priceParam);
+      setSortBy(sortParam);
+
+      if (
+        shouldScroll &&
+        (qParam ||
+          catParam !== 'ALL' ||
+          brandParam !== 'ALL' ||
+          symptomParam !== 'ALL' ||
+          priceParam !== 'ALL' ||
+          sortParam !== 'FEATURED')
+      ) {
+        scrollToCatalog();
+      }
+    };
+
+    applyUrlFilters(true);
+    setIsUrlHydrated(true);
+
+    const onPopState = () => applyUrlFilters(false);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [scrollToCatalog]);
+
+  // Canonicalize brand casing once live brands arrive so dropdown/pills reflect URL brand cleanly
+  useEffect(() => {
+    if (selectedBrand === 'ALL' || availableBrands.length === 0) return;
+    const match = availableBrands.find(
+      (b) => b.toLowerCase() === selectedBrand.toLowerCase()
+    );
+    if (match && match !== selectedBrand) {
+      setSelectedBrand(match);
+    }
+  }, [availableBrands, selectedBrand]);
+
+  // Sync active filter & sort state into shareable URL query parameters
+  useEffect(() => {
+    if (!isUrlHydrated || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    else params.delete('q');
+
+    if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
+    else params.delete('category');
+
+    if (selectedBrand !== 'ALL') params.set('brand', selectedBrand);
+    else params.delete('brand');
+
+    if (selectedSymptom !== 'ALL') params.set('symptom', selectedSymptom);
+    else params.delete('symptom');
+
+    if (selectedPriceRange !== 'ALL') params.set('price', selectedPriceRange);
+    else params.delete('price');
+
+    if (sortBy !== 'FEATURED') params.set('sort', sortBy);
+    else params.delete('sort');
+
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [
+    isUrlHydrated,
+    searchQuery,
+    selectedCategory,
+    selectedBrand,
+    selectedSymptom,
+    selectedPriceRange,
+    sortBy,
+  ]);
 
   const handlePlaceOrder = async (orderData: {
     customerName: string;
@@ -1189,8 +1318,16 @@ export default function StorefrontPage() {
                     : 'Complete Ayurvedic & OTC Catalog'}
                 </h2>
                 <p className="text-xs sm:text-[13px] text-[#5C5346] mt-0.5 font-medium tabular-nums">
-                  Showing <strong className="text-[#181B18]">{filteredProducts.length}</strong> of{' '}
-                  <strong className="text-[#181B18]">{inStockProducts.length}</strong> in-stock remedies •{' '}
+                  {isLoadingCatalog && products.length === 0 ? (
+                    <span>Loading live in-stock remedies...</span>
+                  ) : (
+                    <>
+                      Showing <strong className="text-[#181B18]">{filteredProducts.length}</strong>{' '}
+                      of <strong className="text-[#181B18]">{inStockProducts.length}</strong>{' '}
+                      in-stock remedies
+                    </>
+                  )}{' '}
+                  •{' '}
                   {isLocal
                     ? `${nextSlotCountdown.shortText} in ${currentLocation.area}`
                     : `${DELIVERY_PROMISE.courierTimeShort} All-India courier`}
@@ -1245,6 +1382,7 @@ export default function StorefrontPage() {
             onOpenMobileFilter={() => setIsMobileFilterOpen(true)}
             resultCount={filteredProducts.length}
             totalCount={inStockProducts.length}
+            isLoading={isLoadingCatalog && products.length === 0}
           />
 
           {/* Loading Skeleton (only if products array is empty during initial fetch) */}
@@ -1326,7 +1464,7 @@ export default function StorefrontPage() {
         {/* 7. WhatsApp & Call Ordering Desk */}
         <section
           aria-labelledby="whatsapp-assist-heading"
-          className="bg-white border border-gray-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+          className="bg-white border border-[#E5DAC6] rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
         >
           <div className="flex items-start sm:items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
@@ -1335,11 +1473,11 @@ export default function StorefrontPage() {
             <div>
               <h2
                 id="whatsapp-assist-heading"
-                className="font-extrabold text-sm sm:text-base text-gray-950"
+                className="font-extrabold text-sm sm:text-base text-[#181B18]"
               >
                 Need help finding a specific Ayurvedic remedy?
               </h2>
-              <p className="text-xs text-gray-600 mt-0.5">
+              <p className="text-xs text-[#5C5346] mt-0.5">
                 Message our Bhavnagar desk on WhatsApp or call{' '}
                 <a
                   href={`tel:+${merchantPhoneClean}`}
@@ -1357,13 +1495,13 @@ export default function StorefrontPage() {
             noValidate
             className="flex flex-col gap-1.5 w-full lg:w-auto"
           >
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
               <label htmlFor="whatsapp-callback-phone" className="sr-only">
                 Your 10-digit Indian mobile number for WhatsApp order
               </label>
-              <div className="flex items-center border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 focus-within:bg-white focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 text-xs text-gray-900 flex-1 sm:w-56">
-                <PhoneCall className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" aria-hidden="true" />
-                <span className="font-bold text-gray-600 mr-1">+91</span>
+              <div className="flex items-center border border-[#E5DAC6] rounded-xl px-3.5 py-2.5 bg-[#FAF8F4] focus-within:bg-white focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 text-xs text-[#181B18] w-full sm:w-60">
+                <PhoneCall className="w-3.5 h-3.5 text-[#7A6F5D] mr-2 shrink-0" aria-hidden="true" />
+                <span className="font-bold text-[#4A463E] mr-1.5 shrink-0">+91</span>
                 <input
                   id="whatsapp-callback-phone"
                   type="tel"
@@ -1374,15 +1512,15 @@ export default function StorefrontPage() {
                     setCallbackPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
                     if (callbackError) setCallbackError(null);
                   }}
-                  placeholder="10-digit mobile"
+                  placeholder="Enter 10-digit mobile"
                   maxLength={10}
                   required
-                  className="w-full focus:outline-none text-xs bg-transparent font-medium"
+                  className="w-full min-w-0 focus:outline-none text-xs bg-transparent font-medium placeholder:text-[#8A8173]"
                 />
               </div>
               <button
                 type="submit"
-                className="bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer text-center"
               >
                 {callbackSent ? 'Opening WhatsApp...' : 'Order on WhatsApp'}
               </button>

@@ -21,7 +21,7 @@ import {
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
 import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
-import { isBrandFilterable } from '@/lib/productUtils';
+import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
 interface HeaderProps {
@@ -607,7 +607,7 @@ export function Header({
         className="border-t border-[#E6DFD3] bg-[#F4EDE1]/65"
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-5 h-10 flex items-center justify-between gap-3">
-          <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-1">
             <button
               type="button"
               onClick={() => onSelectCategory('ALL')}
@@ -626,6 +626,7 @@ export function Header({
                 <button
                   key={cat}
                   type="button"
+                  title={cat}
                   onClick={() => onSelectCategory(cat)}
                   aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
@@ -634,13 +635,13 @@ export function Header({
                       : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
                   }`}
                 >
-                  {cat}
+                  {formatShortCategoryLabel(cat)}
                 </button>
               );
             })}
           </div>
 
-          <div className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1B2A21] shrink-0 pl-3 border-l border-[#DFD3BE]">
+          <div className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1B2A21] shrink-0 pl-3 border-l border-[#DFD3BE]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
             <span>100% Genuine Sealed • Official Bill</span>
           </div>

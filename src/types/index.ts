@@ -3,6 +3,7 @@ export type ProductCategory =
   | 'Digestion & Acidity'
   | 'Immunity & Cold'
   | 'Skin & Hair'
+  | 'Vitamins & Supplements'
   | 'Daily Wellness'
   | 'Liver & Detox';
 

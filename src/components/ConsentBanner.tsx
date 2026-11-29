@@ -56,9 +56,9 @@ export function ConsentBanner() {
     <aside
       role="region"
       aria-label="Privacy policy and essential cookie notice"
-      className="fixed bottom-16 md:bottom-4 inset-x-3 mx-auto max-w-2xl z-60 animate-fade-in"
+      className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-4 inset-x-3 mx-auto max-w-2xl z-60 animate-fade-in"
     >
-      <div className="bg-slate-950/95 backdrop-blur-md text-white rounded-2xl border border-emerald-500/30 shadow-2xl shadow-slate-950/35 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#1B2A21]/96 backdrop-blur-md text-white rounded-2xl border border-emerald-400/30 shadow-2xl shadow-[#1B2A21]/35 px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />

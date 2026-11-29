@@ -175,26 +175,43 @@ export function saveStoredSettings(settings: MerchantSettings) {
   }
 }
 
+let inFlightSettingsPromise: Promise<MerchantSettings | null> | null = null;
+
 export async function fetchLiveSettingsFromServer(
   forceFresh = false
 ): Promise<MerchantSettings | null> {
-  const url = forceFresh ? `/api/settings?fresh=1&_t=${Date.now()}` : '/api/settings';
-  const opts: RequestInit = forceFresh ? { cache: 'no-store' } : {};
-  try {
-    const res = await fetch(url, opts);
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      success?: boolean;
-      settings?: MerchantSettings;
-    };
-    if (data?.success && data.settings) {
-      saveStoredSettings(data.settings);
-      return data.settings;
-    }
-  } catch {
-    // Fallback cleanly to local cached settings
+  if (!forceFresh && inFlightSettingsPromise) {
+    return inFlightSettingsPromise;
   }
-  return null;
+
+  const runFetch = async (): Promise<MerchantSettings | null> => {
+    const url = forceFresh ? `/api/settings?fresh=1&_t=${Date.now()}` : '/api/settings';
+    const opts: RequestInit = forceFresh ? { cache: 'no-store' } : {};
+    try {
+      const res = await fetch(url, opts);
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        success?: boolean;
+        settings?: MerchantSettings;
+      };
+      if (data?.success && data.settings) {
+        saveStoredSettings(data.settings);
+        return data.settings;
+      }
+    } catch {
+      // Fallback cleanly to local cached settings
+    }
+    return null;
+  };
+
+  if (forceFresh) {
+    return runFetch();
+  }
+
+  inFlightSettingsPromise = runFetch().finally(() => {
+    inFlightSettingsPromise = null;
+  });
+  return inFlightSettingsPromise;
 }
 
 export async function saveSettingsToServer(settings: MerchantSettings): Promise<{

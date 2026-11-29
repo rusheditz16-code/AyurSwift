@@ -23,6 +23,7 @@ const PRESET_CATEGORIES = [
   'Digestion & Acidity',
   'Immunity & Cold',
   'Skin & Hair',
+  'Vitamins & Supplements',
   'Liver & Detox',
   'Daily Wellness',
 ];

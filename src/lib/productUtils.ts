@@ -104,6 +104,49 @@ export function isBrandFilterable(brand: string): boolean {
   return !PLACEHOLDER_BRAND_PATTERNS.some((rx) => rx.test(trimmed));
 }
 
+const CANONICAL_CATEGORIES = [
+  'Joint & Muscle Pain',
+  'Digestion & Acidity',
+  'Immunity & Cold',
+  'Skin & Hair',
+  'Vitamins & Supplements',
+  'Liver & Detox',
+  'Daily Wellness',
+];
+
+/**
+ * Normalizes verbose or slash-stacked custom category names into clean preset categories.
+ */
+export function normalizeCategoryName(category?: string | null): string {
+  const trimmed = (category || '').trim().replace(/\s+/g, ' ');
+  if (!trimmed) return 'Daily Wellness';
+
+  if (/^digestive\s*care\s*\/\s*gas\s*&\s*acidity$/i.test(trimmed)) {
+    return 'Digestion & Acidity';
+  }
+  if (/^vitamins\s*&\s*supplements\s*\/\s*general\s*wellness$/i.test(trimmed)) {
+    return 'Vitamins & Supplements';
+  }
+  const canonicalMatch = CANONICAL_CATEGORIES.find(
+    (c) => c.toLowerCase() === trimmed.toLowerCase()
+  );
+  if (canonicalMatch) return canonicalMatch;
+
+  return trimmed;
+}
+
+/**
+ * Formats a concise display label for compact navigation pills and health-condition tiles
+ * even if a merchant later creates a slash-delimited custom category.
+ */
+export function formatShortCategoryLabel(category: string): string {
+  const normalized = normalizeCategoryName(category);
+  if (normalized.includes(' / ')) {
+    return normalized.split(' / ')[0].trim();
+  }
+  return normalized;
+}
+
 /**
  * Removes trailing punctuation/commas and internal OCR/data-entry notes from public copy.
  */
@@ -123,6 +166,7 @@ export function cleanProductText(text?: string | null): string {
  * Applies uniform display hygiene across cached, live-fetched, and client-stored products.
  */
 export function normalizeProductMetadata(product: Product): Product {
+  const normalizedCategory = normalizeCategoryName(product.category);
   const cleanedBrand = cleanDisplayBrand(
     product.brand,
     product.name,
@@ -141,6 +185,7 @@ export function normalizeProductMetadata(product: Product): Product {
 
   return {
     ...product,
+    category: normalizedCategory,
     brand: cleanedBrand,
     form: inferredForm,
     badgeText: cleanedBadge || undefined,

@@ -35,6 +35,7 @@ interface CategoryFilterProps {
   onOpenMobileFilter: () => void;
   resultCount: number;
   totalCount: number;
+  isLoading?: boolean;
 }
 
 const PRICE_CHIPS = [
@@ -64,6 +65,7 @@ export function CategoryFilter({
   onOpenMobileFilter,
   resultCount,
   totalCount,
+  isLoading = false,
 }: CategoryFilterProps) {
   const hasActiveSearch = searchQuery.trim().length > 0;
 
@@ -103,7 +105,11 @@ export function CategoryFilter({
                   : 'bg-white border-[#E5DAC6] text-[#181B18] hover:border-[#1B2A21]/40'
               }`}
             >
-              <option value="ALL">Category: All ({categories.length})</option>
+              <option value="ALL">
+                {isLoading && categories.length === 0
+                  ? 'Category: All'
+                  : `Category: All (${categories.length})`}
+              </option>
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -132,7 +138,11 @@ export function CategoryFilter({
                   : 'bg-white border-[#E5DAC6] text-[#181B18] hover:border-[#1B2A21]/40'
               }`}
             >
-              <option value="ALL">Brand: All ({brands.length})</option>
+              <option value="ALL">
+                {isLoading && brands.length === 0
+                  ? 'Brand: All'
+                  : `Brand: All (${brands.length})`}
+              </option>
               {brands.map((brand) => (
                 <option key={brand} value={brand}>
                   {brand}
@@ -177,8 +187,14 @@ export function CategoryFilter({
         {/* Right Controls: Result Count + Sort */}
         <div className="flex items-center gap-3 shrink-0 ml-auto">
           <div className="hidden xl:block text-xs font-semibold text-[#5C5346] tabular-nums">
-            Showing <strong className="text-[#181B18]">{resultCount}</strong> of{' '}
-            <strong className="text-[#181B18]">{totalCount}</strong>
+            {isLoading ? (
+              <span>Loading catalog...</span>
+            ) : (
+              <>
+                Showing <strong className="text-[#181B18]">{resultCount}</strong> of{' '}
+                <strong className="text-[#181B18]">{totalCount}</strong>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
