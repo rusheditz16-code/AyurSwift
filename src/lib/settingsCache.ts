@@ -4,7 +4,7 @@ import path from 'path';
 import { cacheLife, cacheTag, revalidateTag } from 'next/cache';
 import { DEFAULT_SETTINGS } from '@/lib/initialData';
 import { getSupabaseAdminClient, sanitizeText } from '@/lib/serverSecurity';
-import { BillingMode, MerchantSettings } from '@/types';
+import { BillingMode, MerchantSettings, ThermalPaperWidth } from '@/types';
 
 export const PUBLIC_SETTINGS_TAG = 'public-settings';
 
@@ -66,6 +66,21 @@ export function sanitizeMerchantSettings(
     sanitizeText(raw.merchantWhatsApp, 20).replace(/\D/g, '') ||
     DEFAULT_SETTINGS.merchantWhatsApp;
 
+  const thermalPaperWidth: ThermalPaperWidth =
+    raw.thermalPaperWidth === '58mm' ? '58mm' : '80mm';
+  const thermalCompactMode =
+    raw.thermalCompactMode !== undefined
+      ? Boolean(raw.thermalCompactMode)
+      : DEFAULT_SETTINGS.thermalCompactMode ?? true;
+  const thermalShowAddress =
+    raw.thermalShowAddress !== undefined
+      ? Boolean(raw.thermalShowAddress)
+      : DEFAULT_SETTINGS.thermalShowAddress ?? true;
+  const thermalShowLogo =
+    raw.thermalShowLogo !== undefined
+      ? Boolean(raw.thermalShowLogo)
+      : DEFAULT_SETTINGS.thermalShowLogo ?? false;
+
   return {
     storeName: sanitizeText(raw.storeName, 80) || DEFAULT_SETTINGS.storeName,
     tagline: sanitizeText(raw.tagline, 120) || DEFAULT_SETTINGS.tagline,
@@ -117,6 +132,10 @@ export function sanitizeMerchantSettings(
         ? sanitizeText(raw.ayushLicenseNote, 200)
         : DEFAULT_SETTINGS.ayushLicenseNote,
     restrictCourierToGujarat: Boolean(raw.restrictCourierToGujarat),
+    thermalPaperWidth,
+    thermalCompactMode,
+    thermalShowAddress,
+    thermalShowLogo,
   };
 }
 

@@ -77,6 +77,8 @@ export type OrderStatus = 'NEW' | 'PACKED' | 'DISPATCHED' | 'DELIVERED' | 'CANCE
 
 export type BillingMode = 'NON_GST' | 'GST';
 
+export type ThermalPaperWidth = '80mm' | '58mm';
+
 export interface OrderItemSummary {
   productId: string;
   name: string;
@@ -140,4 +142,9 @@ export interface MerchantSettings {
   fssaiNumber?: string;           // Optional 14-digit FSSAI Lic. No.
   ayushLicenseNote?: string;      // Optional license/declaration line
   restrictCourierToGujarat?: boolean; // Optional guard to restrict courier to Gujarat PINs (36xxxx-39xxxx)
+  // Epson TM-T88IV / Thermal POS Roll Saver Settings
+  thermalPaperWidth?: ThermalPaperWidth; // '80mm' (Epson TM-T88IV default) or '58mm'
+  thermalCompactMode?: boolean;          // true = Eco Paper-Saver layout (smallest possible bill)
+  thermalShowAddress?: boolean;          // include buyer delivery address on thermal slip
+  thermalShowLogo?: boolean;             // false = crisp text header (saves ~1.4 cm roll per bill)
 }

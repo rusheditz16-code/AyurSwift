@@ -521,13 +521,13 @@ export function AdminOverviewTab({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onOpenBill(order, 'A4')}
+                      onClick={() => onOpenBill(order, 'THERMAL')}
                       className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                         dark
                           ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
                           : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'
                       }`}
-                      title="Open Tax Bill"
+                      title="Open Epson TM-T88IV / Tax Bill"
                     >
                       <Receipt className="w-3.5 h-3.5" />
                     </button>

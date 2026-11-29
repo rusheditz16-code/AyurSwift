@@ -35,6 +35,7 @@ interface AdminOrderCardProps {
   ) => Promise<boolean>;
   onWhatsAppCustomer: (order: Order) => void;
   onOpenBill: (order: Order, format?: 'A4' | 'THERMAL') => void;
+  onQuickThermalPrint?: (order: Order) => void;
   onDeleteOrder: (orderId: string) => void;
   dark: boolean;
 }
@@ -62,6 +63,7 @@ export function AdminOrderCard({
   onSaveOrderLogistics,
   onWhatsAppCustomer,
   onOpenBill,
+  onQuickThermalPrint,
   onDeleteOrder,
   dark,
 }: AdminOrderCardProps) {
@@ -453,8 +455,26 @@ export function AdminOrderCard({
 
             <button
               type="button"
-              onClick={() => onOpenBill(order, 'A4')}
-              title="Print Standard A4 Bill"
+              onClick={() =>
+                onQuickThermalPrint
+                  ? onQuickThermalPrint(order)
+                  : onOpenBill(order, 'THERMAL')
+              }
+              title="1-Click Print Compact Bill on Epson TM-T88IV"
+              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                dark
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                  : 'border-emerald-200 bg-emerald-50 text-[#0C831F] hover:bg-emerald-100'
+              }`}
+            >
+              <Printer className="w-3 h-3" />
+              <span>POS Print</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenBill(order, 'THERMAL')}
+              title="Preview Thermal / A4 Bill or Share WhatsApp"
               className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                 dark
                   ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
@@ -462,21 +482,7 @@ export function AdminOrderCard({
               }`}
             >
               <Receipt className="w-3 h-3" />
-              <span>A4</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenBill(order, 'THERMAL')}
-              title="Print 80mm Thermal POS Slip"
-              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                dark
-                  ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Printer className="w-3 h-3" />
-              <span>POS</span>
+              <span>Bill / A4</span>
             </button>
           </div>
 

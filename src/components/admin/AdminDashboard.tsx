@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Product, Order, MerchantSettings } from '@/types';
 import { DEFAULT_SETTINGS } from '@/lib/initialData';
 import { InvoiceModal } from '@/components/InvoiceModal';
+import { printThermalReceipt } from '@/lib/thermalPrint';
 import { AdminAuthPortal } from '@/components/admin/AdminAuthPortal';
 import { AdminSidebar, AdminTab } from '@/components/admin/AdminSidebar';
 import { AdminTopbar } from '@/components/admin/AdminTopbar';
@@ -182,7 +183,7 @@ export function AdminDashboard() {
   const [settingsSavedToast, setSettingsSavedToast] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [selectedBillOrder, setSelectedBillOrder] = useState<Order | null>(null);
-  const [billFormat, setBillFormat] = useState<'A4' | 'THERMAL'>('A4');
+  const [billFormat, setBillFormat] = useState<'A4' | 'THERMAL'>('THERMAL');
   const [showCreateOrderModal, setShowCreateOrderModal] = useState(false);
   const [actionToast, setActionToast] = useState<{
     type: 'success' | 'error';
@@ -946,9 +947,13 @@ export function AdminDashboard() {
     document.body.removeChild(link);
   };
 
-  const handleOpenBill = (order: Order, format: 'A4' | 'THERMAL' = 'A4') => {
+  const handleOpenBill = (order: Order, format: 'A4' | 'THERMAL' = 'THERMAL') => {
     setSelectedBillOrder(order);
     setBillFormat(format);
+  };
+
+  const handleQuickThermalPrint = (order: Order) => {
+    printThermalReceipt(order, settings);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -1076,6 +1081,7 @@ export function AdminDashboard() {
               onOpenCreateOrder={() => setShowCreateOrderModal(true)}
               onWhatsAppCustomer={handleWhatsAppCustomer}
               onOpenBill={handleOpenBill}
+              onQuickThermalPrint={handleQuickThermalPrint}
               onDeleteOrder={handleDeleteOrder}
               onExportCsv={handleExportCsv}
               dark={dark}
@@ -1159,7 +1165,7 @@ export function AdminDashboard() {
           prevOrderCountRef.current = updated.length;
           showToast('success', `Phone order ${newOrder.id} added to queue`);
         }}
-        onPrintBill={(ord) => handleOpenBill(ord, 'A4')}
+        onPrintBill={(ord) => handleOpenBill(ord, 'THERMAL')}
         dark={dark}
       />
 

@@ -14,9 +14,11 @@ import {
   FileText,
   Receipt,
   Building2,
+  Printer,
 } from 'lucide-react';
 import { MerchantSettings } from '@/types';
 import { isValidIndianGstin } from '@/lib/billing';
+import { printThermalTestSlip } from '@/lib/thermalPrint';
 
 interface WebhookCreditRecord {
   txn_id: string;
@@ -476,6 +478,154 @@ export function AdminSettingsTab({
                 </div>
               </div>
             </label>
+          </div>
+
+          {/* Epson TM-T88IV Thermal Printer & Roll Saver Settings */}
+          <div className="pt-3 border-t border-slate-500/15 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Printer className="w-4 h-4 text-[#0C831F]" />
+                <div>
+                  <h3 className="font-extrabold text-sm">
+                    Epson TM-T88IV Thermal Printer &amp; Roll Saver
+                  </h3>
+                  <p className={`text-[11px] ${muted}`}>
+                    Optimized 72mm printable width &amp; Eco Paper-Saver layout (~5.5–8 cm per bill)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => printThermalTestSlip(settings)}
+                className="px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[11px] font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Test Slip (TM-T88IV)</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onChangeSettings({ ...settings, thermalPaperWidth: '80mm' })}
+                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  (settings.thermalPaperWidth || '80mm') === '80mm'
+                    ? 'border-[#0C831F] bg-emerald-500/10 ring-1 ring-[#0C831F]'
+                    : dark
+                      ? 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+                }`}
+              >
+                <div className="text-xs font-extrabold">80mm (Epson TM-T88IV)</div>
+                <div className={`text-[10.5px] mt-0.5 ${muted}`}>
+                  72mm printable area • Standard 80mm roll
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onChangeSettings({ ...settings, thermalPaperWidth: '58mm' })}
+                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  settings.thermalPaperWidth === '58mm'
+                    ? 'border-[#0C831F] bg-emerald-500/10 ring-1 ring-[#0C831F]'
+                    : dark
+                      ? 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+                }`}
+              >
+                <div className="text-xs font-extrabold">58mm (Mini Roll)</div>
+                <div className={`text-[10.5px] mt-0.5 ${muted}`}>
+                  50mm printable area • Compact 2-inch roll
+                </div>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer select-none ${
+                  dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={settings.thermalCompactMode !== false}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, thermalCompactMode: e.target.checked })
+                  }
+                  className="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#0C831F] focus:ring-[#0C831F] cursor-pointer shrink-0"
+                />
+                <div>
+                  <div className="font-extrabold">
+                    Eco Paper-Saver Layout (Smallest Possible Bill — Saves ~55% Roll)
+                  </div>
+                  <div className={`text-[10.5px] mt-0.5 leading-snug ${muted}`}>
+                    Merges header &amp; customer info onto compact 2-column rows and hides redundant Subtotal/FREE lines.
+                  </div>
+                </div>
+              </label>
+
+              <label
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer select-none ${
+                  dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={settings.thermalShowAddress !== false}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, thermalShowAddress: e.target.checked })
+                  }
+                  className="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#0C831F] focus:ring-[#0C831F] cursor-pointer shrink-0"
+                />
+                <div>
+                  <div className="font-extrabold">
+                    Print Customer Delivery Address on Thermal Slip
+                  </div>
+                  <div className={`text-[10.5px] mt-0.5 leading-snug ${muted}`}>
+                    Recommended ON for Bhavnagar / courier parcel labels. Turn OFF for walk-in counter bills to save 1–2 lines.
+                  </div>
+                </div>
+              </label>
+
+              <label
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer select-none ${
+                  dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.thermalShowLogo)}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, thermalShowLogo: e.target.checked })
+                  }
+                  className="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#0C831F] focus:ring-[#0C831F] cursor-pointer shrink-0"
+                />
+                <div>
+                  <div className="font-extrabold">
+                    Print Store Logo Graphic (OFF Recommended — Saves ~1.4 cm Roll)
+                  </div>
+                  <div className={`text-[10.5px] mt-0.5 leading-snug ${muted}`}>
+                    Keeping logo OFF prints a crisp bold store title directly in monochrome thermal text and saves paper on every receipt.
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div
+              className={`rounded-xl border p-3 text-[10.5px] space-y-1 leading-snug ${
+                dark
+                  ? 'border-slate-800 bg-slate-900/50 text-slate-300'
+                  : 'border-stone-200 bg-stone-50 text-slate-700'
+              }`}
+            >
+              <div className="font-extrabold text-xs">
+                Epson TM-T88IV Windows / Chrome Zero-Waste Checklist
+              </div>
+              <div>• <strong>Paper Size:</strong> <code>Roll Paper 80 x 3276 mm</code> (or <code>80 x 297 mm</code>) in Epson APD driver</div>
+              <div>• <strong>Chrome Print Settings:</strong> Margins → <code>None</code> • Headers &amp; footers → <code>OFF</code> • Scale → <code>100%</code></div>
+              <div>• <strong>Auto-Cut:</strong> Printer Preferences → Document Settings → Paper Cut → <code>Cut after page</code></div>
+              <div>• <strong>Silent 1-Click Print:</strong> Add <code>--kiosk-printing</code> to Chrome shortcut with TM-T88IV as default printer</div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-xs space-y-2.5">

@@ -44,6 +44,7 @@ interface AdminDispatchTabProps {
   onOpenCreateOrder: () => void;
   onWhatsAppCustomer: (order: Order) => void;
   onOpenBill: (order: Order, format?: 'A4' | 'THERMAL') => void;
+  onQuickThermalPrint?: (order: Order) => void;
   onDeleteOrder: (orderId: string) => void;
   onExportCsv: (ordersToExport: Order[]) => void;
   dark: boolean;
@@ -105,6 +106,7 @@ export function AdminDispatchTab({
   onOpenCreateOrder,
   onWhatsAppCustomer,
   onOpenBill,
+  onQuickThermalPrint,
   onDeleteOrder,
   onExportCsv,
   dark,
@@ -540,6 +542,7 @@ export function AdminDispatchTab({
                           onSaveOrderLogistics={onSaveOrderLogistics}
                           onWhatsAppCustomer={onWhatsAppCustomer}
                           onOpenBill={onOpenBill}
+                          onQuickThermalPrint={onQuickThermalPrint}
                           onDeleteOrder={onDeleteOrder}
                           dark={dark}
                         />
@@ -585,6 +588,7 @@ export function AdminDispatchTab({
                       onSaveOrderLogistics={onSaveOrderLogistics}
                       onWhatsAppCustomer={onWhatsAppCustomer}
                       onOpenBill={onOpenBill}
+                      onQuickThermalPrint={onQuickThermalPrint}
                       onDeleteOrder={onDeleteOrder}
                       dark={dark}
                     />
@@ -645,6 +649,7 @@ export function AdminDispatchTab({
                       onSaveOrderLogistics={onSaveOrderLogistics}
                       onWhatsAppCustomer={onWhatsAppCustomer}
                       onOpenBill={onOpenBill}
+                      onQuickThermalPrint={onQuickThermalPrint}
                       onDeleteOrder={onDeleteOrder}
                       dark={dark}
                     />

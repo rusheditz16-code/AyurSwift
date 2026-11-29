@@ -45,6 +45,10 @@ export const DEFAULT_SETTINGS: MerchantSettings = {
   fssaiNumber: '',
   ayushLicenseNote: 'Retail sale of sealed manufacturer-packed Ayurvedic & Personal Care goods',
   restrictCourierToGujarat: false,
+  thermalPaperWidth: '80mm',
+  thermalCompactMode: true,
+  thermalShowAddress: true,
+  thermalShowLogo: false,
 };
 
 export const INITIAL_PRODUCTS: Product[] = [

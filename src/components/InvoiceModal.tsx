@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Clock,
 } from 'lucide-react';
-import { Order, MerchantSettings } from '@/types';
+import { Order, MerchantSettings, ThermalPaperWidth } from '@/types';
 import {
   PHARMACY_BILLING_INFO,
   computeOrderBillingBreakdown,
@@ -19,6 +19,13 @@ import {
   getLegalPaymentStatusDisplay,
   numberToWordsINR,
 } from '@/lib/billing';
+import {
+  computeThermalReceiptData,
+  estimateThermalReceiptMm,
+  printA4ContainerCleanly,
+  printThermalReceipt,
+  resolveThermalOptions,
+} from '@/lib/thermalPrint';
 
 interface InvoiceModalProps {
   order: Order | null;
@@ -43,6 +50,37 @@ export function InvoiceModal({
     order && formatOverride?.orderId === order.id ? formatOverride.format : initialFormat;
   const setFormat = (next: 'A4' | 'THERMAL') => {
     if (order) setFormatOverride({ orderId: order.id, format: next });
+  };
+
+  const defaultThermal = resolveThermalOptions(settings);
+  const [thermalOverride, setThermalOverride] = useState<{
+    orderId: string;
+    paperWidth: ThermalPaperWidth;
+    compactMode: boolean;
+    showAddress: boolean;
+    showLogo: boolean;
+  } | null>(null);
+
+  const thermalOptions =
+    order && thermalOverride?.orderId === order.id
+      ? {
+          paperWidth: thermalOverride.paperWidth,
+          compactMode: thermalOverride.compactMode,
+          showAddress: thermalOverride.showAddress,
+          showLogo: thermalOverride.showLogo,
+        }
+      : defaultThermal;
+
+  const updateThermalOption = <K extends keyof typeof thermalOptions>(
+    key: K,
+    val: (typeof thermalOptions)[K]
+  ) => {
+    if (!order) return;
+    setThermalOverride({
+      orderId: order.id,
+      ...thermalOptions,
+      [key]: val,
+    });
   };
 
   if (!isOpen || !order) return null;
@@ -79,10 +117,17 @@ export function InvoiceModal({
   const emailDisplay = settings?.adminEmail || PHARMACY_BILLING_INFO.email;
   const upiDisplay = settings?.merchantUpiId || PHARMACY_BILLING_INFO.upiId;
 
-  // Trigger Native Clean Print
+  // Trigger Isolated Clean Print (Epson TM-T88IV Thermal vs A4 PDF)
   const handlePrint = () => {
-    window.print();
+    if (format === 'THERMAL') {
+      printThermalReceipt(order, settings, thermalOptions);
+    } else {
+      printA4ContainerCleanly('printable-bill-document', `AyurSwift-${invoiceNo}`);
+    }
   };
+
+  const thermalData = computeThermalReceiptData(order, settings, thermalOptions);
+  const estimatedRollMm = estimateThermalReceiptMm(order, settings, thermalOptions);
 
   // WhatsApp Bill to Customer (works cleanly when customer phone is unmasked in Admin or customer's own session)
   const handleShareWhatsApp = () => {
@@ -151,6 +196,18 @@ export function InvoiceModal({
             <div className="bg-black/30 p-0.5 rounded-lg flex items-center text-xs font-semibold">
               <button
                 type="button"
+                onClick={() => setFormat('THERMAL')}
+                className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  format === 'THERMAL'
+                    ? 'bg-white text-[#1B2A21] shadow-xs'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>TM-T88IV Thermal</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setFormat('A4')}
                 className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
                   format === 'A4'
@@ -161,18 +218,6 @@ export function InvoiceModal({
                 <FileText className="w-3.5 h-3.5" />
                 <span>Standard A4</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setFormat('THERMAL')}
-                className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  format === 'THERMAL'
-                    ? 'bg-white text-[#1B2A21] shadow-xs'
-                    : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                <Receipt className="w-3.5 h-3.5" />
-                <span>3-Inch Thermal</span>
-              </button>
             </div>
 
             {/* Print Button */}
@@ -180,10 +225,14 @@ export function InvoiceModal({
               type="button"
               onClick={handlePrint}
               className="bg-[#0C831F] hover:bg-[#096B19] text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 cursor-pointer"
-              title="Print document or Save as PDF"
+              title={
+                format === 'THERMAL'
+                  ? 'Print compact bill directly on Epson TM-T88IV thermal roll'
+                  : 'Print A4 invoice or Save as PDF'
+              }
             >
               <Printer className="w-4 h-4" />
-              <span>Print / PDF</span>
+              <span>{format === 'THERMAL' ? 'Print TM-T88IV' : 'Print / A4 PDF'}</span>
             </button>
 
             {/* WhatsApp Customer */}
@@ -727,146 +776,264 @@ export function InvoiceModal({
           )}
 
           {/* ======================================================== */}
-          {/* FORMAT 2: 3-INCH (80mm) THERMAL POS SLIP (DUAL MODE)      */}
+          {/* FORMAT 2: EPSON TM-T88IV PAPER-SAVER THERMAL RECEIPT     */}
           {/* ======================================================== */}
           {format === 'THERMAL' && (
-            <div className="max-w-[320px] mx-auto bg-white border border-gray-400 print:border-black p-4 rounded-lg shadow-xs print:shadow-none font-mono text-[11px] text-gray-900 space-y-2.5">
-              {/* Thermal Header */}
-              <div className="text-center border-b border-dashed border-gray-400 pb-2">
-                <img
-                  src="/ayurswift-logo.png"
-                  alt="AyurSwift"
-                  className="h-8 mx-auto object-contain mb-1"
-                />
-                <div className="font-bold text-xs tracking-wide uppercase">
-                  {billing.sellerLegalName}
-                </div>
-                <div className="text-[9.5px] text-gray-600">{billing.sellerAddress}</div>
-                {billing.isGstInvoice && (
-                  <div className="text-[10px] font-bold text-gray-900 mt-0.5">
-                    GSTIN: {billing.sellerGstin}
+            <div className="space-y-3.5">
+              {/* Non-Printable TM-T88IV Paper-Saver Toolbar */}
+              <div className="no-print max-w-xl mx-auto bg-[#F8F6F1] border border-[#E5DAC6] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="inline-flex bg-white border border-stone-300 rounded-lg p-0.5 font-bold">
+                    <button
+                      type="button"
+                      onClick={() => updateThermalOption('paperWidth', '80mm')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        thermalOptions.paperWidth === '80mm'
+                          ? 'bg-[#1B2A21] text-white'
+                          : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      80mm TM-T88IV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateThermalOption('paperWidth', '58mm')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        thermalOptions.paperWidth === '58mm'
+                          ? 'bg-[#1B2A21] text-white'
+                          : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      58mm Mini
+                    </button>
                   </div>
-                )}
-                {billing.fssaiNumber && (
-                  <div className="text-[9px] text-gray-600">FSSAI: {billing.fssaiNumber}</div>
-                )}
-                <div className="text-[9px] text-gray-500">Helpline: {helplineDisplay}</div>
 
-                <div className="mt-2 py-0.5 bg-gray-100 border border-gray-300 font-bold text-[10.5px]">
-                  {billing.isGstInvoice ? 'TAX INVOICE' : 'CASH MEMO'} #{invoiceNo}
+                  <button
+                    type="button"
+                    onClick={() => updateThermalOption('compactMode', !thermalOptions.compactMode)}
+                    aria-pressed={thermalOptions.compactMode}
+                    className={`px-2.5 py-1 rounded-lg border font-bold transition-colors cursor-pointer ${
+                      thermalOptions.compactMode
+                        ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0C831F]'
+                        : 'bg-white border-stone-300 text-gray-600'
+                    }`}
+                  >
+                    Eco Small {thermalOptions.compactMode ? 'ON' : 'OFF'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => updateThermalOption('showAddress', !thermalOptions.showAddress)}
+                    aria-pressed={thermalOptions.showAddress}
+                    className={`px-2.5 py-1 rounded-lg border font-bold transition-colors cursor-pointer ${
+                      thermalOptions.showAddress
+                        ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0C831F]'
+                        : 'bg-white border-stone-300 text-gray-600'
+                    }`}
+                  >
+                    Address {thermalOptions.showAddress ? 'ON' : 'OFF'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => updateThermalOption('showLogo', !thermalOptions.showLogo)}
+                    aria-pressed={thermalOptions.showLogo}
+                    className={`px-2.5 py-1 rounded-lg border font-bold transition-colors cursor-pointer ${
+                      thermalOptions.showLogo
+                        ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0C831F]'
+                        : 'bg-white border-stone-300 text-gray-600'
+                    }`}
+                  >
+                    Logo {thermalOptions.showLogo ? 'ON' : 'OFF'}
+                  </button>
                 </div>
+
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold tabular-nums"
+                  title="Estimated thermal roll consumed by this bill"
+                >
+                  Est. ~{(estimatedRollMm / 10).toFixed(1)} cm roll
+                </span>
               </div>
 
-              {/* Order & Customer Metadata */}
-              <div className="space-y-0.5 text-[10px] leading-tight">
-                <div>
-                  <strong>Order Ref:</strong> {order.id}
-                </div>
-                <div>
-                  <strong>Date:</strong> {invoiceDate} {invoiceTime}
-                </div>
-                {order.deliverySlot && (
-                  <div>
-                    <strong>Slot:</strong> {order.deliverySlot}
+              {/* 1:1 High-Contrast Monochrome Paper Preview matching TM-T88IV Output */}
+              <div
+                className={`${
+                  thermalOptions.paperWidth === '58mm' ? 'w-[216px]' : 'w-[292px]'
+                } mx-auto bg-white border border-gray-400 p-2.5 rounded shadow-xs font-mono text-black select-text ${
+                  thermalOptions.compactMode ? 'text-[9.5px] leading-[1.18]' : 'text-[10.5px] leading-[1.22]'
+                }`}
+              >
+                {thermalOptions.showLogo && (
+                  <div className="flex justify-center mb-1">
+                    <img
+                      src="/ayurswift-logo.png"
+                      alt={thermalData.billing.sellerLegalName}
+                      className="h-6 w-auto object-contain grayscale contrast-200"
+                    />
                   </div>
                 )}
-                <div>
-                  <strong>Customer:</strong> {order.customerName} ({order.customerPhone})
-                </div>
-                <div>
-                  <strong>Place of Supply:</strong> {billing.placeOfSupply.state} (
-                  {billing.placeOfSupply.stateCode})
-                </div>
-                <div>
-                  <strong>Address:</strong> {order.deliveryAddress}, {order.city} - {order.pincode}
-                </div>
-              </div>
 
-              {/* Items Section */}
-              <div className="border-t border-b border-dashed border-gray-400 py-2 space-y-1">
-                <div className="font-bold text-[10px] uppercase flex justify-between">
-                  <span>ITEM</span>
-                  <span>AMT (₹)</span>
+                <div className="text-center">
+                  <div
+                    className={`font-bold uppercase tracking-tight leading-tight ${
+                      thermalOptions.paperWidth === '58mm'
+                        ? 'text-[11px]'
+                        : thermalOptions.compactMode
+                          ? 'text-[12px]'
+                          : 'text-[13px]'
+                    }`}
+                  >
+                    {thermalData.billing.sellerLegalName}
+                  </div>
+                  <div className="text-[8px] mt-0.5 leading-tight">
+                    {thermalData.billing.sellerAddress} • {thermalData.helplineDisplay}
+                  </div>
+                  {thermalData.complianceLine && (
+                    <div className="text-[8px] font-bold mt-0.5">
+                      {thermalData.complianceLine}
+                    </div>
+                  )}
                 </div>
-                {billing.lines.map((ln, idx) => (
-                  <div key={idx} className="text-[10px]">
-                    <div className="flex justify-between gap-2">
-                      <span className="truncate max-w-[195px]">
-                        {ln.item.quantity}x {ln.item.name}
+
+                <hr className="border-0 border-t border-dashed border-black my-1" />
+
+                <div className="flex justify-between font-bold text-[9.5px]">
+                  <span>{thermalData.billing.isGstInvoice ? 'TAX INVOICE' : 'CASH MEMO'}</span>
+                  <span>{thermalData.invoiceNo}</span>
+                </div>
+                <div className="flex justify-between text-[8px]">
+                  <span>
+                    {thermalData.shortDate} {thermalData.shortTime}
+                  </span>
+                  <span>Ref:{order.id}</span>
+                </div>
+                <div className="flex justify-between text-[8px]">
+                  <span className="truncate pr-1">
+                    {order.customerName} ({order.customerPhone})
+                  </span>
+                  <span className="shrink-0">POS:{thermalData.billing.placeOfSupply.stateCode}</span>
+                </div>
+                {thermalOptions.showAddress ? (
+                  <div className="text-[8px] leading-tight mt-0.5 break-words">
+                    <b>Addr:</b> {thermalData.buyerAddressLine}
+                    {thermalData.shortSlot ? ` | Slot: ${thermalData.shortSlot}` : ''}
+                  </div>
+                ) : thermalData.shortSlot ? (
+                  <div className="text-[8px] leading-tight mt-0.5">
+                    <b>Slot:</b> {thermalData.shortSlot}
+                  </div>
+                ) : null}
+
+                <hr className="border-0 border-t border-dashed border-black my-1" />
+
+                <table className="w-full border-collapse tabular-nums">
+                  <thead>
+                    <tr className="border-b border-dashed border-black text-[8px] font-bold">
+                      <th className="text-left pb-0.5 w-[52%]">ITEM</th>
+                      <th className="text-center pb-0.5 w-[12%]">QTY</th>
+                      <th className="text-right pb-0.5 w-[16%]">RATE</th>
+                      <th className="text-right pb-0.5 w-[20%]">AMT</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {thermalData.lines.map((ln, idx) => (
+                      <tr key={idx} className="align-top text-[9px] leading-[1.15]">
+                        <td className="py-0.5 pr-1 break-words">
+                          <div>{ln.label}</div>
+                          {ln.subInfo && <div className="text-[7.5px]">{ln.subInfo}</div>}
+                        </td>
+                        <td className="py-0.5 text-center whitespace-nowrap">{ln.qty}</td>
+                        <td className="py-0.5 text-right whitespace-nowrap">{ln.rate}</td>
+                        <td className="py-0.5 text-right font-bold whitespace-nowrap">{ln.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <hr className="border-0 border-t border-dashed border-black my-1" />
+
+                {order.deliveryFee > 0 ? (
+                  thermalOptions.compactMode ? (
+                    <div className="flex justify-between text-[8.5px]">
+                      <span>
+                        Items: ₹{order.subtotal.toFixed(2)} + Deliv: ₹{order.deliveryFee.toFixed(2)}
                       </span>
-                      <span className="font-bold shrink-0">₹{ln.lineTotal.toFixed(2)}</span>
+                      <span>₹{order.totalAmount.toFixed(2)}</span>
                     </div>
-                    {billing.isGstInvoice && (
-                      <div className="text-[9px] text-gray-500">
-                        HSN {ln.hsnCode} • GST {ln.gstRate}%
+                  ) : (
+                    <>
+                      <div className="flex justify-between text-[9px]">
+                        <span>Items Subtotal:</span>
+                        <span>₹{order.subtotal.toFixed(2)}</span>
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Financial Calculation */}
-              <div className="space-y-0.5 text-right text-[10.5px]">
-                {billing.isGstInvoice ? (
-                  <>
-                    <div className="flex justify-between">
-                      <span>Taxable Value:</span>
-                      <span>₹{billing.totalTaxableValue.toFixed(2)}</span>
-                    </div>
-                    {billing.isIntraState ? (
-                      <>
-                        <div className="flex justify-between">
-                          <span>CGST:</span>
-                          <span>₹{billing.totalCgst.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>SGST:</span>
-                          <span>₹{billing.totalSgst.toFixed(2)}</span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex justify-between">
-                        <span>IGST ({billing.placeOfSupply.stateCode}):</span>
-                        <span>₹{billing.totalIgst.toFixed(2)}</span>
+                      <div className="flex justify-between text-[9px]">
+                        <span>Delivery:</span>
+                        <span>₹{order.deliveryFee.toFixed(2)}</span>
                       </div>
-                    )}
-                  </>
-                ) : (
+                    </>
+                  )
+                ) : !thermalOptions.compactMode ? (
                   <>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between text-[9px]">
                       <span>Items Subtotal:</span>
                       <span>₹{order.subtotal.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between text-[9px]">
                       <span>Delivery:</span>
-                      <span>
-                        {order.deliveryFee === 0 ? 'FREE' : `₹${order.deliveryFee.toFixed(2)}`}
-                      </span>
+                      <span>FREE</span>
                     </div>
                   </>
+                ) : null}
+
+                {thermalData.billing.isGstInvoice && (
+                  <div className="text-center space-y-0.5 my-0.5">
+                    <div className="text-[8px] leading-tight">{thermalData.taxSummaryLine}</div>
+                    {thermalData.hsnCompactLine && (
+                      <div className="text-[7.5px] leading-tight">{thermalData.hsnCompactLine}</div>
+                    )}
+                  </div>
                 )}
-                <div className="flex justify-between font-bold text-xs border-t border-dashed border-gray-400 pt-1 text-gray-900">
-                  <span>GRAND TOTAL:</span>
+
+                <div
+                  className={`flex justify-between font-bold border-t border-b border-black py-0.5 my-1 tabular-nums ${
+                    thermalOptions.paperWidth === '58mm' ? 'text-[11px]' : 'text-[12px]'
+                  }`}
+                >
+                  <span>
+                    TOTAL ({thermalData.totalQty} {thermalData.totalQty === 1 ? 'pc' : 'pcs'})
+                  </span>
                   <span>₹{order.totalAmount.toFixed(2)}</span>
+                </div>
+
+                <div className="text-[8.5px] font-bold text-center">{thermalData.paymentLine}</div>
+
+                <div className="border-t border-dashed border-black mt-1 pt-1 text-center text-[7.5px] leading-tight">
+                  <div>Incl. all taxes • Opened goods non-returnable • E.&amp;O.E.</div>
+                  <div className="font-bold">Thank you! {thermalData.billing.sellerLegalName}</div>
                 </div>
               </div>
 
-              {/* Accurate Payment Status Highlight */}
-              <div
-                className={`p-1.5 rounded text-center text-[10.5px] font-bold border ${
-                  payDisplay.isPaid
-                    ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                    : 'bg-amber-100 text-amber-900 border-amber-300'
-                }`}
-              >
-                {payDisplay.statusBadge}
-              </div>
-
-              {/* Thermal Footer */}
-              <div className="border-t border-dashed border-gray-400 pt-2 text-center text-[9px] text-gray-500 leading-tight">
-                <p>Thank you for choosing {billing.sellerLegalName}!</p>
-                <p>*** COMPUTER GENERATED BILL ***</p>
-              </div>
+              {/* Compact Collapsible Epson TM-T88IV Chrome/Windows Setup Guide */}
+              <details className="no-print max-w-xl mx-auto rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-[11px] text-gray-700">
+                <summary className="font-bold text-[#1B2A21] cursor-pointer select-none">
+                  Epson TM-T88IV Zero-Waste Setup Guide (First-Time Printer Settings)
+                </summary>
+                <div className="mt-2 space-y-1 text-[10.5px] leading-relaxed text-gray-600">
+                  <div>
+                    1. <strong>Paper Size:</strong> Select <code>Roll Paper 80 x 3276 mm</code> (or <code>80 x 297 mm</code>) in Epson APD driver.
+                  </div>
+                  <div>
+                    2. <strong>Chrome Print Dialog:</strong> Set <strong>Margins</strong> → <code>None</code>, untick <strong>Headers and footers</strong>, Scale → <code>100%</code>.
+                  </div>
+                  <div>
+                    3. <strong>Auto-Cut:</strong> In Printer Preferences → Document Settings → Paper Cut, enable <code>Cut after page</code> so roll cuts immediately after the bottom line with zero blank paper.
+                  </div>
+                  <div>
+                    4. <strong>1-Click Silent Print:</strong> Launch your store browser shortcut with <code>--kiosk-printing</code> flag (with TM-T88IV set as default Windows printer) to skip the dialog completely.
+                  </div>
+                </div>
+              </details>
             </div>
           )}
         </div>
