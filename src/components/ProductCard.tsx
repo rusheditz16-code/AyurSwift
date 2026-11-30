@@ -151,7 +151,7 @@ export function ProductCard({
 
         {/* Pinned Baseline Footer */}
         <div className="pt-2.5 mt-auto border-t border-[#EFEAE0] flex flex-col gap-2">
-          <div className="flex items-baseline gap-1.5 leading-tight">
+          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-tight">
             <span className="font-extrabold text-[15px] sm:text-base text-[#181B18] tabular-nums">
               ₹{product.sellingPrice}
             </span>

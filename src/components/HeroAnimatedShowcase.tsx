@@ -85,7 +85,7 @@ export function HeroAnimatedShowcase({
     >
       {/* Top Deal Header */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#0C831F]">
+        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#0C831F] min-w-0 truncate">
           Deal of the Day • {currentDeal.category}
         </span>
         {discountPct > 0 && (
@@ -96,12 +96,12 @@ export function HeroAnimatedShowcase({
       </div>
 
       {/* Main Packshot & Price CTA (Separate Native Buttons — Zero Nested Interactive Elements) */}
-      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-4">
+      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => onSelectProduct(currentDeal)}
           aria-label={`Inspect ${currentDeal.name} (${currentDeal.packSize})`}
-          className="relative w-24 h-28 sm:w-28 sm:h-32 rounded-xl bg-white border border-[#EAE2D4] flex items-center justify-center shrink-0 overflow-hidden p-2 cursor-pointer hover:border-[#0C831F]/40 transition-colors"
+          className="relative w-[88px] h-28 sm:w-28 sm:h-32 rounded-xl bg-white border border-[#EAE2D4] flex items-center justify-center shrink-0 overflow-hidden p-2 cursor-pointer hover:border-[#0C831F]/40 transition-colors"
         >
           {showCurrentPhoto ? (
             <img
@@ -135,13 +135,13 @@ export function HeroAnimatedShowcase({
             {currentDeal.indications}
           </p>
 
-          <div className="flex items-center justify-between gap-2 pt-1.5">
-            <div className="flex items-baseline gap-1.5 tabular-nums flex-nowrap min-w-0">
-              <span className="text-lg font-extrabold text-[#181B18] whitespace-nowrap">
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5 tabular-nums min-w-0 leading-tight">
+              <span className="text-lg sm:text-xl font-extrabold text-[#181B18] whitespace-nowrap leading-none">
                 ₹{currentDeal.sellingPrice}
               </span>
               {currentDeal.mrp > currentDeal.sellingPrice && (
-                <span className="text-xs text-[#8A8277] line-through whitespace-nowrap">
+                <span className="text-[11px] sm:text-xs font-medium text-[#7A7267] line-through whitespace-nowrap mt-0.5 sm:mt-0">
                   MRP ₹{currentDeal.mrp}
                 </span>
               )}
@@ -151,7 +151,7 @@ export function HeroAnimatedShowcase({
               type="button"
               onClick={() => handleQuickAdd(currentDeal)}
               aria-label={`Add ${currentDeal.name} to cart`}
-              className={`px-3.5 py-1.5 rounded-xl font-extrabold text-xs shadow-xs flex items-center gap-1 transition-all cursor-pointer shrink-0 active:scale-95 ${
+              className={`px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs flex items-center gap-1 transition-all cursor-pointer shrink-0 active:scale-95 ${
                 justAddedId === currentDeal.id
                   ? 'bg-[#0C831F] text-white'
                   : 'bg-[#1B2A21] text-white hover:bg-[#0C831F]'

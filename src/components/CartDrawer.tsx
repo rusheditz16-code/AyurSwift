@@ -84,6 +84,7 @@ interface CartDrawerProps {
     pincode: string;
     dispatchType?: DeliveryType;
   };
+  checkoutJumpTick?: number;
 }
 
 export function CartDrawer({
@@ -98,6 +99,7 @@ export function CartDrawer({
   settings,
   defaultDeliveryType = 'RAPIDO_CITY',
   currentLocation,
+  checkoutJumpTick = 0,
 }: CartDrawerProps) {
   const [deliveryType, setDeliveryType] = useState<DeliveryType>(defaultDeliveryType);
   const paymentMethod: PaymentMethod = 'UPI';
@@ -116,6 +118,15 @@ export function CartDrawer({
   const [consentChecked, setConsentChecked] = useState(false);
   const solvedGuardRef = useRef<SolvedCheckoutGuard | null>(null);
   const guardSolvingPromiseRef = useRef<Promise<SolvedCheckoutGuard | null> | null>(null);
+  const checkoutSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || checkoutJumpTick === 0) return;
+    const timer = setTimeout(() => {
+      checkoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [isOpen, checkoutJumpTick]);
 
   const primeCheckoutGuard = () => {
     const p = fetchAndSolveCheckoutGuard().then((solved) => {
@@ -783,7 +794,10 @@ export function CartDrawer({
               </div>
 
               {/* Delivery Mode Toggle */}
-              <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs">
+              <div
+                ref={checkoutSectionRef}
+                className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs scroll-mt-3"
+              >
                 <div className="text-xs font-extrabold text-gray-900">Delivery mode</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button

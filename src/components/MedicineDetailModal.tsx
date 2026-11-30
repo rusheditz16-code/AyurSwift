@@ -18,7 +18,7 @@ import {
   ZoomIn,
   ZoomOut,
   Sparkles,
-  Check,
+  ShoppingCart,
 } from 'lucide-react';
 import { CartItem, DeliveryType, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
@@ -29,6 +29,7 @@ interface MedicineDetailModalProps {
   onClose: () => void;
   quantityInCart: number;
   onAddToCart: (product: Product) => void;
+  onBuyNow: (product: Product) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   dispatchType?: DeliveryType;
   allProducts?: Product[];
@@ -41,6 +42,7 @@ export function MedicineDetailModal({
   onClose,
   quantityInCart,
   onAddToCart,
+  onBuyNow,
   onUpdateQuantity,
   dispatchType = 'RAPIDO_CITY',
   allProducts = [],
@@ -314,12 +316,18 @@ export function MedicineDetailModal({
             </h2>
 
             <div className="text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>
-                By <strong className="text-gray-900">{product.manufacturer}</strong>
-              </span>
-              <span aria-hidden="true">•</span>
+              {product.manufacturer && (
+                <>
+                  <span>
+                    By <strong className="text-gray-900">{product.manufacturer}</strong>
+                  </span>
+                  <span className="hidden sm:inline text-gray-300" aria-hidden="true">
+                    •
+                  </span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1 text-[#0C831F] font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>100% Authentic Sealed Pack</span>
               </span>
             </div>
@@ -496,11 +504,11 @@ export function MedicineDetailModal({
           )}
         </div>
 
-        {/* Sticky Bottom Price + Action Bar */}
-        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-white border-t border-gray-200 flex items-center justify-between gap-4 shrink-0 shadow-[0_-6px_20px_rgba(15,23,42,0.05)]">
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-gray-950 tabular-nums leading-none">
+        {/* Sticky Bottom Price + Dual E-Commerce CTA Bar (Add to Cart + Buy Now) */}
+        <div className="px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom,0px))] sm:p-4 bg-white border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 shrink-0 shadow-[0_-6px_20px_rgba(15,23,42,0.06)]">
+          <div className="flex items-center justify-between sm:block gap-2">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="text-xl sm:text-2xl font-extrabold text-gray-950 tabular-nums leading-none">
                 ₹{product.sellingPrice}
               </span>
               {product.mrp > product.sellingPrice && (
@@ -508,45 +516,65 @@ export function MedicineDetailModal({
                   MRP ₹{product.mrp}
                 </span>
               )}
+              {discountPercent > 0 && (
+                <span className="text-[10.5px] font-extrabold text-[#0C831F] bg-[#ECFDF3] border border-[#BBF7D0] px-1.5 py-0.5 rounded-md tabular-nums">
+                  {discountPercent}% OFF
+                </span>
+              )}
             </div>
-            <div className="text-[11px] text-gray-600 font-medium mt-0.5">
+            <div className="text-[10.5px] sm:text-[11px] text-gray-600 font-medium sm:mt-0.5 shrink-0">
               Inclusive of all taxes • {product.packSize}
             </div>
           </div>
 
-          {quantityInCart === 0 ? (
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0">
+            {quantityInCart === 0 ? (
+              <button
+                type="button"
+                onClick={() => onAddToCart(product)}
+                className="h-11 px-4 sm:px-5 rounded-xl border-2 border-[#0C831F] bg-[#F2FBF4] hover:bg-[#E2F7E7] text-[#0C831F] font-extrabold text-[13px] sm:text-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ShoppingCart className="w-4 h-4 stroke-[2.25] shrink-0" />
+                <span>Add to Cart</span>
+              </button>
+            ) : (
+              <div
+                className="h-11 rounded-xl border-2 border-[#0C831F] bg-[#F2FBF4] text-[#0C831F] flex items-center justify-between overflow-hidden"
+                role="group"
+                aria-label="Quantity in cart"
+              >
+                <button
+                  type="button"
+                  onClick={() => onUpdateQuantity(product.id, quantityInCart - 1)}
+                  className="px-3 h-full hover:bg-[#DCFCE7] transition-colors cursor-pointer"
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="w-4 h-4 stroke-[2.5]" />
+                </button>
+                <span className="px-2 font-extrabold text-xs sm:text-sm text-center tabular-nums whitespace-nowrap">
+                  {quantityInCart} in Cart
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onUpdateQuantity(product.id, quantityInCart + 1)}
+                  disabled={quantityInCart >= product.stockQuantity}
+                  className="px-3 h-full hover:bg-[#DCFCE7] disabled:opacity-40 transition-colors cursor-pointer"
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => onAddToCart(product)}
-              className="bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-sm px-7 py-3 rounded-xl shadow-md shadow-[#0C831F]/25 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              onClick={() => onBuyNow(product)}
+              className="h-11 px-4 sm:px-6 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-[13px] sm:text-sm shadow-md shadow-[#0C831F]/25 transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add to Cart</span>
+              <Zap className="w-4 h-4 fill-current shrink-0" />
+              <span>Buy Now</span>
             </button>
-          ) : (
-            <div className="h-11 flex items-center bg-[#0C831F] text-white rounded-xl shadow-md shadow-[#0C831F]/25 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => onUpdateQuantity(product.id, quantityInCart - 1)}
-                className="px-4 h-full hover:bg-[#096B19] transition-colors cursor-pointer"
-                aria-label="Decrease quantity"
-              >
-                <Minus className="w-4 h-4 stroke-[2.5]" />
-              </button>
-              <span className="px-3 font-extrabold text-sm min-w-[32px] text-center tabular-nums">
-                {quantityInCart}
-              </span>
-              <button
-                type="button"
-                onClick={() => onUpdateQuantity(product.id, quantityInCart + 1)}
-                disabled={quantityInCart >= product.stockQuantity}
-                className="px-4 h-full hover:bg-[#096B19] disabled:opacity-40 transition-colors cursor-pointer"
-                aria-label="Increase quantity"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

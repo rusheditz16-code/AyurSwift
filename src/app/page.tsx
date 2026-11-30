@@ -170,6 +170,7 @@ export default function StorefrontPage() {
 
   // Modals & Drawers
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [checkoutJumpTick, setCheckoutJumpTick] = useState(0);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isQuickBuyModalOpen, setIsQuickBuyModalOpen] = useState(false);
   const [isOrderTrackingOpen, setIsOrderTrackingOpen] = useState(false);
@@ -552,6 +553,20 @@ export default function StorefrontPage() {
     }
     saveCart(updated);
     showToast(`Added ${product.name}`);
+  };
+
+  const handleBuyNow = (product: Product) => {
+    if (!product.isLive || product.stockQuantity <= 0) {
+      showToast('This item is currently out of stock');
+      return;
+    }
+    const existing = cart.find((item) => item.product.id === product.id);
+    if (!existing) {
+      saveCart([...cart, { product, quantity: 1 }]);
+    }
+    setSelectedMedicineDetails(null);
+    setCheckoutJumpTick((prev) => prev + 1);
+    setIsCartOpen(true);
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
@@ -960,21 +975,21 @@ export default function StorefrontPage() {
         {/* 3. Quick Pharmacy Actions */}
         {!isFilterActive && (
           <section aria-label="Quick pharmacy actions">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Top Value Deals
+                    Value Deals
                   </div>
                   <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Highest savings off MRP
+                    Up to 80% off MRP
                   </p>
                 </div>
               </button>
@@ -982,17 +997,17 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={() => setIsQuickBuyModalOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-5 h-5" aria-hidden="true" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
+                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    WhatsApp Order List
+                    WhatsApp Order
                   </div>
                   <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Send prescription or list
+                    Send medicine list
                   </p>
                 </div>
               </button>
@@ -1000,17 +1015,17 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={() => setIsOrderTrackingOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#F4EDE1] border border-[#DFD3BE] text-[#1B2A21] flex items-center justify-center shrink-0">
-                  <Receipt className="w-5 h-5" aria-hidden="true" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4EDE1] border border-[#DFD3BE] text-[#1B2A21] flex items-center justify-center shrink-0">
+                  <Receipt className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Track &amp; Download Bill
+                    Track &amp; Bill
                   </div>
                   <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Live order &amp; official invoice
+                    Live status &amp; invoice
                   </p>
                 </div>
               </button>
@@ -1018,18 +1033,18 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={() => setIsLocationModalOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-3 sm:p-3.5 flex items-center gap-3 text-left transition-all cursor-pointer"
+                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" aria-hidden="true" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
+                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Slots &amp; Courier Info
+                    Delivery Slots
                   </div>
                   <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
                     {isLocal
-                      ? `${nextSlotCountdown.shortText} • Free > ₹${settings.cityFreeDeliveryAbove}`
+                      ? `${nextSlotCountdown.shortText}`
                       : `Flat ₹${settings.courierDeliveryFee} Pan-India`}
                   </p>
                 </div>
@@ -1721,6 +1736,7 @@ export default function StorefrontPage() {
         settings={settings}
         defaultDeliveryType={activeDispatchType}
         currentLocation={currentLocation}
+        checkoutJumpTick={checkoutJumpTick}
       />
 
       <PaymentModal
@@ -1743,6 +1759,7 @@ export default function StorefrontPage() {
             : 0
         }
         onAddToCart={handleAddToCart}
+        onBuyNow={handleBuyNow}
         onUpdateQuantity={handleUpdateQuantity}
         dispatchType={activeDispatchType}
         allProducts={inStockProducts}
