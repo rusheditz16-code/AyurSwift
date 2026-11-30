@@ -16,7 +16,6 @@ import {
   Truck,
   TrendingUp,
   MapPin,
-  ShieldCheck,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
@@ -639,11 +638,6 @@ export function Header({
                 </button>
               );
             })}
-          </div>
-
-          <div className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1B2A21] shrink-0 pl-3 border-l border-[#DFD3BE]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-            <span>100% Genuine Sealed • Official Bill</span>
           </div>
         </div>
       </nav>

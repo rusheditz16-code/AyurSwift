@@ -571,7 +571,7 @@ export function MedicineDetailModal({
               onClick={() => onBuyNow(product)}
               className="h-11 px-4 sm:px-6 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-[13px] sm:text-sm shadow-md shadow-[#0C831F]/25 transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-4 h-4 fill-current shrink-0" />
+              <ShoppingCart className="w-4 h-4 stroke-[2.2] shrink-0" />
               <span>Buy Now</span>
             </button>
           </div>

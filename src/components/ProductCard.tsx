@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, Minus, ShoppingCart } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/initialData';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
@@ -12,6 +12,7 @@ interface ProductCardProps {
   onAddToCart: (product: Product) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onViewDetails: (product: Product) => void;
+  onBuyNow?: (product: Product) => void;
   dispatchType?: DeliveryType;
   compact?: boolean;
 }
@@ -22,6 +23,7 @@ export function ProductCard({
   onAddToCart,
   onUpdateQuantity,
   onViewDetails,
+  onBuyNow,
   compact = false,
 }: ProductCardProps) {
   const [activeImgIdx, setActiveImgIdx] = useState(0);
@@ -61,7 +63,7 @@ export function ProductCard({
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
       {/* Clean Studio Packshot Stage */}
-      <div className="relative w-full h-40 sm:h-44 bg-gradient-to-b from-[#FAF8F4]/75 via-white to-[#FAF8F4]/55 border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-44 sm:h-48 bg-gradient-to-b from-[#FAF8F4]/80 via-white to-[#FAF8F4]/60 border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
         {discountPercent > 0 && (
           <span className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
             {discountPercent}% OFF
@@ -72,7 +74,7 @@ export function ProductCard({
           type="button"
           onClick={() => onViewDetails(product)}
           aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-          className="w-full h-full flex items-center justify-center p-3 cursor-pointer text-left"
+          className="w-full h-full flex items-center justify-center p-2.5 sm:p-3 cursor-pointer text-left"
         >
           {showPhoto ? (
             <img
@@ -99,34 +101,6 @@ export function ProductCard({
           </span>
         )}
       </div>
-
-      {/* Subtle Below-Image Packshot Dots (Never Obscures Bottle Labels) */}
-      {hasMultiplePhotos && (
-        <div
-          className="flex items-center justify-center gap-1 py-1 bg-[#FAF8F4]/70 border-b border-[#EFEAE0]"
-          role="group"
-          aria-label="Switch pack photo view"
-        >
-          {verifiedGallery.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setActiveImgIdx(idx)}
-              aria-label={`Show pack view ${idx + 1}`}
-              aria-pressed={idx === safeIdx}
-              className="w-5 h-4 flex items-center justify-center cursor-pointer rounded"
-            >
-              <span
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === safeIdx
-                    ? 'w-3.5 bg-[#0C831F]'
-                    : 'w-1.5 bg-[#94A3B8] hover:bg-[#475569]'
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* High-Signal 3-Row Product Body with Exact Baseline Alignment */}
       <div className="p-3 sm:p-3.5 flex flex-col flex-1">
@@ -163,15 +137,26 @@ export function ProductCard({
           </div>
 
           {quantityInCart === 0 ? (
-            <button
-              type="button"
-              onClick={() => onAddToCart(product)}
-              className="w-full h-9 rounded-xl bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-[#0C831F]/45 hover:border-[#0C831F] font-extrabold text-xs tracking-wide transition-colors active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
-              aria-label={`Add ${product.name} to cart`}
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>ADD</span>
-            </button>
+            <div className="grid grid-cols-2 gap-1.5 w-full">
+              <button
+                type="button"
+                onClick={() => onAddToCart(product)}
+                className="h-9 rounded-xl bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-[#0C831F]/45 hover:border-[#0C831F] font-extrabold text-xs tracking-wide transition-colors active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
+                aria-label={`Add ${product.name} to cart`}
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>ADD</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => (onBuyNow ? onBuyNow(product) : onAddToCart(product))}
+                className="h-9 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs tracking-wide shadow-xs shadow-[#0C831F]/20 transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                aria-label={`Buy ${product.name} now`}
+              >
+                <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
+                <span>BUY</span>
+              </button>
+            </div>
           ) : (
             <div
               className="w-full h-9 flex items-center justify-between px-1 bg-[#0C831F] text-white rounded-xl shadow-xs shadow-[#0C831F]/25 overflow-hidden animate-badge-pop"

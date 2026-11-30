@@ -15,6 +15,7 @@ interface ProductShelfProps {
   onAddToCart: (product: Product) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onViewDetails: (product: Product) => void;
+  onBuyNow?: (product: Product) => void;
   onSeeAll?: () => void;
 }
 
@@ -28,6 +29,7 @@ export function ProductShelf({
   onAddToCart,
   onUpdateQuantity,
   onViewDetails,
+  onBuyNow,
   onSeeAll,
 }: ProductShelfProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -101,6 +103,7 @@ export function ProductShelf({
                   onAddToCart={onAddToCart}
                   onUpdateQuantity={onUpdateQuantity}
                   onViewDetails={onViewDetails}
+                  onBuyNow={onBuyNow}
                   dispatchType={dispatchType}
                   compact
                 />

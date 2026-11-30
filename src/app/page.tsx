@@ -376,14 +376,6 @@ export default function StorefrontPage() {
     return counts;
   }, [inStockProducts]);
 
-  const brandCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    inStockProducts.forEach((p) => {
-      counts[p.brand] = (counts[p.brand] || 0) + 1;
-    });
-    return counts;
-  }, [inStockProducts]);
-
   // Show Health Concern tiles for every live category (preset + custom categories created in Admin)
   const visibleCategoryCards = useMemo(() => {
     const presetCards = CATEGORY_CARDS.filter((c) => (categoryCounts[c.id] || 0) > 0);
@@ -905,27 +897,14 @@ export default function StorefrontPage() {
                     )}
                   </div>
 
-                  <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.15]">
-                    Authentic Ayurvedic &amp; OTC Medicines,{' '}
-                    <span className="text-[#0C831F]">
+                  <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.2]">
+                    Authentic Ayurvedic Care,{' '}
+                    <span className="text-[#0C831F] block sm:inline">
                       {isLocal
-                        ? 'delivered in your chosen slot.'
+                        ? 'delivered to your door.'
                         : `delivered in ${DELIVERY_PROMISE.courierTimeShort}.`}
                     </span>
                   </h1>
-
-                  <p className="text-xs sm:text-sm text-[#4A463E] leading-relaxed font-medium max-w-lg">
-                    100% genuine sealed packs with official cash memo / GST billing.{' '}
-                    {isLocal ? (
-                      <strong className="text-[#181B18] font-bold">
-                        Min order ₹{minOrderValue} • ₹{settings.cityDeliveryFee} city delivery (Free at ₹{settings.cityFreeDeliveryAbove}+).
-                      </strong>
-                    ) : (
-                      <strong className="text-[#181B18] font-bold">
-                        Min order ₹{minOrderValue} • Flat ₹{settings.courierDeliveryFee} tracked All-India courier.
-                      </strong>
-                    )}
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 relative z-10">
@@ -945,21 +924,6 @@ export default function StorefrontPage() {
                     <MessageCircle className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
                     <span>WhatsApp Medicine List</span>
                   </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-bold text-[#4A463E]">
-                  <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-                    <span>Genuine Sealed Packs</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-                    <span>Zero-Fee UPI Checkout</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-                    <span>Official Printed Bill</span>
-                  </span>
                 </div>
               </div>
 
@@ -1187,85 +1151,10 @@ export default function StorefrontPage() {
                     onAddToCart={handleAddToCart}
                     onUpdateQuantity={handleUpdateQuantity}
                     onViewDetails={(p) => setSelectedMedicineDetails(p)}
+                    onBuyNow={handleBuyNow}
                     dispatchType={activeDispatchType}
                     compact
                   />
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* 5B. Clean Scrollable Trusted Brands Rail (Zero Orphan Rows) */}
-        {!isFilterActive && availableBrands.length > 0 && (
-          <section aria-labelledby="shop-by-brand-heading" className="space-y-3">
-            <div className="flex items-end justify-between gap-2">
-              <div>
-                <h2
-                  id="shop-by-brand-heading"
-                  className="font-extrabold text-lg sm:text-xl text-[#181B18] tracking-tight"
-                >
-                  Shop by Trusted Brand
-                </h2>
-                <p className="text-xs text-[#5C5346] mt-0.5">
-                  Filter sealed remedies by manufacturer or brand
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={scrollToCatalog}
-                className="text-xs font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <span>All Brands</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
-              {availableBrands.map((brand) => {
-                const isSelected = selectedBrand === brand;
-                const count = brandCounts[brand] || 0;
-                const initials = brand
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((w) => w[0]?.toUpperCase() || '')
-                  .join('');
-
-                return (
-                  <button
-                    key={brand}
-                    type="button"
-                    onClick={() => {
-                      setSelectedBrand(isSelected ? 'ALL' : brand);
-                      scrollToCatalog();
-                    }}
-                    aria-pressed={isSelected}
-                    className={`min-w-[144px] px-3 py-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer shrink-0 ${
-                      isSelected
-                        ? 'bg-[#1B2A21] border-[#1B2A21] text-white shadow-sm'
-                        : 'bg-white border-[#E5DAC6] hover:border-[#1B2A21]/50 text-[#181B18] hover:shadow-sm'
-                    }`}
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? 'bg-white/15 text-amber-200 border border-white/20'
-                          : 'bg-[#ECFDF3] text-[#0C831F] border border-[#BBF7D0]'
-                      }`}
-                    >
-                      {initials || brand.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold truncate">{brand}</div>
-                      <div
-                        className={`text-[10.5px] font-semibold tabular-nums ${
-                          isSelected ? 'text-stone-300' : 'text-[#5C5346]'
-                        }`}
-                      >
-                        {count} {count === 1 ? 'Product' : 'Products'}
-                      </div>
-                    </div>
-                  </button>
                 );
               })}
             </div>
@@ -1470,6 +1359,7 @@ export default function StorefrontPage() {
                     onAddToCart={handleAddToCart}
                     onUpdateQuantity={handleUpdateQuantity}
                     onViewDetails={(p) => setSelectedMedicineDetails(p)}
+                    onBuyNow={handleBuyNow}
                     dispatchType={activeDispatchType}
                   />
                 );
