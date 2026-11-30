@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const PRODUCT_IMAGE_URL_PREFIX = '/api/product-image/';
+export const PRODUCT_IMAGES_BUCKET = 'product-images';
 export const PRODUCT_IMAGE_KEY_REGEX = /^[a-zA-Z0-9._-]{8,140}$/;
 
 const DATA_IMAGE_REGEX = /^data:(image\/(?:webp|jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/;
@@ -117,9 +118,40 @@ export async function persistOffloadedProductImages(
   prepared: PreparedProductImages
 ): Promise<{ ok: boolean; error?: string }> {
   if (prepared.rowsToUpsert.length > 0) {
+    const dbRows: PendingProductImageRow[] = [];
+
+    for (const row of prepared.rowsToUpsert) {
+      let storedInBucket = false;
+      try {
+        const bytes = Buffer.from(row.data_b64, 'base64');
+        const { error: uploadErr } = await supabase.storage
+          .from(PRODUCT_IMAGES_BUCKET)
+          .upload(row.id, bytes, {
+            contentType: row.content_type,
+            upsert: true,
+            cacheControl: '31536000',
+          });
+        if (!uploadErr) {
+          storedInBucket = true;
+        }
+      } catch {
+        storedInBucket = false;
+      }
+
+      // Store metadata-only row (empty data_b64) in Postgres when uploaded to Storage bucket
+      dbRows.push(
+        storedInBucket
+          ? {
+              ...row,
+              data_b64: '',
+            }
+          : row
+      );
+    }
+
     const { error: upsertErr } = await supabase
       .from('product_images')
-      .upsert(prepared.rowsToUpsert, { onConflict: 'id' });
+      .upsert(dbRows, { onConflict: 'id' });
 
     if (upsertErr) {
       return { ok: false, error: upsertErr.message };
@@ -140,6 +172,7 @@ export async function persistOffloadedProductImages(
         .filter((id) => id && !keepSet.has(id));
 
       if (orphanIds.length > 0) {
+        await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove(orphanIds).catch(() => {});
         await supabase.from('product_images').delete().in('id', orphanIds);
       }
     }

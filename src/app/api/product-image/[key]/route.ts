@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdminClient } from '@/lib/serverSecurity';
-import { PRODUCT_IMAGE_KEY_REGEX } from '@/lib/productImages';
+import { PRODUCT_IMAGE_KEY_REGEX, PRODUCT_IMAGES_BUCKET } from '@/lib/productImages';
 
 const IMMUTABLE_CDN_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
@@ -50,6 +50,32 @@ export async function GET(
   }
 
   try {
+    // 1. Prefer Supabase Storage bucket (1 GB free, zero Postgres DB bloat)
+    const { data: storageBlob, error: storageErr } = await supabase.storage
+      .from(PRODUCT_IMAGES_BUCKET)
+      .download(key);
+
+    if (!storageErr && storageBlob) {
+      const arrayBuffer = await storageBlob.arrayBuffer();
+      const bytes = Buffer.from(arrayBuffer);
+      const contentType =
+        typeof storageBlob.type === 'string' &&
+        /^image\/(webp|jpeg|png)$/.test(storageBlob.type)
+          ? storageBlob.type
+          : 'image/webp';
+
+      return new NextResponse(bytes, {
+        status: 200,
+        headers: {
+          ...IMMUTABLE_CDN_HEADERS,
+          'Content-Type': contentType,
+          'Content-Length': String(bytes.byteLength),
+          ETag: etag,
+        },
+      });
+    }
+
+    // 2. Fallback to legacy Postgres base64 row if not yet migrated to Storage
     const { data, error } = await supabase
       .from('product_images')
       .select('content_type, data_b64')

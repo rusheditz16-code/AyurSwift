@@ -49,7 +49,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const MAX_DIM = 900;
+        const MAX_DIM = 800;
         let { width, height } = img;
         if (width > MAX_DIM || height > MAX_DIM) {
           if (width >= height) {
@@ -71,11 +71,11 @@ async function compressImageToDataUrl(file: File): Promise<string> {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const webp = canvas.toDataURL('image/webp', 0.82);
+        const webp = canvas.toDataURL('image/webp', 0.74);
         if (webp.startsWith('data:image/webp;base64,')) {
           resolve(webp);
         } else {
-          resolve(canvas.toDataURL('image/jpeg', 0.82));
+          resolve(canvas.toDataURL('image/jpeg', 0.76));
         }
       };
       img.src = rawDataUrl;
