@@ -128,8 +128,9 @@ export interface MerchantSettings {
   merchantWhatsApp: string;       // WhatsApp number with country code, e.g. '919624766242'
   merchantUpiId: string;          // e.g. '9624766242@fam'
   merchantUpiName: string;        // Name on UPI account
+  minOrderValue?: number;         // Minimum cart subtotal (selling price) required to place order (default ₹149)
   cityDeliveryFee: number;        // Flat ₹35
-  cityFreeDeliveryAbove: number;  // Free above ₹499
+  cityFreeDeliveryAbove: number;  // Free above ₹399
   courierDeliveryFee: number;     // Flat ₹60
   adminEmail?: string;            // Display email for admin portal
   // Dual Legal Billing & Statutory Fields (Non-GST Retail Cash Memo <-> Full GST Tax Invoice)

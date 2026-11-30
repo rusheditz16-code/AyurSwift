@@ -799,7 +799,9 @@ export default function StorefrontPage() {
   };
 
   const isLocal = activeDispatchType !== 'COURIER_OUTSIDE';
-  const amountToFreeDelivery = Math.max(0, settings.cityFreeDeliveryAbove - cartSubtotal);
+  const minOrderValue = settings.minOrderValue ?? 149;
+  const amountToMinOrder = Math.max(0, Math.ceil(minOrderValue - cartSubtotal));
+  const amountToFreeDelivery = Math.max(0, Math.ceil(settings.cityFreeDeliveryAbove - cartSubtotal));
   const freeDeliveryPct =
     settings.cityFreeDeliveryAbove > 0
       ? Math.min(100, Math.round((cartSubtotal / settings.cityFreeDeliveryAbove) * 100))
@@ -916,11 +918,11 @@ export default function StorefrontPage() {
                     100% genuine sealed packs with official cash memo / GST billing.{' '}
                     {isLocal ? (
                       <strong className="text-[#181B18] font-bold">
-                        Daily slots: {DELIVERY_PROMISE.localSlotsSummary} • ₹{settings.cityDeliveryFee} (Free above ₹{settings.cityFreeDeliveryAbove}).
+                        Min order ₹{minOrderValue} • ₹{settings.cityDeliveryFee} city delivery (Free at ₹{settings.cityFreeDeliveryAbove}+).
                       </strong>
                     ) : (
                       <strong className="text-[#181B18] font-bold">
-                        Flat ₹{settings.courierDeliveryFee} tracked All-India courier.
+                        Min order ₹{minOrderValue} • Flat ₹{settings.courierDeliveryFee} tracked All-India courier.
                       </strong>
                     )}
                   </p>
@@ -1585,7 +1587,9 @@ export default function StorefrontPage() {
                     {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
                   </div>
                   <div className="text-[10.5px] text-emerald-100 font-semibold truncate">
-                    {isLocal
+                    {amountToMinOrder > 0
+                      ? `Add ₹${amountToMinOrder} more to order (Min ₹${minOrderValue})`
+                      : isLocal
                       ? amountToFreeDelivery > 0
                         ? `Add ₹${amountToFreeDelivery} for FREE delivery`
                         : '✓ FREE Bhavnagar Slot Delivery unlocked'

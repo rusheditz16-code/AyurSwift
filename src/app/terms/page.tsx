@@ -70,8 +70,12 @@ export default function TermsPage() {
             </h2>
             <ul className="list-disc pl-5 space-y-1">
               <li>
+                <strong>Minimum Order Value:</strong> A minimum cart subtotal of
+                ₹149 (at selling price) applies to online orders.
+              </li>
+              <li>
                 <strong>Local Delivery (Bhavnagar):</strong> Flat ₹35 delivery
-                fee (free above ₹499). Delivered in your chosen daily slot
+                fee (free on orders of ₹399 and above). Delivered in your chosen daily slot
                 (9:00–10:00 AM, 10:00–11:00 AM, 6:00–7:00 PM, or 7:00–8:00 PM).
                 Ongoing/active slots are closed for new orders so we can pack
                 accurately before the next slot.

@@ -203,7 +203,7 @@ export function Header({
       <div className="hidden sm:block bg-[#1B2A21] text-[#F4EDE1] text-[11px] font-semibold">
         <div className="max-w-7xl mx-auto px-4 sm:px-5 h-7 flex items-center justify-between gap-4">
           <span className="truncate">
-            100% Sealed Authentic Stock • Bhavnagar Slots ({DELIVERY_PROMISE.localSlotsSummary}) • Free City Delivery above ₹{settings.cityFreeDeliveryAbove}
+            100% Sealed Authentic Stock • Min Order ₹{settings.minOrderValue ?? 149} • Free Bhavnagar Delivery above ₹{settings.cityFreeDeliveryAbove}
           </span>
           <a
             href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(

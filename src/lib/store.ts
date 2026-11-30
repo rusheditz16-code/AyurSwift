@@ -81,6 +81,10 @@ export function getStoredSettings(): MerchantSettings {
         typeof parsed.merchantUpiName === 'string'
           ? parsed.merchantUpiName
           : DEFAULT_SETTINGS.merchantUpiName,
+      minOrderValue:
+        typeof parsed.minOrderValue === 'number'
+          ? parsed.minOrderValue
+          : DEFAULT_SETTINGS.minOrderValue,
       cityDeliveryFee:
         typeof parsed.cityDeliveryFee === 'number'
           ? parsed.cityDeliveryFee

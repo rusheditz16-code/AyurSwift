@@ -216,7 +216,20 @@ export function AdminSettingsTab({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Min Order (₹)</label>
+              <input
+                type="number"
+                min={0}
+                value={settings.minOrderValue ?? 149}
+                onChange={(e) =>
+                  onChangeSettings({ ...settings, minOrderValue: Number(e.target.value) })
+                }
+                required
+                className={`${inputClass} tabular-nums`}
+              />
+            </div>
             <div>
               <label className="block text-xs font-bold mb-1">In-City Fee (₹)</label>
               <input

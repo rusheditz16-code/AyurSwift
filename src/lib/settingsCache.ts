@@ -88,6 +88,12 @@ export function sanitizeMerchantSettings(
     merchantUpiId: sanitizeText(raw.merchantUpiId, 80) || DEFAULT_SETTINGS.merchantUpiId,
     merchantUpiName:
       sanitizeText(raw.merchantUpiName, 80) || DEFAULT_SETTINGS.merchantUpiName,
+    minOrderValue: clampNumber(
+      raw.minOrderValue,
+      DEFAULT_SETTINGS.minOrderValue ?? 149,
+      0,
+      10000
+    ),
     cityDeliveryFee: clampNumber(
       raw.cityDeliveryFee,
       DEFAULT_SETTINGS.cityDeliveryFee,

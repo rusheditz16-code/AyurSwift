@@ -119,14 +119,22 @@ export function CartDrawer({
   const solvedGuardRef = useRef<SolvedCheckoutGuard | null>(null);
   const guardSolvingPromiseRef = useRef<Promise<SolvedCheckoutGuard | null> | null>(null);
   const checkoutSectionRef = useRef<HTMLDivElement | null>(null);
+  const upsellSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const currentCartSubtotal = useMemo(
+    () => cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0),
+    [cart]
+  );
 
   useEffect(() => {
     if (!isOpen || checkoutJumpTick === 0) return;
+    const minVal = settings.minOrderValue ?? 149;
+    if (minVal > 0 && currentCartSubtotal < minVal) return;
     const timer = setTimeout(() => {
       checkoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
     return () => clearTimeout(timer);
-  }, [isOpen, checkoutJumpTick]);
+  }, [isOpen, checkoutJumpTick, currentCartSubtotal, settings.minOrderValue]);
 
   const primeCheckoutGuard = () => {
     const p = fetchAndSolveCheckoutGuard().then((solved) => {
@@ -319,6 +327,11 @@ export function CartDrawer({
   const totalMrp = cart.reduce((acc, item) => acc + item.product.mrp * item.quantity, 0);
   const totalSavings = Math.max(0, totalMrp - subtotal);
 
+  const minOrderValue = settings.minOrderValue ?? 149;
+  const amountToMinOrder = Math.max(0, Math.ceil(minOrderValue - subtotal));
+  const minOrderPercent =
+    minOrderValue > 0 ? Math.min(100, (subtotal / minOrderValue) * 100) : 100;
+
   const deliveryFee =
     deliveryType === 'RAPIDO_CITY'
       ? subtotal >= settings.cityFreeDeliveryAbove
@@ -327,8 +340,11 @@ export function CartDrawer({
       : settings.courierDeliveryFee;
 
   const grandTotal = subtotal + deliveryFee;
-  const amountToFreeDelivery = Math.max(0, settings.cityFreeDeliveryAbove - subtotal);
-  const freeDeliveryPercent = Math.min(100, (subtotal / settings.cityFreeDeliveryAbove) * 100);
+  const amountToFreeDelivery = Math.max(0, Math.ceil(settings.cityFreeDeliveryAbove - subtotal));
+  const freeDeliveryPercent =
+    settings.cityFreeDeliveryAbove > 0
+      ? Math.min(100, (subtotal / settings.cityFreeDeliveryAbove) * 100)
+      : 100;
   const cleanPinDigits = pincode.replace(/\D/g, '');
   const resolvedPinState =
     cleanPinDigits.length === 6 ? resolveIndianStateFromPincode(cleanPinDigits) : null;
@@ -352,6 +368,14 @@ export function CartDrawer({
 
     if (cart.length === 0) {
       setFormError('Your cart is empty.');
+      return;
+    }
+    if (minOrderValue > 0 && subtotal < minOrderValue) {
+      setFormError(
+        `Minimum order value is ₹${minOrderValue}. Please add ₹${Math.ceil(
+          minOrderValue - subtotal
+        )} more to place your order.`
+      );
       return;
     }
     if (!customerName.trim()) {
@@ -601,8 +625,29 @@ export function CartDrawer({
                   </button>
                 </div>
 
-                {/* Free Delivery Progress (Local only) */}
-                {deliveryType === 'RAPIDO_CITY' && (
+                {/* Minimum Order / Free Delivery Progress */}
+                {amountToMinOrder > 0 ? (
+                  <div className="px-3.5 py-2.5 bg-amber-50/90 border-b border-amber-200/70 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-amber-950 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>
+                          Add <strong className="text-amber-900 tabular-nums">₹{amountToMinOrder}</strong> more to reach{' '}
+                          <strong>₹{minOrderValue} min order</strong>
+                        </span>
+                      </span>
+                      <span className="text-[10.5px] font-bold text-amber-800 tabular-nums">
+                        ₹{subtotal}/₹{minOrderValue}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-amber-200/70 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-amber-500 rounded-full transition-all duration-300"
+                        style={{ width: `${minOrderPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : deliveryType === 'RAPIDO_CITY' ? (
                   <div className="px-3.5 py-2.5 bg-gray-50/80 border-b border-gray-100 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-gray-800 flex items-center gap-1.5">
@@ -629,7 +674,7 @@ export function CartDrawer({
                       />
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 {/* Items List */}
                 <div className="divide-y divide-gray-100">
@@ -697,7 +742,10 @@ export function CartDrawer({
 
               {/* Before You Checkout — Impulse Add-on Rail */}
               {onAddToCart && upsellProducts.length > 0 && (
-                <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs">
+                <div
+                  ref={upsellSectionRef}
+                  className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs scroll-mt-3"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="font-extrabold text-xs text-gray-900">
                       Before you checkout
@@ -1242,23 +1290,49 @@ export function CartDrawer({
                 <span>{formError}</span>
               </div>
             )}
-            <button
-              type="submit"
-              form="ayurswift-checkout-form"
-              disabled={isSubmitting}
-              className="w-full bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
-            >
-              <div className="text-left leading-tight">
-                <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
-                <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
-                  TOTAL ({paymentMethod})
+            {amountToMinOrder > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (upsellSectionRef.current) {
+                    upsellSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  } else {
+                    onClose();
+                  }
+                }}
+                className="w-full bg-[#1B2A21] hover:bg-[#0C831F] text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg active:scale-[0.98] cursor-pointer"
+              >
+                <div className="text-left leading-tight">
+                  <div className="text-sm sm:text-base font-extrabold tabular-nums">
+                    ₹{subtotal} <span className="text-xs font-semibold text-amber-300">/ ₹{minOrderValue} min</span>
+                  </div>
+                  <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                    Add ₹{amountToMinOrder} more to place order
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1.5 font-extrabold text-sm">
-                <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </button>
+                <div className="flex items-center gap-1.5 font-extrabold text-xs sm:text-sm bg-white/15 px-3 py-1.5 rounded-xl shrink-0">
+                  <span>+ Add Items</span>
+                </div>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                form="ayurswift-checkout-form"
+                disabled={isSubmitting}
+                className="w-full bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+              >
+                <div className="text-left leading-tight">
+                  <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
+                  <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                    TOTAL ({paymentMethod})
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 font-extrabold text-sm">
+                  <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              </button>
+            )}
           </div>
         )}
       </div>

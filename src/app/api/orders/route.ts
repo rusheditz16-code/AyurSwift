@@ -1015,6 +1015,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const minOrderValue = liveSettings.minOrderValue ?? 149;
+    if (!isAdmin && minOrderValue > 0 && subtotal < minOrderValue) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Minimum order value is ₹${minOrderValue}. Please add ₹${Math.ceil(
+            minOrderValue - subtotal
+          )} more worth of items.`,
+        },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const deliveryFee =
       deliveryType === 'RAPIDO_CITY'
         ? subtotal >= liveSettings.cityFreeDeliveryAbove
