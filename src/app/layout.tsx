@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.ayurswift.in'),
   title: 'AyurSwift | Authentic Ayurvedic & OTC Pharmacy — Scheduled Bhavnagar Slot Delivery',
   description:
     'Order genuine Ayurvedic & everyday wellness essentials. Choose flexible Bhavnagar delivery slots (9–10 AM, 10–11 AM, 6–7 PM, 7–8 PM) or 2–4 day All-India tracked courier.',
+  alternates: {
+    canonical: 'https://www.ayurswift.in',
+  },
   icons: {
     icon: '/ayurswift-icon.png',
     apple: '/ayurswift-icon.png',
