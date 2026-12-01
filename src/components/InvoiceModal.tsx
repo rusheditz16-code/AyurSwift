@@ -869,26 +869,29 @@ export function InvoiceModal({
                 }`}
               >
                 <div className="text-center">
-                  <div
-                    className={`font-black uppercase tracking-tight leading-tight flex items-center justify-center gap-1.5 ${
-                      thermalOptions.paperWidth === '58mm'
-                        ? 'text-[13px]'
-                        : thermalOptions.compactMode
-                          ? 'text-[15.5px]'
-                          : 'text-[16.5px]'
-                    }`}
-                  >
-                    {thermalOptions.showLogo && (
+                  {thermalOptions.showLogo ? (
+                    <div className="flex justify-center mb-1">
                       <img
                         src="/ayurswift-logo.png"
                         alt={thermalData.billing.sellerLegalName}
                         className={`${
-                          thermalOptions.paperWidth === '58mm' ? 'h-6.5' : 'h-8'
-                        } w-auto object-contain grayscale contrast-200 shrink-0`}
+                          thermalOptions.paperWidth === '58mm' ? 'h-12' : 'h-14'
+                        } w-auto max-w-full object-contain grayscale contrast-200`}
                       />
-                    )}
-                    <span>{thermalData.billing.sellerLegalName}</span>
-                  </div>
+                    </div>
+                  ) : (
+                    <div
+                      className={`font-black uppercase tracking-tight leading-tight ${
+                        thermalOptions.paperWidth === '58mm'
+                          ? 'text-[13px]'
+                          : thermalOptions.compactMode
+                            ? 'text-[15.5px]'
+                            : 'text-[16.5px]'
+                      }`}
+                    >
+                      {thermalData.billing.sellerLegalName}
+                    </div>
+                  )}
                   <div
                     className={`font-bold mt-0.5 leading-tight ${
                       thermalOptions.paperWidth === '58mm'

@@ -254,9 +254,9 @@ export function buildThermalReceiptHtml(
   const baseFont = is58 ? '10px' : compactMode ? '11px' : '12px';
   const paddingCss = compactMode ? '0.8mm 0.5mm 1.5mm' : '1.5mm 1mm 2.5mm';
 
-  const logoInlineHtml = showLogo
-    ? `<img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '26px' : '32px'};width:auto;object-fit:contain;filter:grayscale(100%) contrast(175%);flex-shrink:0;" />`
-    : '';
+  const logoBlockHtml = showLogo
+    ? `<div class="center" style="margin-bottom:2px;"><img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '46px' : '56px'};width:auto;max-width:100%;object-fit:contain;filter:grayscale(100%) contrast(185%);margin:0 auto;display:block;" /></div>`
+    : `<div class="store-title center">${escapeHtml(data.billing.sellerLegalName)}</div>`;
 
   const complianceHtml = data.complianceLine
     ? `<div class="meta-line bold center">${escapeHtml(data.complianceLine)}</div>`
@@ -451,7 +451,7 @@ export function buildThermalReceiptHtml(
 </head>
 <body>
   <div class="receipt">
-    <div class="store-title center" style="display:flex;align-items:center;justify-content:center;gap:4px;">${logoInlineHtml}<span>${escapeHtml(data.billing.sellerLegalName)}</span></div>
+    ${logoBlockHtml}
     <div class="meta-line center">${escapeHtml(data.billing.sellerAddress)} • ${escapeHtml(data.helplineDisplay)}</div>
     ${complianceHtml}
     <hr class="hr-dashed" />
