@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdminClient } from '@/lib/serverSecurity';
-import { PRODUCT_IMAGE_KEY_REGEX, PRODUCT_IMAGES_BUCKET } from '@/lib/productImages';
+import { PRODUCT_IMAGE_KEY_REGEX } from '@/lib/productImages';
+import { getCachedProductImage } from '@/lib/productImageCache';
 
 const IMMUTABLE_CDN_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
@@ -16,9 +17,8 @@ const NOT_FOUND_HEADERS = {
 
 /**
  * GET /api/product-image/[key]
- * Serves content-addressed product photos as raw binary WebP/JPEG/PNG with 1-year immutable
- * Vercel Edge CDN & browser caching. Because every image key embeds its SHA-256 hash,
- * 2,000+ concurrent shoppers load photos straight from Vercel Mumbai Edge RAM (0 Postgres hits).
+ * Serves content-addressed product photos via a 4-layer cache:
+ * Service Worker Cache Storage -> Browser HTTP Cache -> Vercel Edge CDN -> Next.js `'use cache'`.
  */
 export async function GET(
   request: NextRequest,
@@ -50,62 +50,18 @@ export async function GET(
   }
 
   try {
-    // 1. Prefer Supabase Storage bucket (1 GB free, zero Postgres DB bloat)
-    const { data: storageBlob, error: storageErr } = await supabase.storage
-      .from(PRODUCT_IMAGES_BUCKET)
-      .download(key);
-
-    if (!storageErr && storageBlob) {
-      const arrayBuffer = await storageBlob.arrayBuffer();
-      const bytes = Buffer.from(arrayBuffer);
-      const contentType =
-        typeof storageBlob.type === 'string' &&
-        /^image\/(webp|jpeg|png)$/.test(storageBlob.type)
-          ? storageBlob.type
-          : 'image/webp';
-
-      return new NextResponse(bytes, {
-        status: 200,
-        headers: {
-          ...IMMUTABLE_CDN_HEADERS,
-          'Content-Type': contentType,
-          'Content-Length': String(bytes.byteLength),
-          ETag: etag,
-        },
-      });
-    }
-
-    // 2. Fallback to legacy Postgres base64 row if not yet migrated to Storage
-    const { data, error } = await supabase
-      .from('product_images')
-      .select('content_type, data_b64')
-      .eq('id', key)
-      .maybeSingle();
-
-    if (error) {
-      return new NextResponse('Image lookup failed', {
-        status: 503,
-        headers: { 'Cache-Control': 'no-store' },
-      });
-    }
-
-    if (!data || typeof data.data_b64 !== 'string' || !data.data_b64) {
+    const cached = await getCachedProductImage(key);
+    if (!cached) {
       return new NextResponse('Image not found', { status: 404, headers: NOT_FOUND_HEADERS });
     }
 
-    const contentType =
-      typeof data.content_type === 'string' &&
-      /^image\/(webp|jpeg|png)$/.test(data.content_type)
-        ? data.content_type
-        : 'image/webp';
-
-    const bytes = Buffer.from(data.data_b64, 'base64');
+    const bytes = Buffer.from(cached.dataB64, 'base64');
 
     return new NextResponse(bytes, {
       status: 200,
       headers: {
         ...IMMUTABLE_CDN_HEADERS,
-        'Content-Type': contentType,
+        'Content-Type': cached.contentType,
         'Content-Length': String(bytes.byteLength),
         ETag: etag,
       },

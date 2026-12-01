@@ -1,11 +1,65 @@
-/* AyurSwift Service Worker — Web Push Notifications & Live Order Deep-Linking */
+/* AyurSwift Service Worker — Web Push Notifications, Deep-Linking & Immutable Image Cache */
+
+const IMG_CACHE_NAME = 'ayurswift-img-cache-v1';
+const MAX_CACHED_IMAGES = 200;
 
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith('ayurswift-img-cache-') && k !== IMG_CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+// Cache-first ONLY for content-addressed immutable product images (/api/product-image/*)
+// Never caches HTML pages, /api/catalog, /api/orders, or /admin.
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  let reqUrl;
+  try {
+    reqUrl = new URL(event.request.url);
+  } catch {
+    return;
+  }
+
+  if (
+    reqUrl.origin !== self.location.origin ||
+    !reqUrl.pathname.startsWith('/api/product-image/')
+  ) {
+    return;
+  }
+
+  event.respondWith(
+    caches.open(IMG_CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+
+      const networkRes = await fetch(event.request);
+      if (networkRes && networkRes.status === 200) {
+        const clone = networkRes.clone();
+        event.waitUntil(
+          cache.put(event.request, clone).then(async () => {
+            const keys = await cache.keys();
+            if (keys.length > MAX_CACHED_IMAGES) {
+              await cache.delete(keys[0]);
+            }
+          })
+        );
+      }
+      return networkRes;
+    })
+  );
 });
 
 self.addEventListener('push', (event) => {
