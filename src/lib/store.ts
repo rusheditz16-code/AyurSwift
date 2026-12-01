@@ -562,6 +562,7 @@ export function generateSmartAdminWhatsAppUrl(order: Order): string {
   const phoneDigits = order.customerPhone.replace(/\D/g, '');
   const cleanPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
 
+  const trackUrl = `https://ayurswift.in/?track=${encodeURIComponent(order.id)}`;
   let msg = '';
   const slotLine = order.deliverySlot ? `\n*Delivery Slot:* ${order.deliverySlot}` : '';
   if (order.orderStatus === 'DISPATCHED') {
@@ -571,9 +572,9 @@ export function generateSmartAdminWhatsAppUrl(order: Order): string {
       }!` +
       slotLine +
       (order.courierTracking ? `\n\n*Rider / Tracking:* ${order.courierTracking}` : '') +
-      `\nTrack live anytime at https://ayurswift.in`;
+      `\nTrack live anytime: ${trackUrl}`;
   } else if (order.orderStatus === 'DELIVERED') {
-    msg = `Hi ${order.customerName}! 🌿 Your AyurSwift order *${order.id}* (₹${order.totalAmount}) has been *Delivered*. Thank you for choosing genuine Ayurveda! Order again anytime at https://ayurswift.in`;
+    msg = `Hi ${order.customerName}! 🌿 Your AyurSwift order *${order.id}* (₹${order.totalAmount}) has been *Delivered*. Thank you for choosing genuine Ayurveda! View bill anytime: ${trackUrl}`;
   } else if (order.orderStatus === 'CANCELLED') {
     msg = `Hi ${order.customerName}, your AyurSwift order *${order.id}* has been *Cancelled* as requested. Any prepaid UPI amount will be refunded promptly. Helpline: +91 96247 66242.`;
   } else if (order.orderStatus === 'PACKED') {
@@ -582,7 +583,7 @@ export function generateSmartAdminWhatsAppUrl(order: Order): string {
       (order.paymentStatus === 'VERIFIED' ? ' (UPI Payment Verified ✓)' : '') +
       ` is *Packed & Ready* at our Bhavnagar store!` +
       slotLine +
-      `\nTrack live: https://ayurswift.in`;
+      `\nTrack live: ${trackUrl}`;
   } else {
     msg =
       `Hi ${order.customerName}! 🌿 We have received your AyurSwift order *${order.id}* (₹${order.totalAmount}).` +
@@ -590,7 +591,7 @@ export function generateSmartAdminWhatsAppUrl(order: Order): string {
       (order.paymentStatus === 'VERIFIED'
         ? '\nYour UPI payment is verified ✓ and we will pack it for your chosen slot.'
         : '\nOur store is verifying stock & payment for your chosen slot.') +
-      `\nTrack live: https://ayurswift.in`;
+      `\nTrack live: ${trackUrl}`;
   }
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;

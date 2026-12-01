@@ -28,6 +28,7 @@ import {
   getSlotPaymentDeadlineText,
 } from '@/lib/deliverySlots';
 import { InvoiceModal } from '@/components/InvoiceModal';
+import { OrderPushBanner } from '@/components/OrderPushBanner';
 
 interface PaymentModalProps {
   order: Order | null;
@@ -512,6 +513,8 @@ export function PaymentModal({
               </button>
             </div>
           </div>
+
+          <OrderPushBanner orderIds={[order.id]} compact />
 
           <div className="flex items-start gap-2 p-2.5 bg-white rounded-xl border border-gray-200/80 text-[10.5px] text-gray-500 leading-relaxed">
             <ShieldCheck className="w-4 h-4 text-[#0C831F] shrink-0 mt-0.5" />

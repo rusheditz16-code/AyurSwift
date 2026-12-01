@@ -6,6 +6,7 @@ import { X, Package, Search, Loader2, RefreshCw, ShieldCheck } from 'lucide-reac
 import { Order, MerchantSettings } from '@/types';
 import { InvoiceModal } from '@/components/InvoiceModal';
 import { CustomerOrderCard } from '@/components/CustomerOrderCard';
+import { OrderPushBanner } from '@/components/OrderPushBanner';
 import {
   getStoredOrders,
   saveStoredOrders,
@@ -23,6 +24,7 @@ interface OrderTrackingModalProps {
   onClose: () => void;
   settings: MerchantSettings;
   onReorder: (items: { productId: string; quantity: number }[]) => void;
+  initialTrackQuery?: string;
 }
 
 export function OrderTrackingModal({
@@ -30,6 +32,7 @@ export function OrderTrackingModal({
   onClose,
   settings,
   onReorder,
+  initialTrackQuery = '',
 }: OrderTrackingModalProps) {
   const [searchId, setSearchId] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -96,51 +99,80 @@ export function OrderTrackingModal({
     };
   }, [isOpen, viewingBillOrder, onClose, handleManualRefresh]);
 
-  const handlePerformLookup = async (queryText: string) => {
-    const clean = queryText.trim();
-    if (!clean) {
-      setSearchStatus(null);
-      setOrders(getStoredOrders());
-      return;
-    }
-
-    if (!hasConsent) {
-      setSearchStatus('Please accept our Privacy Policy & Essential Security Cookies below to search live orders.');
-      return;
-    }
-
-    setIsSearching(true);
-    setSearchStatus('Searching live store dispatch database...');
-    try {
-      const results = await lookupOrdersCrossDevice(clean);
-      if (results && results.length > 0) {
-        setOrders((prev) => {
-          const map = new Map<string, Order>();
-          prev.forEach((o) => map.set(o.id, o));
-          results.forEach((o: Order) => map.set(o.id, o));
-          return Array.from(map.values()).sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        });
-        setSearchStatus(`Found ${results.length} order(s) for "${clean}"`);
-      } else {
-        const localMatches = getStoredOrders().filter(
-          (o) =>
-            o.id.toLowerCase().includes(clean.toLowerCase()) ||
-            o.customerPhone.includes(clean.replace(/\D/g, ''))
-        );
-        setSearchStatus(
-          localMatches.length > 0
-            ? `Found ${localMatches.length} order(s) on this device`
-            : `No orders found matching "${clean}".`
-        );
+  const handlePerformLookup = useCallback(
+    async (queryText: string) => {
+      const clean = queryText.trim();
+      if (!clean) {
+        setSearchStatus(null);
+        setOrders(getStoredOrders());
+        return;
       }
-    } catch {
-      setSearchStatus('Lookup completed.');
-    } finally {
-      setIsSearching(false);
-    }
-  };
+
+      if (!hasConsent) {
+        setSearchStatus(
+          'Please accept our Privacy Policy & Essential Security Cookies below to search live orders.'
+        );
+        return;
+      }
+
+      setIsSearching(true);
+      setSearchStatus('Searching live store dispatch database...');
+      try {
+        const results = await lookupOrdersCrossDevice(clean);
+        if (results && results.length > 0) {
+          setOrders((prev) => {
+            const map = new Map<string, Order>();
+            prev.forEach((o) => map.set(o.id, o));
+            results.forEach((o: Order) => map.set(o.id, o));
+            return Array.from(map.values()).sort(
+              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+          });
+          setSearchStatus(`Found ${results.length} order(s) for "${clean}"`);
+        } else {
+          const localMatches = getStoredOrders().filter(
+            (o) =>
+              o.id.toLowerCase().includes(clean.toLowerCase()) ||
+              o.customerPhone.includes(clean.replace(/\D/g, ''))
+          );
+          setSearchStatus(
+            localMatches.length > 0
+              ? `Found ${localMatches.length} order(s) on this device`
+              : `No orders found matching "${clean}".`
+          );
+        }
+      } catch {
+        setSearchStatus('Lookup completed.');
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [hasConsent]
+  );
+
+  useEffect(() => {
+    if (!isOpen || !initialTrackQuery) return;
+    let active = true;
+    const clean = initialTrackQuery.trim();
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (!clean || clean.toLowerCase() === 'orders') {
+        setSearchId('');
+        setSearchStatus(null);
+        return;
+      }
+      setSearchId(clean);
+      const existsLocally = getStoredOrders().some(
+        (o) => o.id.toLowerCase() === clean.toLowerCase()
+      );
+      if (!existsLocally) {
+        void handlePerformLookup(clean);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, initialTrackQuery, handlePerformLookup]);
 
   const handleSearchChange = (val: string) => {
     setSearchId(val);
@@ -320,6 +352,13 @@ export function OrderTrackingModal({
               <div className="text-[11px] text-[#0C831F] font-semibold px-1">{searchStatus}</div>
             )}
           </form>
+
+          {orders.length > 0 && (
+            <OrderPushBanner
+              orderIds={orders.map((o) => o.id)}
+              compact
+            />
+          )}
 
           {filteredOrders.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-2">

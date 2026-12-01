@@ -150,6 +150,25 @@ CREATE TABLE IF NOT EXISTS store_settings (
 ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE store_settings TO anon, authenticated;
 
+-- 4d. Customer Web Push Notification Subscriptions (PWA Order Alerts)
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id TEXT PRIMARY KEY, -- sha256 hex hash of endpoint
+  endpoint TEXT UNIQUE NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  order_ids TEXT[] NOT NULL DEFAULT '{}'::text[],
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_order_ids
+  ON push_subscriptions USING GIN (order_ids);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_updated_at
+  ON push_subscriptions (updated_at DESC);
+
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE push_subscriptions TO anon, authenticated;
+
 CREATE SEQUENCE IF NOT EXISTS public.ayurswift_invoice_seq START WITH 1 INCREMENT BY 1;
 GRANT USAGE, SELECT ON SEQUENCE public.ayurswift_invoice_seq TO anon, authenticated;
 
@@ -296,6 +315,11 @@ CREATE POLICY "Server full access product_images" ON product_images
   WITH CHECK (private.is_ayurswift_server());
 
 CREATE POLICY "Server full access store_settings" ON store_settings
+  FOR ALL TO anon, authenticated
+  USING (private.is_ayurswift_server())
+  WITH CHECK (private.is_ayurswift_server());
+
+CREATE POLICY "Server full access push_subscriptions" ON push_subscriptions
   FOR ALL TO anon, authenticated
   USING (private.is_ayurswift_server())
   WITH CHECK (private.is_ayurswift_server());

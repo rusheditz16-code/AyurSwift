@@ -14,6 +14,7 @@ import {
   validateDeliverySlotSelection,
 } from '@/lib/deliverySlots';
 import { doesSenderMatchCustomerName } from '@/lib/upiNotificationParser';
+import { notifyOrderStatusPush } from '@/lib/webPushServer';
 import {
   checkMemoryRateLimit,
   generateSecureOrderId,
@@ -1529,6 +1530,15 @@ export async function PUT(request: NextRequest) {
       paymentStatus: updatedOrder.paymentStatus,
       ip: maskIpForLog(ip),
     });
+
+    if (existing.orderStatus !== updatedOrder.orderStatus) {
+      await notifyOrderStatusPush(updatedOrder);
+    } else if (
+      existing.paymentStatus !== 'VERIFIED' &&
+      updatedOrder.paymentStatus === 'VERIFIED'
+    ) {
+      await notifyOrderStatusPush(updatedOrder, 'PAYMENT_VERIFIED');
+    }
 
     return NextResponse.json(
       {

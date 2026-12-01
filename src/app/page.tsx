@@ -38,6 +38,10 @@ import {
   isVerifiedProductImageUrl,
 } from '@/lib/initialData';
 import {
+  registerAyurSwiftServiceWorker,
+  syncExistingPushForOrders,
+} from '@/lib/webPushClient';
+import {
   getNextSlotCountdownInfo,
   matchesSymptomPill,
   NextSlotCountdownInfo,
@@ -171,6 +175,7 @@ export default function StorefrontPage() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isQuickBuyModalOpen, setIsQuickBuyModalOpen] = useState(false);
   const [isOrderTrackingOpen, setIsOrderTrackingOpen] = useState(false);
+  const [initialTrackQuery, setInitialTrackQuery] = useState('');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
@@ -327,12 +332,29 @@ export default function StorefrontPage() {
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('storage', onStorage);
+
+    // Register AyurSwift PWA Service Worker & listen for push notification deep-links
+    void registerAyurSwiftServiceWorker();
+    const onSwMessage = (event: MessageEvent) => {
+      const msg = event.data as { type?: string; orderId?: string } | undefined;
+      if (msg?.type === 'AYURSWIFT_OPEN_ORDER') {
+        setInitialTrackQuery(msg.orderId || '');
+        setIsOrderTrackingOpen(true);
+      }
+    };
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+    }
+
     return () => {
       active = false;
       clearInterval(cdnRefreshPoll);
       try {
         bc?.close();
       } catch {}
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      }
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('storage', onStorage);
@@ -653,6 +675,7 @@ export default function StorefrontPage() {
       const rawSort = (params.get('sort') || '').trim() as SortKey;
       const sortParam: SortKey =
         rawSort && VALID_SORT_KEYS.has(rawSort) ? rawSort : 'FEATURED';
+      const trackParam = (params.get('track') || '').trim();
 
       setSearchQuery(qParam);
       setSelectedCategory(catParam);
@@ -660,6 +683,18 @@ export default function StorefrontPage() {
       setSelectedSymptom(symptomParam);
       setSelectedPriceRange(priceParam);
       setSortBy(sortParam);
+
+      if (trackParam) {
+        setInitialTrackQuery(trackParam);
+        setIsOrderTrackingOpen(true);
+        params.delete('track');
+        const cleanedQs = params.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${cleanedQs ? `?${cleanedQs}` : ''}${window.location.hash}`
+        );
+      }
 
       if (
         shouldScroll &&
@@ -786,6 +821,7 @@ export default function StorefrontPage() {
     setActiveOrder(order);
     handleClearCart();
     syncLiveCatalog(true, true);
+    void syncExistingPushForOrders([order.id], 'PLACED');
   };
 
   const handleCallbackSubmit = (e: React.FormEvent) => {
@@ -1725,9 +1761,13 @@ export default function StorefrontPage() {
 
       <OrderTrackingModal
         isOpen={isOrderTrackingOpen}
-        onClose={() => setIsOrderTrackingOpen(false)}
+        onClose={() => {
+          setIsOrderTrackingOpen(false);
+          setInitialTrackQuery('');
+        }}
         settings={settings}
         onReorder={handleReorder}
+        initialTrackQuery={initialTrackQuery}
       />
 
       {/* Non-blocking Smart DPDP Privacy Policy & Essential Security Cookie Banner */}

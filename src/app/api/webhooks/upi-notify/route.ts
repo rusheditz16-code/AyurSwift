@@ -16,6 +16,7 @@ import {
   verifySameOrigin,
   verifyUpiWebhookSecret,
 } from '@/lib/serverSecurity';
+import { notifyOrderStatusPush } from '@/lib/webPushServer';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -193,7 +194,7 @@ export async function POST(request: NextRequest) {
     const { data: pendingOrders } = await supabase
       .from('orders')
       .select(
-        'id, customer_name, total_amount, payment_method, payment_status, order_status, utr_number, admin_note, created_at'
+        'id, customer_name, total_amount, payment_method, payment_status, order_status, delivery_type, delivery_slot, utr_number, admin_note, created_at'
       )
       .eq('payment_method', 'UPI')
       .eq('payment_status', 'PENDING')
@@ -208,6 +209,9 @@ export async function POST(request: NextRequest) {
           id: string;
           customer_name: string;
           total_amount: number;
+          order_status: string;
+          delivery_type: string;
+          delivery_slot: string | null;
           utr_number: string | null;
           admin_note: string | null;
           created_at: string;
@@ -316,6 +320,18 @@ export async function POST(request: NextRequest) {
         amount: parsed.amount,
         matchReason,
       });
+
+      await notifyOrderStatusPush(
+        {
+          id: matchedOrder.id,
+          orderStatus: (matchedOrder.order_status as 'NEW' | 'PACKED' | 'DISPATCHED' | 'DELIVERED' | 'CANCELLED') || 'NEW',
+          paymentStatus: 'VERIFIED',
+          totalAmount: Number(matchedOrder.total_amount || parsed.amount),
+          deliveryType: (matchedOrder.delivery_type as 'RAPIDO_CITY' | 'COURIER_OUTSIDE') || 'RAPIDO_CITY',
+          deliverySlot: matchedOrder.delivery_slot || undefined,
+        },
+        'PAYMENT_VERIFIED'
+      );
 
       return NextResponse.json(
         {
