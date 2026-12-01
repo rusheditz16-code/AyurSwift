@@ -1,37 +1,55 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizeBackupCode, verifyTotpCode } from '@/lib/totp';
 import {
   checkRateLimit,
   clearAdminSessionCookie,
+  clearAdminStepUpCookie,
+  computeUserAgentHash,
   createAdminSessionToken,
+  decryptVaultSecret,
+  describeDeviceFromUa,
+  getAllowedRecoveryEmails,
   getTrustedClientIp,
   isAdminAuthConfigured,
+  loadAdminSecurityVault,
   loadEffectiveAdminCredentials,
   logSecurityEvent,
   maskIpForLog,
-  revokeAdminSession,
+  recordAdminAuditEvent,
+  revokeAdminSessionDistributed,
   sanitizeText,
+  saveAdminSecurityVault,
   setAdminSessionCookie,
-  verifyAdminSession,
+  verifyAdminSessionStrict,
+  verifyAdminStepUpCookie,
   verifySameOrigin,
   verifyScryptHash,
 } from '@/lib/serverSecurity';
+import { sendAdminSecurityAlert } from '@/lib/serverEmail';
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 /**
  * GET /api/admin/auth
- * Returns current server-verified admin session status (including tokenVersion check).
+ * Returns strict server-verified admin session status (distributed tokenVersion + revocation + UA binding).
  */
 export async function GET(request: NextRequest) {
-  const session = verifyAdminSession(request);
-  const creds = await loadEffectiveAdminCredentials();
+  const [session, vault] = await Promise.all([
+    verifyAdminSessionStrict(request),
+    loadAdminSecurityVault(),
+  ]);
 
-  if (!session || (creds && session.tv && session.tv < creds.tokenVersion)) {
+  if (!session) {
     const res = NextResponse.json({
       authenticated: false,
       configured: await isAdminAuthConfigured(),
+      mfaEnabled: vault.mfaEnabled,
     });
-    if (session) clearAdminSessionCookie(res);
+    if (request.cookies.has('ayurswift_admin_session')) {
+      clearAdminSessionCookie(res);
+      clearAdminStepUpCookie(res);
+    }
     return res;
   }
 
@@ -39,13 +57,16 @@ export async function GET(request: NextRequest) {
     authenticated: true,
     email: session.email,
     expiresAt: session.exp * 1000,
+    mfaEnabled: vault.mfaEnabled,
+    mfaVerified: Boolean(session.mfa),
+    stepUpActive: verifyAdminStepUpCookie(request, session),
   });
 }
 
 /**
  * POST /api/admin/auth
- * Verifies admin Gmail + PIN/password against active server credentials (env or OTP-updated DB)
- * and issues a signed HttpOnly cookie.
+ * Verifies admin Gmail + PIN/password AND optional RFC 6238 2FA Authenticator / Backup Code,
+ * binds the session cookie to the device User-Agent, logs audit events, and alerts on new devices.
  */
 export async function POST(request: NextRequest) {
   const ip = getTrustedClientIp(request);
@@ -90,7 +111,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as { email?: unknown; pin?: unknown };
+    const body = (await request.json()) as {
+      email?: unknown;
+      pin?: unknown;
+      totpCode?: unknown;
+      backupCode?: unknown;
+    };
     const cleanEmail = sanitizeText(body?.email, 120).toLowerCase();
     const cleanPin = typeof body?.pin === 'string' ? body.pin.trim() : '';
 
@@ -104,10 +130,13 @@ export async function POST(request: NextRequest) {
     // Per-account rate limit (5 attempts / 15 min)
     const acctLimit = await checkRateLimit(`admin_login_acct:${cleanEmail}`, 5, LOGIN_WINDOW_MS);
     if (!acctLimit.allowed) {
-      logSecurityEvent('admin_login_locked', {
-        scope: 'account',
-        ip: maskIpForLog(ip),
-        retryAfterSec: acctLimit.retryAfterSec,
+      await recordAdminAuditEvent({
+        request,
+        actorEmail: cleanEmail,
+        category: 'AUTH',
+        severity: 'critical',
+        action: 'LOGIN_LOCKED',
+        summary: `Account locked out for ${acctLimit.retryAfterSec}s after repeated failed attempts`,
       });
       return NextResponse.json(
         {
@@ -123,14 +152,97 @@ export async function POST(request: NextRequest) {
     const pinOk = verifyScryptHash(cleanPin, creds.pinHash);
 
     if (!emailOk || !pinOk) {
-      logSecurityEvent('admin_login_failed', { ip: maskIpForLog(ip) });
+      await recordAdminAuditEvent({
+        request,
+        actorEmail: cleanEmail,
+        category: 'AUTH',
+        severity: 'warn',
+        action: 'LOGIN_FAILED',
+        summary: 'Failed login attempt (invalid email or security PIN)',
+      });
       return NextResponse.json(
         { success: false, error: 'Invalid email address or security PIN. Access denied.' },
         { status: 401 }
       );
     }
 
-    const token = createAdminSessionToken(cleanEmail, creds.tokenVersion);
+    // Check 2FA requirement if Authenticator MFA is enabled
+    const vault = await loadAdminSecurityVault(true);
+    let mfaPassed = false;
+    let usedBackupCode = false;
+
+    if (vault.mfaEnabled) {
+      const rawTotp = typeof body?.totpCode === 'string' ? body.totpCode.trim() : '';
+      const rawBackup = typeof body?.backupCode === 'string' ? body.backupCode.trim() : '';
+
+      if (!rawTotp && !rawBackup) {
+        return NextResponse.json({
+          success: true,
+          authenticated: false,
+          mfaRequired: true,
+          message: 'Enter your 6-digit Authenticator code or single-use backup code.',
+        });
+      }
+
+      const mfaLimit = await checkRateLimit(`admin_mfa_acct:${cleanEmail}`, 6, LOGIN_WINDOW_MS);
+      if (!mfaLimit.allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            mfaRequired: true,
+            error: `Too many invalid 2FA attempts. Wait ${mfaLimit.retryAfterSec} seconds.`,
+            retryAfterSec: mfaLimit.retryAfterSec,
+          },
+          { status: 429 }
+        );
+      }
+
+      const totpSecret = decryptVaultSecret(vault.totpSecretEnc);
+      const totpOk =
+        Boolean(totpSecret && rawTotp) &&
+        verifyTotpCode(rawTotp, totpSecret || '').valid;
+
+      let backupIdx = -1;
+      const backupCandidate = rawBackup || (rawTotp.includes('-') || /^[A-Z0-9]{8}$/i.test(rawTotp) ? rawTotp : '');
+      if (!totpOk && backupCandidate) {
+        const norm = normalizeBackupCode(backupCandidate);
+        if (norm.length >= 8) {
+          backupIdx = vault.backupCodeHashes.findIndex((h) => verifyScryptHash(norm, h));
+        }
+      }
+
+      if (!totpOk && backupIdx === -1) {
+        await recordAdminAuditEvent({
+          request,
+          actorEmail: cleanEmail,
+          category: 'AUTH',
+          severity: 'warn',
+          action: 'LOGIN_MFA_FAILED',
+          summary: 'PIN verified, but invalid 2FA Authenticator or backup code supplied',
+        });
+        return NextResponse.json(
+          {
+            success: false,
+            mfaRequired: true,
+            error: 'Invalid 2FA Authenticator or backup code.',
+          },
+          { status: 401 }
+        );
+      }
+
+      mfaPassed = true;
+      if (backupIdx >= 0) {
+        usedBackupCode = true;
+        vault.backupCodeHashes.splice(backupIdx, 1);
+      }
+    }
+
+    const uaHash = computeUserAgentHash(request);
+    const effectiveTv = Math.max(creds.tokenVersion || 1, vault.minTokenVersion || 1);
+    const token = createAdminSessionToken(cleanEmail, effectiveTv, {
+      uaHash,
+      mfa: mfaPassed,
+    });
     if (!token) {
       return NextResponse.json(
         { success: false, error: 'Session signing unavailable.' },
@@ -138,15 +250,59 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    logSecurityEvent('admin_login_success', {
-      ip: maskIpForLog(ip),
-      emailDomain: cleanEmail.split('@')[1] || 'unknown',
+    // Track device fingerprint & alert on unrecognized logins
+    const maskedIp = maskIpForLog(ip);
+    const deviceLabel = describeDeviceFromUa(request.headers.get('user-agent'));
+    const deviceFp = crypto
+      .createHash('sha256')
+      .update(`${maskedIp}|${uaHash}`)
+      .digest('hex')
+      .slice(0, 16);
+    const isNewDevice = !vault.knownDeviceHashes.includes(deviceFp);
+    if (isNewDevice || usedBackupCode) {
+      vault.knownDeviceHashes = Array.from(new Set([...vault.knownDeviceHashes, deviceFp])).slice(-30);
+      await saveAdminSecurityVault(vault);
+    }
+
+    if (usedBackupCode) {
+      await recordAdminAuditEvent({
+        request,
+        actorEmail: cleanEmail,
+        category: 'SECURITY',
+        severity: 'warn',
+        action: 'BACKUP_CODE_USED',
+        summary: `Signed in using a single-use backup recovery code (${vault.backupCodeHashes.length} left)`,
+      });
+    }
+
+    await recordAdminAuditEvent({
+      request,
+      actorEmail: cleanEmail,
+      category: 'AUTH',
+      severity: isNewDevice ? 'warn' : 'info',
+      action: 'LOGIN_SUCCESS',
+      summary: isNewDevice
+        ? `New device sign-in (${mfaPassed ? 'PIN + 2FA' : 'PIN only'})`
+        : `Authenticated (${mfaPassed ? 'PIN + 2FA' : 'PIN only'})`,
     });
+
+    if (isNewDevice) {
+      void sendAdminSecurityAlert({
+        recipients: getAllowedRecoveryEmails(),
+        title: 'New Admin Device Login Detected',
+        summary: `A new device signed in to AyurSwift Merchant Hub as ${cleanEmail}${mfaPassed ? ' (with 2FA)' : ''}.`,
+        maskedIp,
+        device: deviceLabel,
+        severity: 'warn',
+      });
+    }
 
     const response = NextResponse.json({
       success: true,
       authenticated: true,
       email: cleanEmail,
+      mfaEnabled: vault.mfaEnabled,
+      mfaVerified: mfaPassed,
     });
     setAdminSessionCookie(response, token);
     return response;
@@ -160,7 +316,7 @@ export async function POST(request: NextRequest) {
 
 /**
  * DELETE /api/admin/auth
- * Revokes current admin session token and clears HttpOnly cookie.
+ * Distributed revocation of current admin session token across all server instances and clears cookies.
  */
 export async function DELETE(request: NextRequest) {
   if (!verifySameOrigin(request)) {
@@ -170,11 +326,20 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  const ip = getTrustedClientIp(request);
-  revokeAdminSession(request);
-  logSecurityEvent('admin_logout', { ip: maskIpForLog(ip) });
+  const session = await verifyAdminSessionStrict(request);
+  await revokeAdminSessionDistributed(request);
+
+  await recordAdminAuditEvent({
+    request,
+    actorEmail: session?.email || 'admin',
+    category: 'AUTH',
+    severity: 'info',
+    action: 'LOGOUT',
+    summary: 'Admin signed out and revoked session token globally',
+  });
 
   const response = NextResponse.json({ success: true, authenticated: false });
   clearAdminSessionCookie(response);
+  clearAdminStepUpCookie(response);
   return response;
 }

@@ -21,10 +21,9 @@ import {
   getSupabaseAdminClient,
   getTrustedClientIp,
   isSafeImageUrl,
-  logSecurityEvent,
-  maskIpForLog,
+  recordAdminAuditEvent,
   sanitizeText,
-  verifyAdminSession,
+  verifyAdminSessionStrict,
   verifySameOrigin,
 } from '@/lib/serverSecurity';
 
@@ -45,7 +44,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const isVersionOnly = searchParams.get('version') === '1';
   const isPublicMode = searchParams.get('public') === '1';
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
 
   if (!isVersionOnly && !isPublicMode && !admin) {
     return NextResponse.json(
@@ -191,7 +190,7 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Admin session expired. Please log in again.' },
@@ -310,7 +309,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Admin session expired. Please log in again.' },
@@ -363,7 +362,14 @@ export async function POST(request: NextRequest) {
       }
 
       invalidatePublicCatalogCache();
-      logSecurityEvent('admin_catalog_restored', { ip: maskIpForLog(ip) });
+      await recordAdminAuditEvent({
+        request,
+        actorEmail: admin.email,
+        category: 'CATALOG',
+        severity: 'warn',
+        action: 'CATALOG_RESTORED',
+        summary: 'Restored starter catalog SKUs to database',
+      });
       return NextResponse.json(
         { success: true, products: INITIAL_PRODUCTS },
         { headers: NO_STORE_HEADERS }
@@ -533,9 +539,13 @@ export async function POST(request: NextRequest) {
       images: finalImages,
     };
 
-    logSecurityEvent('admin_product_saved', {
-      productId: id,
-      ip: maskIpForLog(ip),
+    await recordAdminAuditEvent({
+      request,
+      actorEmail: admin.email,
+      category: 'CATALOG',
+      severity: 'info',
+      action: 'PRODUCT_SAVED',
+      summary: `Saved SKU ${name} (${packSize}) — Sell ₹${sellingPrice}, Stock ${stockQuantity}`,
     });
 
     return NextResponse.json(
@@ -571,7 +581,7 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Admin session expired. Please log in again.' },
@@ -600,9 +610,13 @@ export async function DELETE(request: NextRequest) {
 
   invalidatePublicCatalogCache();
 
-  logSecurityEvent('admin_product_deleted', {
-    productId: id,
-    ip: maskIpForLog(ip),
+  await recordAdminAuditEvent({
+    request,
+    actorEmail: admin.email,
+    category: 'CATALOG',
+    severity: 'warn',
+    action: 'PRODUCT_DELETED',
+    summary: `Deleted product SKU ${id}`,
   });
 
   return NextResponse.json({ success: true, id }, { headers: NO_STORE_HEADERS });

@@ -4,7 +4,7 @@ import {
   getSupabaseAdminClient,
   getTrustedClientIp,
   purgeExpiredSecurityRows,
-  verifyAdminSession,
+  verifyAdminSessionStrict,
   verifySameOrigin,
 } from '@/lib/serverSecurity';
 import { PRODUCT_IMAGES_BUCKET } from '@/lib/productImages';
@@ -71,7 +71,7 @@ async function buildStorageStats() {
  * Admin-only: Returns live Postgres vs Storage bucket image footprint and expired security rows.
  */
 export async function GET(request: NextRequest) {
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized: Admin sign-in required.' },
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized: Admin sign-in required.' },

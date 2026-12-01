@@ -14,6 +14,8 @@ import { AdminInventoryTab } from '@/components/admin/AdminInventoryTab';
 import { AdminProductDrawer } from '@/components/admin/AdminProductDrawer';
 import { AdminCreateOrderModal } from '@/components/admin/AdminCreateOrderModal';
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab';
+import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
+import { ShieldCheck, Lock, X, Loader2 } from 'lucide-react';
 import {
   getStoredProducts,
   saveStoredProducts,
@@ -143,6 +145,15 @@ export function AdminDashboard() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [totpInput, setTotpInput] = useState('');
+  const [idleTimeoutMinutes, setIdleTimeoutMinutes] = useState(30);
+  const [showStepUpModal, setShowStepUpModal] = useState(false);
+  const [stepUpPinInput, setStepUpPinInput] = useState('');
+  const [stepUpTotpInput, setStepUpTotpInput] = useState('');
+  const [stepUpError, setStepUpError] = useState<string | null>(null);
+  const [isVerifyingStepUp, setIsVerifyingStepUp] = useState(false);
+  const lastActivityRef = useRef<number>(0);
 
   // Shell & Theme state
   const [activeTab, setActiveTab] = useState<AdminTab>('OVERVIEW');
@@ -214,6 +225,11 @@ export function AdminDashboard() {
         if (localStorage.getItem('ayurswift_admin_theme') === 'dark') {
           setDark(true);
         }
+        const savedIdle = Number(localStorage.getItem('ayurswift_admin_idle_mins'));
+        if (savedIdle === 0 || savedIdle === 15 || savedIdle === 30 || savedIdle === 60) {
+          setIdleTimeoutMinutes(savedIdle);
+        }
+        lastActivityRef.current = Date.now();
         // Clean up any legacy client-side auth flags
         sessionStorage.removeItem('ayurswift_admin_session');
         sessionStorage.removeItem('ayurswift_admin_email');
@@ -369,7 +385,7 @@ export function AdminDashboard() {
     return () => clearInterval(timer);
   }, [lockoutSeconds]);
 
-  // Server-Verified Admin Auth (HttpOnly signed session cookie + server rate limit)
+  // Server-Verified Admin Auth (HttpOnly signed session cookie + server rate limit + optional 2FA)
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (lockoutSeconds > 0) return;
@@ -382,14 +398,24 @@ export function AdminDashboard() {
         body: JSON.stringify({
           email: emailInput.trim(),
           pin: pinInput.trim(),
+          totpCode: mfaRequired ? totpInput.trim() : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
 
+      if (res.ok && data.mfaRequired) {
+        setMfaRequired(true);
+        setAuthError(null);
+        return;
+      }
+
       if (res.ok && data.authenticated) {
+        lastActivityRef.current = Date.now();
         setIsAuthenticated(true);
+        setMfaRequired(false);
         setAuthError(null);
         setPinInput('');
+        setTotpInput('');
         return;
       }
 
@@ -402,15 +428,59 @@ export function AdminDashboard() {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async (reason?: string) => {
     try {
       await fetch('/api/admin/auth', { method: 'DELETE' });
     } catch {}
     setIsAuthenticated(false);
+    setMfaRequired(false);
     setEmailInput('');
     setPinInput('');
-    setAuthError(null);
+    setTotpInput('');
+    setShowStepUpModal(false);
+    setStepUpPinInput('');
+    setStepUpTotpInput('');
+    setStepUpError(null);
+    setAuthError(reason || null);
+  }, []);
+
+  const handleChangeIdleTimeoutMinutes = (mins: number) => {
+    setIdleTimeoutMinutes(mins);
+    lastActivityRef.current = Date.now();
+    try {
+      localStorage.setItem('ayurswift_admin_idle_mins', String(mins));
+    } catch {}
   };
+
+  // Automatic screen lock after prolonged admin inactivity
+  useEffect(() => {
+    if (!isAuthenticated || idleTimeoutMinutes <= 0) return;
+
+    lastActivityRef.current = Date.now();
+    const bumpActivity = () => {
+      const now = Date.now();
+      if (now - lastActivityRef.current > 5_000) {
+        lastActivityRef.current = now;
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'keydown', 'pointerdown', 'scroll'];
+    events.forEach((evt) => window.addEventListener(evt, bumpActivity, { passive: true }));
+
+    const timer = setInterval(() => {
+      const idleMs = Date.now() - lastActivityRef.current;
+      if (idleMs >= idleTimeoutMinutes * 60_000) {
+        void handleLogout(
+          `Session locked automatically after ${idleTimeoutMinutes} minutes of inactivity.`
+        );
+      }
+    }, 15_000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, bumpActivity));
+      clearInterval(timer);
+    };
+  }, [isAuthenticated, idleTimeoutMinutes, handleLogout]);
 
   // Global search syncs into active view cleanly
   const handleGlobalSearch = (val: string) => {
@@ -991,6 +1061,20 @@ export function AdminDashboard() {
     printThermalReceipt(order, settings);
   };
 
+  const applySettingsSuccess = (savedSettings?: MerchantSettings) => {
+    if (savedSettings) {
+      setSettings(savedSettings);
+    }
+    setSettingsSavedToast(true);
+    showToast(
+      'success',
+      savedSettings?.billingMode === 'GST'
+        ? 'GST Tax Invoice mode & store settings synced live!'
+        : 'Retail Cash Memo mode & store settings synced live!'
+    );
+    setTimeout(() => setSettingsSavedToast(false), 2600);
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSavingSettings) return;
@@ -999,6 +1083,13 @@ export function AdminDashboard() {
     setIsSavingSettings(false);
 
     if (!res.ok) {
+      if (res.requiresStepUp) {
+        setStepUpPinInput('');
+        setStepUpTotpInput('');
+        setStepUpError(null);
+        setShowStepUpModal(true);
+        return;
+      }
       if (res.status === 401 || res.status === 403) {
         setIsAuthenticated(false);
         setAuthError('Your admin session expired. Please sign in again.');
@@ -1008,17 +1099,37 @@ export function AdminDashboard() {
       return;
     }
 
-    if (res.settings) {
-      setSettings(res.settings);
+    applySettingsSuccess(res.settings);
+  };
+
+  const handleStepUpSettingsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isVerifyingStepUp || !stepUpPinInput.trim()) return;
+    setIsVerifyingStepUp(true);
+    setStepUpError(null);
+
+    const res = await saveSettingsToServer(settings, {
+      stepUpPin: stepUpPinInput.trim(),
+      stepUpTotp: stepUpTotpInput.trim() || undefined,
+    });
+    setIsVerifyingStepUp(false);
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        setShowStepUpModal(false);
+        setIsAuthenticated(false);
+        setAuthError('Your admin session expired. Please sign in again.');
+        return;
+      }
+      setStepUpError(res.error || 'Step-up re-authentication failed.');
+      return;
     }
-    setSettingsSavedToast(true);
-    showToast(
-      'success',
-      res.settings?.billingMode === 'GST'
-        ? 'GST Tax Invoice mode & store settings synced live!'
-        : 'Retail Cash Memo mode & store settings synced live!'
-    );
-    setTimeout(() => setSettingsSavedToast(false), 2600);
+
+    setShowStepUpModal(false);
+    setStepUpPinInput('');
+    setStepUpTotpInput('');
+    setStepUpError(null);
+    applySettingsSuccess(res.settings);
   };
 
   if (!isAuthenticated) {
@@ -1032,6 +1143,14 @@ export function AdminDashboard() {
         onToggleShowPassword={() => setShowPassword((v) => !v)}
         authError={authError}
         lockoutSeconds={lockoutSeconds}
+        mfaRequired={mfaRequired}
+        totpInput={totpInput}
+        onTotpChange={setTotpInput}
+        onCancelMfa={() => {
+          setMfaRequired(false);
+          setTotpInput('');
+          setAuthError(null);
+        }}
         onSubmit={handleAuthSubmit}
         dark={dark}
         initialResetOpen={openAuthInResetMode}
@@ -1058,7 +1177,9 @@ export function AdminDashboard() {
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
-        onLogout={handleLogout}
+        onLogout={() => {
+          void handleLogout();
+        }}
         dark={dark}
       />
 
@@ -1156,6 +1277,21 @@ export function AdminDashboard() {
               dark={dark}
             />
           )}
+
+          {activeTab === 'SECURITY' && (
+            <AdminSecurityTab
+              idleTimeoutMinutes={idleTimeoutMinutes}
+              onChangeIdleTimeoutMinutes={handleChangeIdleTimeoutMinutes}
+              onLockNow={() => {
+                void handleLogout('Dashboard locked manually. Sign in again to resume.');
+              }}
+              onSessionsKilled={() => {
+                void handleLogout('All sessions terminated globally. Sign in again.');
+              }}
+              showToast={showToast}
+              dark={dark}
+            />
+          )}
         </main>
       </div>
 
@@ -1203,6 +1339,130 @@ export function AdminDashboard() {
         onPrintBill={(ord) => handleOpenBill(ord, 'THERMAL')}
         dark={dark}
       />
+
+      {showStepUpModal && (
+        <div
+          className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stepup-modal-title"
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border shadow-2xl p-6 ${
+              dark
+                ? 'bg-slate-900 border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 id="stepup-modal-title" className="text-base font-extrabold tracking-tight">
+                    Step-Up Verification Required
+                  </h2>
+                  <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Confirm identity before changing UPI, GSTIN, billing mode, or admin email.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowStepUpModal(false);
+                  setStepUpPinInput('');
+                  setStepUpTotpInput('');
+                  setStepUpError(null);
+                }}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  dark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'
+                }`}
+                aria-label="Close step-up verification modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleStepUpSettingsSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
+                  Security PIN
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    value={stepUpPinInput}
+                    onChange={(e) => setStepUpPinInput(e.target.value)}
+                    placeholder="Enter your current Admin PIN"
+                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                      dark
+                        ? 'bg-slate-950 border-slate-700 text-white placeholder:text-slate-500'
+                        : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
+                  Authenticator 2FA Code (if enabled)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={stepUpTotpInput}
+                  onChange={(e) => setStepUpTotpInput(e.target.value)}
+                  placeholder="6-digit TOTP or backup code"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono tracking-wider outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                    dark
+                      ? 'bg-slate-950 border-slate-700 text-white placeholder:text-slate-500'
+                      : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
+                  }`}
+                />
+              </div>
+
+              {stepUpError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-500">
+                  {stepUpError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowStepUpModal(false);
+                    setStepUpPinInput('');
+                    setStepUpTotpInput('');
+                    setStepUpError(null);
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    dark
+                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                      : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isVerifyingStepUp || !stepUpPinInput.trim()}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white flex items-center gap-2 transition-colors"
+                >
+                  {isVerifyingStepUp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Verify & Save Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {actionToast && (
         <div

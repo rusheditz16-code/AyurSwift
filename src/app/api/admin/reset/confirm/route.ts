@@ -8,6 +8,8 @@ import {
   loadEffectiveAdminCredentials,
   logSecurityEvent,
   maskIpForLog,
+  recordAdminAuditEvent,
+  revokeAllAdminSessions,
   sanitizeText,
   saveUpdatedAdminCredentials,
   verifyAndConsumeAdminOtp,
@@ -131,10 +133,15 @@ export async function POST(request: NextRequest) {
       adminEmails: nextEmails,
       pinHash: nextPinHash,
     });
+    await revokeAllAdminSessions();
 
-    logSecurityEvent('admin_credentials_reset_success', {
-      resetMode,
-      ip: maskIpForLog(ip),
+    await recordAdminAuditEvent({
+      request,
+      actorEmail: nextEmails[0] || 'admin',
+      category: 'SECURITY',
+      severity: 'critical',
+      action: 'CREDENTIALS_RESET',
+      summary: `Admin credentials reset via Gmail OTP (${resetMode}) — all sessions invalidated`,
     });
 
     // Clear any existing admin cookie so user signs in fresh with their updated credentials

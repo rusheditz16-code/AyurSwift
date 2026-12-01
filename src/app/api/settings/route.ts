@@ -9,14 +9,24 @@ import {
 } from '@/lib/settingsCache';
 import {
   checkMemoryRateLimit,
+  describeDeviceFromUa,
+  getAllowedRecoveryEmails,
   getSupabaseAdminClient,
   getTrustedClientIp,
   isRequestBodyTooLarge,
+  loadAdminSecurityVault,
+  loadEffectiveAdminCredentials,
   logSecurityEvent,
   maskIpForLog,
-  verifyAdminSession,
+  recordAdminAuditEvent,
+  verifyAdminSessionStrict,
+  verifyAdminStepUpCookie,
   verifySameOrigin,
+  verifyScryptHash,
+  decryptVaultSecret,
 } from '@/lib/serverSecurity';
+import { sendAdminSecurityAlert } from '@/lib/serverEmail';
+import { verifyTotpCode } from '@/lib/totp';
 
 const PUBLIC_SETTINGS_CDN_HEADERS = {
   'Cache-Control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120',
@@ -91,7 +101,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Admin session expired. Please log in again.' },
@@ -107,6 +117,43 @@ export async function POST(request: NextRequest) {
         : body;
 
     const cleanSettings = sanitizeMerchantSettings(rawSettings);
+    const previousSettings = await fetchUncachedSettingsFromDb();
+
+    const changedSensitiveFinancials =
+      cleanSettings.merchantUpiId !== previousSettings.merchantUpiId ||
+      cleanSettings.billingMode !== previousSettings.billingMode ||
+      cleanSettings.gstin !== previousSettings.gstin ||
+      cleanSettings.adminEmail !== previousSettings.adminEmail;
+
+    if (changedSensitiveFinancials) {
+      let stepUpOk = verifyAdminStepUpCookie(request, admin);
+      if (!stepUpOk && typeof body?.stepUpPin === 'string' && body.stepUpPin.trim()) {
+        const creds = await loadEffectiveAdminCredentials();
+        const pinOk = creds ? verifyScryptHash(body.stepUpPin.trim(), creds.pinHash) : false;
+        if (pinOk) {
+          const vault = await loadAdminSecurityVault();
+          if (vault.mfaEnabled) {
+            const secret = decryptVaultSecret(vault.totpSecretEnc);
+            const totpCode = typeof body?.stepUpTotp === 'string' ? body.stepUpTotp : '';
+            stepUpOk = Boolean(secret && verifyTotpCode(totpCode, secret).valid);
+          } else {
+            stepUpOk = true;
+          }
+        }
+      }
+
+      if (!stepUpOk) {
+        return NextResponse.json(
+          {
+            success: false,
+            requiresStepUp: true,
+            error:
+              'Step-Up Security Verification required to change UPI VPA, GSTIN, Billing Mode, or Admin Email.',
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
 
     if (cleanSettings.billingMode === 'GST' && !isValidIndianGstin(cleanSettings.gstin)) {
       return NextResponse.json(
@@ -150,6 +197,28 @@ export async function POST(request: NextRequest) {
     }
 
     invalidatePublicSettingsCache();
+
+    await recordAdminAuditEvent({
+      request,
+      actorEmail: admin.email,
+      category: 'SETTINGS',
+      severity: changedSensitiveFinancials ? 'warn' : 'info',
+      action: changedSensitiveFinancials ? 'SETTINGS_CRITICAL_UPDATED' : 'SETTINGS_UPDATED',
+      summary: changedSensitiveFinancials
+        ? `Updated critical financial settings (UPI: ${cleanSettings.merchantUpiId}, Mode: ${cleanSettings.billingMode})`
+        : `Updated store configuration (Min order ₹${cleanSettings.minOrderValue ?? 149}, City fee ₹${cleanSettings.cityDeliveryFee})`,
+    });
+
+    if (changedSensitiveFinancials) {
+      void sendAdminSecurityAlert({
+        recipients: getAllowedRecoveryEmails(),
+        title: 'Critical Store Payment / GST Settings Changed',
+        summary: `${admin.email} updated Merchant UPI ID (${cleanSettings.merchantUpiId}) or Billing/GST settings (${cleanSettings.billingMode}).`,
+        maskedIp: maskIpForLog(ip),
+        device: describeDeviceFromUa(request.headers.get('user-agent')),
+        severity: 'warn',
+      });
+    }
 
     logSecurityEvent('admin_settings_updated', {
       billingMode: cleanSettings.billingMode,

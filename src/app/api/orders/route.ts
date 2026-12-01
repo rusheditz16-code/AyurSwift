@@ -24,8 +24,9 @@ import {
   logSecurityEvent,
   maskIpForLog,
   normalizeIndianPhone,
+  recordAdminAuditEvent,
   sanitizeText,
-  verifyAdminSession,
+  verifyAdminSessionStrict,
   verifyAndConsumeCheckoutGuard,
   verifyConsentCookie,
   verifySameOrigin,
@@ -419,7 +420,7 @@ function buildCanonicalOrderIdCandidates(raw: string): string[] {
  */
 export async function GET(request: NextRequest) {
   const ip = getTrustedClientIp(request);
-  const adminSession = verifyAdminSession(request);
+  const adminSession = await verifyAdminSessionStrict(request);
   const isAdmin = Boolean(adminSession);
   const rl = isAdmin
     ? checkMemoryRateLimit(`orders_get_admin:${ip}`, 180, 60_000)
@@ -646,7 +647,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = getTrustedClientIp(request);
-  const adminSessionPre = verifyAdminSession(request);
+  const adminSessionPre = await verifyAdminSessionStrict(request);
   const rl = adminSessionPre
     ? checkMemoryRateLimit(`orders_post_admin:${ip}`, 60, 60_000)
     : checkMemoryRateLimit(`orders_post:${ip}`, 8, 10 * 60_000);
@@ -1138,7 +1139,7 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   const ip = getTrustedClientIp(request);
-  const adminQuick = verifyAdminSession(request);
+  const adminQuick = await verifyAdminSessionStrict(request);
   const rl = adminQuick
     ? checkMemoryRateLimit(`orders_put_admin:${ip}`, 180, 60_000)
     : checkMemoryRateLimit(`orders_put:${ip}`, 30, 60_000);
@@ -1240,7 +1241,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const adminSession = verifyAdminSession(request);
+    const adminSession = await verifyAdminSessionStrict(request);
     const isAdmin = Boolean(adminSession);
 
     if (isAdmin && !verifySameOrigin(request)) {
@@ -1524,12 +1525,27 @@ export async function PUT(request: NextRequest) {
       ? 'customer_order_cancelled'
       : 'customer_utr_submitted';
 
-    logSecurityEvent(eventType, {
-      orderId,
-      orderStatus: updatedOrder.orderStatus,
-      paymentStatus: updatedOrder.paymentStatus,
-      ip: maskIpForLog(ip),
-    });
+    if (isAdmin && adminSession) {
+      await recordAdminAuditEvent({
+        request,
+        actorEmail: adminSession.email,
+        category: 'ORDERS',
+        severity:
+          existing.paymentStatus !== updatedOrder.paymentStatus ? 'warn' : 'info',
+        action:
+          existing.paymentStatus !== updatedOrder.paymentStatus
+            ? 'ORDER_PAYMENT_UPDATED'
+            : 'ORDER_UPDATED',
+        summary: `Order ${orderId}: Status ${updatedOrder.orderStatus}, Payment ${updatedOrder.paymentStatus}`,
+      });
+    } else {
+      logSecurityEvent(eventType, {
+        orderId,
+        orderStatus: updatedOrder.orderStatus,
+        paymentStatus: updatedOrder.paymentStatus,
+        ip: maskIpForLog(ip),
+      });
+    }
 
     if (existing.orderStatus !== updatedOrder.orderStatus) {
       await notifyOrderStatusPush(updatedOrder);
@@ -1580,7 +1596,7 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  const adminSession = verifyAdminSession(request);
+  const adminSession = await verifyAdminSessionStrict(request);
   if (!adminSession) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized: Admin authentication required.' },
@@ -1613,9 +1629,13 @@ export async function DELETE(request: NextRequest) {
       saveOrdersToFile(updated);
     }
 
-    logSecurityEvent('admin_order_deleted', {
-      orderId,
-      ip: maskIpForLog(ip),
+    await recordAdminAuditEvent({
+      request,
+      actorEmail: adminSession.email,
+      category: 'ORDERS',
+      severity: 'warn',
+      action: 'ORDER_DELETED',
+      summary: `Deleted order ${orderId}`,
     });
 
     return NextResponse.json(

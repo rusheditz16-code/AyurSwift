@@ -42,7 +42,11 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
   },
   SETTINGS: {
     title: 'Store Configuration',
-    subtitle: 'UPI VPA, delivery fees, WhatsApp & security PIN',
+    subtitle: 'UPI VPA, delivery fees, WhatsApp & GST billing',
+  },
+  SECURITY: {
+    title: 'Enterprise Security Center',
+    subtitle: 'Authenticator 2FA, session kill-switch & immutable audit log',
   },
 };
 

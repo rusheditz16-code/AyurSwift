@@ -146,3 +146,103 @@ export async function sendAdminOtpEmail({
     error: 'Email delivery is not configured yet. Set SMTP_USER & SMTP_PASS (Gmail App Password) in Vercel Environment Variables.',
   };
 }
+
+export interface SendSecurityAlertParams {
+  recipients: string[];
+  title: string;
+  summary: string;
+  maskedIp: string;
+  device: string;
+  severity: 'info' | 'warn' | 'critical';
+}
+
+/**
+ * Dispatches non-blocking Gmail / Resend security alert notifications on critical
+ * dark-store events (new device sign-in, 2FA change, UPI/GST update, or emergency revoke).
+ */
+export async function sendAdminSecurityAlert(params: SendSecurityAlertParams): Promise<void> {
+  if (!isOtpEmailProviderConfigured() || !params.recipients.length) return;
+
+  const timeIST = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const badgeColor =
+    params.severity === 'critical'
+      ? '#dc2626'
+      : params.severity === 'warn'
+        ? '#d97706'
+        : '#0c831f';
+
+  const subject = `[AyurSwift Security] ${params.title}`;
+  const textBody = [
+    `AyurSwift Security Alert: ${params.title}`,
+    `Details: ${params.summary}`,
+    `Device: ${params.device}`,
+    `IP: ${params.maskedIp}`,
+    `Time (IST): ${timeIST}`,
+    ``,
+    `If this wasn't you, open AyurSwift Admin -> Security Center and click "Kill All Sessions" immediately.`,
+  ].join('\n');
+
+  const htmlBody = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #f8fafc; padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0;">
+      <div style="background: ${badgeColor}; color: #ffffff; padding: 14px 18px; border-radius: 10px;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9;">AyurSwift Security Alert</div>
+        <div style="font-size: 16px; font-weight: 800; margin-top: 3px;">${params.title}</div>
+      </div>
+      <div style="background: #ffffff; padding: 16px; border-radius: 10px; margin-top: 12px; border: 1px solid #e5e7eb; font-size: 13px; color: #1f2937; line-height: 1.55;">
+        <p style="margin: 0 0 10px;">${params.summary}</p>
+        <p style="margin: 0; font-size: 12px; color: #4b5563;">
+          <strong>Device:</strong> ${params.device}<br/>
+          <strong>IP:</strong> ${params.maskedIp}<br/>
+          <strong>Time (IST):</strong> ${timeIST}
+        </p>
+      </div>
+      <p style="margin: 12px 4px 0; font-size: 11px; color: #64748b;">
+        Didn't recognize this activity? Open Merchant Hub → Security Center and tap "Kill All Sessions Everywhere".
+      </p>
+    </div>
+  `;
+
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: Number(process.env.SMTP_PORT || 465),
+        secure: Number(process.env.SMTP_PORT || 465) === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      await transporter.sendMail({
+        from: `"AyurSwift Security" <${smtpUser}>`,
+        to: params.recipients.join(', '),
+        subject,
+        text: textBody,
+        html: htmlBody,
+      });
+      return;
+    } catch {
+      return;
+    }
+  }
+
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  if (resendKey) {
+    try {
+      const from = (process.env.RESEND_FROM || 'AyurSwift Security <onboarding@resend.dev>').trim();
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: params.recipients,
+          subject,
+          text: textBody,
+          html: htmlBody,
+        }),
+      });
+    } catch {}
+  }
+}

@@ -24,6 +24,10 @@ interface AdminAuthPortalProps {
   onPinChange: (v: string) => void;
   showPassword: boolean;
   onToggleShowPassword: () => void;
+  mfaRequired?: boolean;
+  totpInput?: string;
+  onTotpChange?: (v: string) => void;
+  onCancelMfa?: () => void;
   authError: string | null;
   lockoutSeconds: number;
   onSubmit: (e: React.FormEvent) => void;
@@ -40,6 +44,10 @@ export function AdminAuthPortal({
   onPinChange,
   showPassword,
   onToggleShowPassword,
+  mfaRequired = false,
+  totpInput = '',
+  onTotpChange,
+  onCancelMfa,
   authError,
   lockoutSeconds,
   onSubmit,
@@ -192,7 +200,13 @@ export function AdminAuthPortal({
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF3] text-[#0C831F] text-[11px] font-extrabold border border-[#BBF7D0]">
             <Lock className="w-3 h-3" />
-            <span>{isResetView ? 'Recovery OTP Verification' : 'Dark-Store Command Portal'}</span>
+            <span>
+              {isResetView
+                ? 'Recovery OTP Verification'
+                : mfaRequired
+                ? 'Step 2: 2FA Authenticator Gate'
+                : 'Dark-Store Command Portal'}
+            </span>
           </div>
 
           <div>
@@ -201,7 +215,11 @@ export function AdminAuthPortal({
                 dark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              {isResetView ? 'Reset Admin Email or PIN' : 'AyurSwift Merchant Hub'}
+              {isResetView
+                ? 'Reset Admin Email or PIN'
+                : mfaRequired
+                ? 'Two-Factor Verification'
+                : 'AyurSwift Merchant Hub'}
             </h1>
             <p
               className={`text-xs mt-1 max-w-xs mx-auto leading-relaxed ${
@@ -210,7 +228,9 @@ export function AdminAuthPortal({
             >
               {isResetView
                 ? 'A single-use 6-digit OTP is sent strictly to your 2 authorized recovery Gmail accounts only.'
-                : 'Server-verified security enabled. Enter your authorized Gmail and security PIN to unlock live orders & stock.'}
+                : mfaRequired
+                ? 'Enter the 6-digit code from your Authenticator app, or one 8-character single-use backup code.'
+                : 'Enterprise session security enabled. Enter your authorized Gmail and security PIN.'}
             </p>
           </div>
         </div>
@@ -224,68 +244,121 @@ export function AdminAuthPortal({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="admin-login-email"
-                className={`block text-xs font-bold ${
-                  dark ? 'text-slate-200' : 'text-slate-800'
-                }`}
-              >
-                Authorized Gmail Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" aria-hidden="true" />
-                <input
-                  id="admin-login-email"
-                  type="email"
-                  value={emailInput}
-                  onChange={(e) => onEmailChange(e.target.value)}
-                  placeholder="Enter admin Gmail address"
-                  autoFocus
-                  required
-                  disabled={lockoutSeconds > 0}
-                  className={inputBaseClass}
-                />
-              </div>
-            </div>
+            {mfaRequired ? (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="admin-login-totp"
+                    className={`block text-xs font-bold ${
+                      dark ? 'text-slate-200' : 'text-slate-800'
+                    }`}
+                  >
+                    Authenticator Code (6 digits) or Backup Code
+                  </label>
+                  <div className="relative">
+                    <ShieldCheck
+                      className="w-4 h-4 text-[#0C831F] absolute left-3.5 top-3 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="admin-login-totp"
+                      type="text"
+                      inputMode="text"
+                      autoComplete="one-time-code"
+                      maxLength={12}
+                      value={totpInput}
+                      onChange={(e) => onTotpChange?.(e.target.value)}
+                      placeholder="123456 or A7K2-9M4P"
+                      autoFocus
+                      required
+                      disabled={lockoutSeconds > 0}
+                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-base font-mono font-extrabold tracking-[0.2em] border transition-all focus:outline-none focus:ring-2 focus:ring-[#0C831F]/25 focus:border-[#0C831F] ${
+                        dark
+                          ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500'
+                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:bg-white placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+                </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="admin-login-pin"
-                className={`block text-xs font-bold ${
-                  dark ? 'text-slate-200' : 'text-slate-800'
-                }`}
-              >
-                Security PIN / Password
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" aria-hidden="true" />
-                <input
-                  id="admin-login-pin"
-                  type={showPassword ? 'text' : 'password'}
-                  maxLength={64}
-                  value={pinInput}
-                  onChange={(e) => onPinChange(e.target.value)}
-                  placeholder="••••"
-                  required
-                  disabled={lockoutSeconds > 0}
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-mono font-bold tracking-[0.2em] border transition-all focus:ring-2 focus:ring-[#0C831F]/25 focus:border-[#0C831F] ${
-                    dark
-                      ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 focus:bg-white placeholder:text-slate-400'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={onToggleShowPassword}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
-                  tabIndex={-1}
-                  aria-label={showPassword ? 'Hide PIN' : 'Show PIN'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                {onCancelMfa && (
+                  <button
+                    type="button"
+                    onClick={onCancelMfa}
+                    className={`text-[11px] font-bold hover:underline cursor-pointer ${
+                      dark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    ← Back to Email &amp; PIN
+                  </button>
+                )}
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="admin-login-email"
+                    className={`block text-xs font-bold ${
+                      dark ? 'text-slate-200' : 'text-slate-800'
+                    }`}
+                  >
+                    Authorized Gmail Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" aria-hidden="true" />
+                    <input
+                      id="admin-login-email"
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => onEmailChange(e.target.value)}
+                      placeholder="Enter admin Gmail address"
+                      autoFocus
+                      required
+                      disabled={lockoutSeconds > 0}
+                      className={inputBaseClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="admin-login-pin"
+                    className={`block text-xs font-bold ${
+                      dark ? 'text-slate-200' : 'text-slate-800'
+                    }`}
+                  >
+                    Security PIN / Password
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" aria-hidden="true" />
+                    <input
+                      id="admin-login-pin"
+                      type={showPassword ? 'text' : 'password'}
+                      maxLength={64}
+                      value={pinInput}
+                      onChange={(e) => onPinChange(e.target.value)}
+                      placeholder="••••"
+                      required
+                      disabled={lockoutSeconds > 0}
+                      className={`w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-mono font-bold tracking-[0.2em] border transition-all focus:ring-2 focus:ring-[#0C831F]/25 focus:border-[#0C831F] ${
+                        dark
+                          ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500'
+                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:bg-white placeholder:text-slate-400'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={onToggleShowPassword}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                      tabIndex={-1}
+                      aria-label={showPassword ? 'Hide PIN' : 'Show PIN'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
 
             {authError && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2">

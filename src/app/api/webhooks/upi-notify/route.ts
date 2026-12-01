@@ -12,7 +12,7 @@ import {
   logSecurityEvent,
   maskIpForLog,
   sanitizeText,
-  verifyAdminSession,
+  verifyAdminSessionStrict,
   verifySameOrigin,
   verifyUpiWebhookSecret,
 } from '@/lib/serverSecurity';
@@ -29,7 +29,7 @@ const NO_STORE_HEADERS = {
  * Admin-only: Returns the merchant's ready-to-use MacroDroid Webhook URL + recent received FamApp credits.
  */
 export async function GET(request: NextRequest) {
-  const admin = verifyAdminSession(request);
+  const admin = await verifyAdminSessionStrict(request);
   if (!admin) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized: Admin sign-in required.' },
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const adminSession = verifyAdminSession(request);
+  const adminSession = await verifyAdminSessionStrict(request);
   const isAdminTest = Boolean(adminSession && verifySameOrigin(request));
 
   const keyFromQuery = request.nextUrl.searchParams.get('key') || '';

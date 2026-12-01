@@ -141,6 +141,8 @@ CREATE INDEX IF NOT EXISTS idx_upi_webhook_credits_unmatched
   WHERE matched_order_id IS NULL;
 
 -- 4c. Server-Persisted Merchant & Dual Legal Billing Settings + Atomic Invoice Sequence
+-- Note: Rows 'admin_security_vault' (encrypted TOTP 2FA secret, backup codes, minTokenVersion)
+-- and 'admin_audit_trail' are reserved server-only records guarded by private.is_ayurswift_server().
 CREATE TABLE IF NOT EXISTS store_settings (
   id TEXT PRIMARY KEY DEFAULT 'primary',
   config JSONB NOT NULL DEFAULT '{}'::jsonb,

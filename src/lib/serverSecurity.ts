@@ -6,7 +6,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 export const ADMIN_COOKIE_NAME = 'ayurswift_admin_session';
+export const ADMIN_STEPUP_COOKIE_NAME = 'ayurswift_admin_stepup';
 export const SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
+export const STEPUP_TTL_SECONDS = 5 * 60; // 5 minutes elevated privilege window
 
 const ALLOWED_ORIGINS = new Set<string>([
   'https://ayurswift.vercel.app',
@@ -647,9 +649,44 @@ export interface AdminSessionPayload {
   email: string;
   role: 'admin';
   tv?: number;
+  uaHash?: string;
+  mfa?: boolean;
   iat: number;
   exp: number;
   jti: string;
+}
+
+export function computeUserAgentHash(requestOrUa: NextRequest | string | null | undefined): string {
+  const raw =
+    typeof requestOrUa === 'string'
+      ? requestOrUa
+      : requestOrUa
+        ? requestOrUa.headers.get('user-agent') || ''
+        : '';
+  const normalized = raw.trim().toLowerCase().slice(0, 300);
+  if (!normalized) return 'unknown';
+  return crypto.createHash('sha256').update(normalized).digest('hex').slice(0, 16);
+}
+
+export function describeDeviceFromUa(ua: string | null | undefined): string {
+  const s = (ua || '').trim();
+  if (!s) return 'Unknown Client';
+  let browser = 'Browser';
+  if (/Edg\//i.test(s)) browser = 'Edge';
+  else if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) browser = 'Chrome';
+  else if (/Firefox\//i.test(s)) browser = 'Firefox';
+  else if (/Safari\//i.test(s) && !/Chrome/i.test(s)) browser = 'Safari';
+  else if (/curl/i.test(s)) browser = 'cURL';
+
+  let osName = 'Desktop';
+  if (/iPhone/i.test(s)) osName = 'iPhone';
+  else if (/iPad/i.test(s)) osName = 'iPad';
+  else if (/Android/i.test(s)) osName = 'Android';
+  else if (/Windows/i.test(s)) osName = 'Windows';
+  else if (/Mac OS X/i.test(s)) osName = 'macOS';
+  else if (/Linux/i.test(s)) osName = 'Linux';
+
+  return `${browser} • ${osName}`;
 }
 
 function getSessionSecret(): string | null {
@@ -657,7 +694,11 @@ function getSessionSecret(): string | null {
   return secret.length >= 32 ? secret : null;
 }
 
-export function createAdminSessionToken(email: string, tokenVersion = 1): string | null {
+export function createAdminSessionToken(
+  email: string,
+  tokenVersion = 1,
+  options?: { uaHash?: string; mfa?: boolean }
+): string | null {
   const secret = getSessionSecret();
   if (!secret) return null;
 
@@ -666,6 +707,8 @@ export function createAdminSessionToken(email: string, tokenVersion = 1): string
     email: email.trim().toLowerCase(),
     role: 'admin',
     tv: tokenVersion,
+    uaHash: options?.uaHash,
+    mfa: Boolean(options?.mfa),
     iat: nowSec,
     exp: nowSec + SESSION_TTL_SECONDS,
     jti: crypto.randomBytes(16).toString('hex'),
@@ -680,7 +723,10 @@ export function createAdminSessionToken(email: string, tokenVersion = 1): string
   return `${payloadB64}.${sigB64}`;
 }
 
-export function verifyAdminTokenString(token: string | undefined): AdminSessionPayload | null {
+export function verifyAdminTokenString(
+  token: string | undefined,
+  expectedUaHash?: string
+): AdminSessionPayload | null {
   if (!token) return null;
   const secret = getSessionSecret();
   if (!secret) return null;
@@ -718,6 +764,17 @@ export function verifyAdminTokenString(token: string | undefined): AdminSessionP
       return null;
     }
 
+    // Bind session to User-Agent fingerprint when present
+    if (
+      expectedUaHash &&
+      parsed.uaHash &&
+      parsed.uaHash !== 'unknown' &&
+      expectedUaHash !== 'unknown' &&
+      parsed.uaHash !== expectedUaHash
+    ) {
+      return null;
+    }
+
     // Purge expired entries from revocation map lazily
     const revokedExp = revokedJtis.get(parsed.jti);
     if (revokedExp !== undefined) {
@@ -732,7 +789,8 @@ export function verifyAdminTokenString(token: string | undefined): AdminSessionP
 
 export function verifyAdminSession(request: NextRequest): AdminSessionPayload | null {
   const cookieVal = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-  return verifyAdminTokenString(cookieVal);
+  const uaHash = computeUserAgentHash(request);
+  return verifyAdminTokenString(cookieVal, uaHash);
 }
 
 export function revokeAdminSession(request: NextRequest): void {
@@ -753,7 +811,7 @@ export function setAdminSessionCookie(response: NextResponse, token: string): vo
     value: token,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict',
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });
@@ -765,7 +823,7 @@ export function clearAdminSessionCookie(response: NextResponse): void {
     value: '',
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict',
     path: '/',
     maxAge: 0,
   });
@@ -1136,4 +1194,422 @@ export function verifyUpiWebhookSecret(candidate: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Enterprise Quick-Commerce Security: AES-256-GCM Vault, Distributed Session
+// Revocation, Step-Up Re-Authentication & Persistent Admin Audit Trail
+// ---------------------------------------------------------------------------
+
+export interface AdminSecurityVault {
+  mfaEnabled: boolean;
+  pendingTotpSecretEnc?: string;
+  totpSecretEnc?: string;
+  backupCodeHashes: string[];
+  minTokenVersion: number;
+  revokedJtis: Record<string, number>;
+  knownDeviceHashes: string[];
+  updatedAt: string;
+}
+
+export interface AdminAuditLogEntry {
+  id: string;
+  ts: string;
+  category: 'AUTH' | 'SECURITY' | 'SETTINGS' | 'CATALOG' | 'ORDERS';
+  severity: 'info' | 'warn' | 'critical';
+  action: string;
+  actorEmail: string;
+  ip: string;
+  device: string;
+  summary: string;
+}
+
+const DEFAULT_VAULT: AdminSecurityVault = {
+  mfaEnabled: false,
+  backupCodeHashes: [],
+  minTokenVersion: 1,
+  revokedJtis: {},
+  knownDeviceHashes: [],
+  updatedAt: '',
+};
+
+const VAULT_ROW_ID = 'admin_security_vault';
+const AUDIT_ROW_ID = 'admin_audit_trail';
+const MAX_AUDIT_ENTRIES = 150;
+
+let cachedVault: { data: AdminSecurityVault; expiresAt: number } | null = null;
+const VAULT_CACHE_TTL_MS = 3_000;
+
+function getVaultFilePath(): string {
+  return path.join(os.tmpdir(), 'ayurswift_admin_vault_v1.json');
+}
+
+function getAuditFilePath(): string {
+  return path.join(os.tmpdir(), 'ayurswift_admin_audit_v1.json');
+}
+
+function deriveAesVaultKey(): Buffer | null {
+  const base = getSessionSecret();
+  if (base) {
+    return crypto.createHmac('sha256', base).update('ayurswift-vault-aes256-v1').digest();
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    return crypto.createHash('sha256').update('dev-only-aes-vault-key').digest();
+  }
+  return null;
+}
+
+export function encryptVaultSecret(plainText: string): string | null {
+  const key = deriveAesVaultKey();
+  if (!key || !plainText) return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const enc = Buffer.concat([cipher.update(plainText, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `aes256gcm:${iv.toString('hex')}:${tag.toString('hex')}:${enc.toString('hex')}`;
+}
+
+export function decryptVaultSecret(encrypted: string | undefined): string | null {
+  if (!encrypted) return null;
+  const key = deriveAesVaultKey();
+  if (!key) return null;
+  const parts = encrypted.split(':');
+  if (parts.length !== 4 || parts[0] !== 'aes256gcm') return null;
+  try {
+    const [, ivHex, tagHex, dataHex] = parts;
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      key,
+      Buffer.from(ivHex, 'hex')
+    );
+    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+    const dec = Buffer.concat([
+      decipher.update(Buffer.from(dataHex, 'hex')),
+      decipher.final(),
+    ]);
+    return dec.toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+function normalizeVault(raw?: Partial<AdminSecurityVault> | null): AdminSecurityVault {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const revoked: Record<string, number> = {};
+  if (raw?.revokedJtis && typeof raw.revokedJtis === 'object') {
+    for (const [k, exp] of Object.entries(raw.revokedJtis)) {
+      if (typeof exp === 'number' && exp > nowSec) revoked[k] = exp;
+    }
+  }
+  return {
+    mfaEnabled: Boolean(raw?.mfaEnabled && raw?.totpSecretEnc),
+    pendingTotpSecretEnc:
+      typeof raw?.pendingTotpSecretEnc === 'string' ? raw.pendingTotpSecretEnc : undefined,
+    totpSecretEnc: typeof raw?.totpSecretEnc === 'string' ? raw.totpSecretEnc : undefined,
+    backupCodeHashes: Array.isArray(raw?.backupCodeHashes)
+      ? raw.backupCodeHashes.filter((h): h is string => typeof h === 'string')
+      : [],
+    minTokenVersion: Math.max(1, Number(raw?.minTokenVersion) || 1),
+    revokedJtis: revoked,
+    knownDeviceHashes: Array.isArray(raw?.knownDeviceHashes)
+      ? raw.knownDeviceHashes.filter((d): d is string => typeof d === 'string').slice(-30)
+      : [],
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : '',
+  };
+}
+
+export function invalidateVaultCache(): void {
+  cachedVault = null;
+}
+
+export async function loadAdminSecurityVault(bypassCache = false): Promise<AdminSecurityVault> {
+  const now = Date.now();
+  if (!bypassCache && cachedVault && cachedVault.expiresAt > now) {
+    return cachedVault.data;
+  }
+
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('config')
+        .eq('id', VAULT_ROW_ID)
+        .maybeSingle();
+
+      if (!error && data?.config && typeof data.config === 'object') {
+        const normalized = normalizeVault(data.config as Partial<AdminSecurityVault>);
+        cachedVault = { data: normalized, expiresAt: now + VAULT_CACHE_TTL_MS };
+        return normalized;
+      }
+    } catch {}
+  }
+
+  try {
+    const filePath = getVaultFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Partial<AdminSecurityVault>;
+      const normalized = normalizeVault(parsed);
+      cachedVault = { data: normalized, expiresAt: now + VAULT_CACHE_TTL_MS };
+      return normalized;
+    }
+  } catch {}
+
+  return { ...DEFAULT_VAULT };
+}
+
+export async function saveAdminSecurityVault(vault: AdminSecurityVault): Promise<AdminSecurityVault> {
+  const clean = normalizeVault({
+    ...vault,
+    updatedAt: new Date().toISOString(),
+  });
+  cachedVault = { data: clean, expiresAt: Date.now() + VAULT_CACHE_TTL_MS };
+
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    try {
+      await supabase.from('store_settings').upsert({
+        id: VAULT_ROW_ID,
+        config: clean,
+        updated_at: clean.updatedAt,
+      });
+    } catch {}
+  }
+
+  try {
+    fs.writeFileSync(getVaultFilePath(), JSON.stringify(clean, null, 2), 'utf-8');
+  } catch {}
+
+  return clean;
+}
+
+/**
+ * Enterprise distributed session check:
+ * 1) Verifies signed HMAC cookie + User-Agent binding
+ * 2) Checks distributed `revokedJtis` & `minTokenVersion` in Supabase vault
+ * 3) Checks active `tokenVersion` on credentials (immediately kills tokens after PIN/email reset)
+ */
+export async function verifyAdminSessionStrict(
+  request: NextRequest
+): Promise<AdminSessionPayload | null> {
+  const session = verifyAdminSession(request);
+  if (!session) return null;
+
+  const [vault, creds] = await Promise.all([
+    loadAdminSecurityVault(),
+    loadEffectiveAdminCredentials(),
+  ]);
+
+  if (vault.revokedJtis[session.jti] !== undefined) {
+    return null;
+  }
+
+  const effectiveMinTv = Math.max(vault.minTokenVersion || 1, creds?.tokenVersion || 1);
+  if ((session.tv || 1) < effectiveMinTv) {
+    return null;
+  }
+
+  return session;
+}
+
+export async function revokeAdminSessionDistributed(request: NextRequest): Promise<void> {
+  revokeAdminSession(request);
+  const cookieVal = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  const session = verifyAdminTokenString(cookieVal);
+  if (!session) return;
+
+  const vault = await loadAdminSecurityVault(true);
+  vault.revokedJtis[session.jti] = session.exp;
+  await saveAdminSecurityVault(vault);
+}
+
+export async function revokeAllAdminSessions(): Promise<number> {
+  const [vault, creds] = await Promise.all([
+    loadAdminSecurityVault(true),
+    loadEffectiveAdminCredentials(),
+  ]);
+  const nextMinTv = Math.max(vault.minTokenVersion || 1, creds?.tokenVersion || 1) + 1;
+  vault.minTokenVersion = nextMinTv;
+  vault.revokedJtis = {};
+  await saveAdminSecurityVault(vault);
+  return nextMinTv;
+}
+
+export function createAdminStepUpToken(sessionJti: string, uaHash: string): string | null {
+  const secret = deriveScopedSecret('ayurswift-admin-stepup-v1');
+  if (!secret || !sessionJti) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload = {
+    jti: sessionJti,
+    uaHash,
+    iat: nowSec,
+    exp: nowSec + STEPUP_TTL_SECONDS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sigB64 = crypto
+    .createHmac('sha256', secret)
+    .update(payloadB64)
+    .digest('base64url');
+  return `${payloadB64}.${sigB64}`;
+}
+
+export function verifyAdminStepUpCookie(
+  request: NextRequest,
+  session: AdminSessionPayload
+): boolean {
+  const token = request.cookies.get(ADMIN_STEPUP_COOKIE_NAME)?.value;
+  const secret = deriveScopedSecret('ayurswift-admin-stepup-v1');
+  if (!token || !secret) return false;
+
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payloadB64, sigB64] = parts;
+  if (!payloadB64 || !sigB64) return false;
+
+  const expectedSigB64 = crypto
+    .createHmac('sha256', secret)
+    .update(payloadB64)
+    .digest('base64url');
+
+  const sigBuf = Buffer.from(sigB64, 'utf8');
+  const expBuf = Buffer.from(expectedSigB64, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf8')
+    ) as { jti?: string; uaHash?: string; exp?: number };
+    const nowSec = Math.floor(Date.now() / 1000);
+    const currentUa = computeUserAgentHash(request);
+
+    return Boolean(
+      parsed &&
+        parsed.jti === session.jti &&
+        typeof parsed.exp === 'number' &&
+        parsed.exp > nowSec &&
+        (!parsed.uaHash || parsed.uaHash === 'unknown' || parsed.uaHash === currentUa)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function setAdminStepUpCookie(response: NextResponse, token: string): void {
+  response.cookies.set({
+    name: ADMIN_STEPUP_COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: STEPUP_TTL_SECONDS,
+  });
+}
+
+export function clearAdminStepUpCookie(response: NextResponse): void {
+  response.cookies.set({
+    name: ADMIN_STEPUP_COOKIE_NAME,
+    value: '',
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  });
+}
+
+export async function recordAdminAuditEvent(params: {
+  request?: NextRequest;
+  actorEmail?: string;
+  category: AdminAuditLogEntry['category'];
+  severity: AdminAuditLogEntry['severity'];
+  action: string;
+  summary: string;
+}): Promise<void> {
+  const ip = params.request ? maskIpForLog(getTrustedClientIp(params.request)) : 'server';
+  const device = params.request
+    ? describeDeviceFromUa(params.request.headers.get('user-agent'))
+    : 'Server';
+
+  const entry: AdminAuditLogEntry = {
+    id: crypto.randomBytes(6).toString('hex'),
+    ts: new Date().toISOString(),
+    category: params.category,
+    severity: params.severity,
+    action: sanitizeText(params.action, 60),
+    actorEmail: sanitizeText(params.actorEmail || 'system', 120).toLowerCase(),
+    ip,
+    device,
+    summary: sanitizeText(params.summary, 240),
+  };
+
+  logSecurityEvent(`audit_${entry.action.toLowerCase()}`, {
+    category: entry.category,
+    severity: entry.severity,
+    ip: entry.ip,
+    device: entry.device,
+  });
+
+  const supabase = getSupabaseAdminClient();
+  let existingLogs: AdminAuditLogEntry[] = [];
+
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from('store_settings')
+        .select('config')
+        .eq('id', AUDIT_ROW_ID)
+        .maybeSingle();
+      if (data?.config && Array.isArray((data.config as { logs?: unknown }).logs)) {
+        existingLogs = (data.config as { logs: AdminAuditLogEntry[] }).logs;
+      }
+      const nextLogs = [entry, ...existingLogs].slice(0, MAX_AUDIT_ENTRIES);
+      await supabase.from('store_settings').upsert({
+        id: AUDIT_ROW_ID,
+        config: { logs: nextLogs },
+        updated_at: entry.ts,
+      });
+      return;
+    } catch {}
+  }
+
+  try {
+    const filePath = getAuditFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as { logs?: AdminAuditLogEntry[] };
+      if (Array.isArray(parsed?.logs)) existingLogs = parsed.logs;
+    }
+    const nextLogs = [entry, ...existingLogs].slice(0, MAX_AUDIT_ENTRIES);
+    fs.writeFileSync(filePath, JSON.stringify({ logs: nextLogs }, null, 2), 'utf-8');
+  } catch {}
+}
+
+export async function getAdminAuditLogs(limit = 60): Promise<AdminAuditLogEntry[]> {
+  const cap = Math.min(MAX_AUDIT_ENTRIES, Math.max(1, limit));
+  const supabase = getSupabaseAdminClient();
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('config')
+        .eq('id', AUDIT_ROW_ID)
+        .maybeSingle();
+      if (!error && data?.config && Array.isArray((data.config as { logs?: unknown }).logs)) {
+        return ((data.config as { logs: AdminAuditLogEntry[] }).logs || []).slice(0, cap);
+      }
+    } catch {}
+  }
+
+  try {
+    const filePath = getAuditFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as { logs?: AdminAuditLogEntry[] };
+      if (Array.isArray(parsed?.logs)) return parsed.logs.slice(0, cap);
+    }
+  } catch {}
+
+  return [];
 }

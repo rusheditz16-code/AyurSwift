@@ -7,6 +7,7 @@ import {
   Zap,
   Package,
   Settings,
+  ShieldCheck,
   Store,
   LogOut,
   X,
@@ -14,7 +15,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 
-export type AdminTab = 'OVERVIEW' | 'DISPATCH' | 'INVENTORY' | 'SETTINGS';
+export type AdminTab = 'OVERVIEW' | 'DISPATCH' | 'INVENTORY' | 'SETTINGS' | 'SECURITY';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -66,6 +67,7 @@ export function AdminSidebar({
       badgeType: lowStockCount > 0 ? 'warn' : 'neutral',
     },
     { id: 'SETTINGS', label: 'Store Settings', icon: Settings },
+    { id: 'SECURITY', label: 'Security Center', icon: ShieldCheck },
   ];
 
   const renderSidebarContent = (isMobile = false) => (

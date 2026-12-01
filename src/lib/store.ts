@@ -218,9 +218,13 @@ export async function fetchLiveSettingsFromServer(
   return inFlightSettingsPromise;
 }
 
-export async function saveSettingsToServer(settings: MerchantSettings): Promise<{
+export async function saveSettingsToServer(
+  settings: MerchantSettings,
+  stepUp?: { stepUpPin?: string; stepUpTotp?: string }
+): Promise<{
   ok: boolean;
   status: number;
+  requiresStepUp?: boolean;
   settings?: MerchantSettings;
   error?: string;
 }> {
@@ -229,10 +233,15 @@ export async function saveSettingsToServer(settings: MerchantSettings): Promise<
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
-      body: JSON.stringify({ settings }),
+      body: JSON.stringify({
+        settings,
+        ...(stepUp?.stepUpPin ? { stepUpPin: stepUp.stepUpPin } : {}),
+        ...(stepUp?.stepUpTotp ? { stepUpTotp: stepUp.stepUpTotp } : {}),
+      }),
     });
     const data = (await res.json().catch(() => ({}))) as {
       success?: boolean;
+      requiresStepUp?: boolean;
       settings?: MerchantSettings;
       error?: string;
     };
@@ -240,6 +249,7 @@ export async function saveSettingsToServer(settings: MerchantSettings): Promise<
       return {
         ok: false,
         status: res.status,
+        requiresStepUp: Boolean(data.requiresStepUp),
         error: data.error || `Could not save store settings (${res.status}).`,
       };
     }
