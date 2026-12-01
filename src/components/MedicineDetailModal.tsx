@@ -49,16 +49,39 @@ export function MedicineDetailModal({
   cart = [],
   onSelectProduct,
 }: MedicineDetailModalProps) {
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+  const [mediaState, setMediaState] = useState<{
+    productId: string;
+    idx: number;
+    failed: Record<number, boolean>;
+    zoomed: boolean;
+  }>({ productId: '', idx: 0, failed: {}, zoomed: false });
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
-  const [isZoomed, setIsZoomed] = useState(false);
 
-  useEffect(() => {
-    setActiveImageIdx(0);
-    setFailedImages({});
-    setIsZoomed(false);
-  }, [product?.id]);
+  const currentProdId = product?.id || '';
+  const activeImageIdx = mediaState.productId === currentProdId ? mediaState.idx : 0;
+  const failedImages = mediaState.productId === currentProdId ? mediaState.failed : {};
+  const isZoomed = mediaState.productId === currentProdId ? mediaState.zoomed : false;
+
+  const setActiveImageIdx = (updater: number | ((prev: number) => number)) => {
+    setMediaState((prev) => {
+      const base = prev.productId === currentProdId ? prev : { productId: currentProdId, idx: 0, failed: {}, zoomed: false };
+      const nextIdx = typeof updater === 'function' ? updater(base.idx) : updater;
+      return { ...base, idx: nextIdx };
+    });
+  };
+  const setFailedImages = (updater: (prev: Record<number, boolean>) => Record<number, boolean>) => {
+    setMediaState((prev) => {
+      const base = prev.productId === currentProdId ? prev : { productId: currentProdId, idx: 0, failed: {}, zoomed: false };
+      return { ...base, failed: updater(base.failed) };
+    });
+  };
+  const setIsZoomed = (updater: boolean | ((prev: boolean) => boolean)) => {
+    setMediaState((prev) => {
+      const base = prev.productId === currentProdId ? prev : { productId: currentProdId, idx: 0, failed: {}, zoomed: false };
+      const nextZoom = typeof updater === 'function' ? updater(base.zoomed) : updater;
+      return { ...base, zoomed: nextZoom };
+    });
+  };
 
   useEffect(() => {
     if (!product) return;

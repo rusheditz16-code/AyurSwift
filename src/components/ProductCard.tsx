@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Plus, Minus, ShoppingCart } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/initialData';
@@ -26,8 +26,11 @@ export function ProductCard({
   onBuyNow,
   compact = false,
 }: ProductCardProps) {
-  const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [failedMap, setFailedMap] = useState<Record<number, boolean>>({});
+  const [imgState, setImgState] = useState<{
+    key: string;
+    idx: number;
+    failed: Record<number, boolean>;
+  }>({ key: '', idx: 0, failed: {} });
 
   const verifiedGallery = useMemo(() => {
     const rawList =
@@ -39,15 +42,13 @@ export function ProductCard({
     return rawList.filter((u) => isVerifiedProductImageUrl(u));
   }, [product.images, product.imageUrl]);
 
-  useEffect(() => {
-    setActiveImgIdx(0);
-    setFailedMap({});
-  }, [product.id, verifiedGallery.length]);
+  const galleryKey = `${product.id}:${verifiedGallery.length}`;
+  const activeImgIdx = imgState.key === galleryKey ? imgState.idx : 0;
+  const failedMap = imgState.key === galleryKey ? imgState.failed : {};
 
   const safeIdx = verifiedGallery.length > 0 ? activeImgIdx % verifiedGallery.length : 0;
   const activePhotoUrl = verifiedGallery[safeIdx] || '';
   const showPhoto = Boolean(activePhotoUrl) && !failedMap[safeIdx];
-  const hasMultiplePhotos = verifiedGallery.length > 1;
 
   const discountPercent =
     product.mrp > product.sellingPrice
@@ -84,7 +85,13 @@ export function ProductCard({
               height={400}
               loading="lazy"
               decoding="async"
-              onError={() => setFailedMap((prev) => ({ ...prev, [safeIdx]: true }))}
+              onError={() =>
+                setImgState((prev) => ({
+                  key: galleryKey,
+                  idx: prev.key === galleryKey ? prev.idx : 0,
+                  failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
+                }))
+              }
               className="w-full h-full object-contain object-center drop-shadow-[0_4px_10px_rgba(27,42,33,0.06)] transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           ) : (

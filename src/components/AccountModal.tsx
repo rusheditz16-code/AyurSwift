@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import {
   X,
-  Lock,
   PhoneCall,
   MapPin,
   ShieldCheck,
@@ -63,6 +62,7 @@ export function AccountModal({
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleManualRefresh = useCallback(async () => {
+    await Promise.resolve();
     setIsRefreshing(true);
     try {
       const updated = await syncOrderStatuses();
@@ -82,16 +82,22 @@ export function AccountModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setOrders(getStoredOrders());
-    handleManualRefresh();
-    checkPrivacyConsentStatus().then((ok) => setHasConsent(ok));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setOrders(getStoredOrders());
+      void handleManualRefresh();
+    });
+    checkPrivacyConsentStatus().then((ok) => {
+      if (active) setHasConsent(ok);
+    });
 
     const onConsentAccepted = () => setHasConsent(true);
     window.addEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
 
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && !document.hidden) {
-        handleManualRefresh();
+        void handleManualRefresh();
       }
     }, 15000);
 
@@ -100,6 +106,7 @@ export function AccountModal({
     };
     window.addEventListener('keydown', onKey);
     return () => {
+      active = false;
       clearInterval(interval);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(CONSENT_EVENT_NAME, onConsentAccepted);

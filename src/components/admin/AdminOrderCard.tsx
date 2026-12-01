@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Clock,
   Receipt,
@@ -69,14 +69,35 @@ export function AdminOrderCard({
 }: AdminOrderCardProps) {
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [isLogisticsOpen, setIsLogisticsOpen] = useState(false);
-  const [trackingDraft, setTrackingDraft] = useState(order.courierTracking || '');
-  const [noteDraft, setNoteDraft] = useState(order.adminNote || '');
+  const draftKey = `${order.id}|${order.courierTracking || ''}|${order.adminNote || ''}`;
+  const [draftState, setDraftState] = useState<{
+    key: string;
+    tracking: string;
+    note: string;
+  }>({
+    key: draftKey,
+    tracking: order.courierTracking || '',
+    note: order.adminNote || '',
+  });
   const [isSavingLogistics, setIsSavingLogistics] = useState(false);
 
-  useEffect(() => {
-    setTrackingDraft(order.courierTracking || '');
-    setNoteDraft(order.adminNote || '');
-  }, [order.courierTracking, order.adminNote]);
+  const trackingDraft =
+    draftState.key === draftKey ? draftState.tracking : order.courierTracking || '';
+  const noteDraft =
+    draftState.key === draftKey ? draftState.note : order.adminNote || '';
+
+  const setTrackingDraft = (val: string) =>
+    setDraftState((prev) => ({
+      key: draftKey,
+      tracking: val,
+      note: prev.key === draftKey ? prev.note : order.adminNote || '',
+    }));
+  const setNoteDraft = (val: string) =>
+    setDraftState((prev) => ({
+      key: draftKey,
+      tracking: prev.key === draftKey ? prev.tracking : order.courierTracking || '',
+      note: val,
+    }));
 
   const isCopied = copiedOrderId === order.id;
   const isRapido = order.deliveryType === 'RAPIDO_CITY';

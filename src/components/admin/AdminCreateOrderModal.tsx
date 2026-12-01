@@ -55,14 +55,21 @@ export function AdminCreateOrderModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    const now = new Date();
-    const next = getNextAvailableSlot(now);
-    setSlotDay(next.dayType);
-    setSlotId(next.slot.id);
-    setSlotDateLabels({
-      today: getIstClock(now).shortDate,
-      tomorrow: getTomorrowIstDate(now).shortDate,
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const now = new Date();
+      const next = getNextAvailableSlot(now);
+      setSlotDay(next.dayType);
+      setSlotId(next.slot.id);
+      setSlotDateLabels({
+        today: getIstClock(now).shortDate,
+        tomorrow: getTomorrowIstDate(now).shortDate,
+      });
     });
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
   const [city, setCity] = useState('Bhavnagar');
   const [pincode, setPincode] = useState('364001');

@@ -6,7 +6,6 @@ import {
   X,
   Plus,
   Minus,
-  Zap,
   Package,
   AlertCircle,
   ShieldCheck,
@@ -101,7 +100,20 @@ export function CartDrawer({
   currentLocation,
   checkoutJumpTick = 0,
 }: CartDrawerProps) {
-  const [deliveryType, setDeliveryType] = useState<DeliveryType>(defaultDeliveryType);
+  const [deliveryTypeOverride, setDeliveryTypeOverride] = useState<{
+    source: string;
+    value: DeliveryType;
+  } | null>(null);
+  const locationDeliverySource = `${defaultDeliveryType}|${currentLocation?.dispatchType || ''}`;
+  const inferredDeliveryType: DeliveryType =
+    currentLocation?.dispatchType || defaultDeliveryType;
+  const deliveryType: DeliveryType =
+    deliveryTypeOverride && deliveryTypeOverride.source === locationDeliverySource
+      ? deliveryTypeOverride.value
+      : inferredDeliveryType;
+  const setDeliveryType = (val: DeliveryType) =>
+    setDeliveryTypeOverride({ source: locationDeliverySource, value: val });
+
   const paymentMethod: PaymentMethod = 'UPI';
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -184,11 +196,17 @@ export function CartDrawer({
 
   useEffect(() => {
     if (!isOpen || !cartSignature) return;
+    let active = true;
     const key =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `ord-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    setCheckoutIdempotencyKey(key);
+    Promise.resolve().then(() => {
+      if (active) setCheckoutIdempotencyKey(key);
+    });
+    return () => {
+      active = false;
+    };
   }, [isOpen, cartSignature]);
 
   // Live IST delivery slot state (populated strictly in useEffect to stay Next.js 16 prerender-safe)
@@ -196,35 +214,37 @@ export function CartDrawer({
   const [selectedSlotDay, setSelectedSlotDay] = useState<DeliveryDayType>('TODAY');
   const [selectedSlotId, setSelectedSlotId] = useState<DeliverySlotId>('09:00-10:00');
 
-  useEffect(() => {
-    setDeliveryType(defaultDeliveryType);
-  }, [defaultDeliveryType]);
+  const hasCurrentLocation = Boolean(currentLocation);
+  const locCity = currentLocation?.city;
+  const locPincode = currentLocation?.pincode;
+  const locDispatchType = currentLocation?.dispatchType;
 
   useEffect(() => {
-    if (!currentLocation) return;
-    if (currentLocation.dispatchType) {
-      setDeliveryType(currentLocation.dispatchType);
-    }
-    if (currentLocation.city && currentLocation.city !== 'All India') {
-      setCity(currentLocation.city);
-    }
-    if (currentLocation.pincode && /^\d{6}$/.test(currentLocation.pincode)) {
-      setPincode(currentLocation.pincode);
-    } else if (currentLocation.dispatchType === 'COURIER_OUTSIDE') {
-      setCity((prev) => (prev === 'Bhavnagar' ? '' : prev));
-      setPincode((prev) => (prev.startsWith('364') ? '' : prev));
-    }
-  }, [
-    currentLocation?.area,
-    currentLocation?.city,
-    currentLocation?.pincode,
-    currentLocation?.dispatchType,
-  ]);
+    if (!hasCurrentLocation) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (locCity && locCity !== 'All India') {
+        setCity(locCity);
+      }
+      if (locPincode && /^\d{6}$/.test(locPincode)) {
+        setPincode(locPincode);
+      } else if (locDispatchType === 'COURIER_OUTSIDE') {
+        setCity((prev) => (prev === 'Bhavnagar' ? '' : prev));
+        setPincode((prev) => (prev.startsWith('364') ? '' : prev));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasCurrentLocation, locCity, locPincode, locDispatchType]);
 
   // Refresh IST clock immediately when drawer opens and every 30s while open
   useEffect(() => {
     if (!isOpen) return;
+    let active = true;
     const syncClock = () => {
+      if (!active) return;
       const now = new Date();
       setSlotClockNow(now);
       setSelectedSlotDay((prevDay) => {
@@ -235,13 +255,19 @@ export function CartDrawer({
         return prevDay;
       });
     };
-    const now = new Date();
-    const nextInit = getNextAvailableSlot(now);
-    setSlotClockNow(now);
-    setSelectedSlotDay(nextInit.dayType);
-    setSelectedSlotId(nextInit.slot.id);
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const now = new Date();
+      const nextInit = getNextAvailableSlot(now);
+      setSlotClockNow(now);
+      setSelectedSlotDay(nextInit.dayType);
+      setSelectedSlotId(nextInit.slot.id);
+    });
     const timer = setInterval(syncClock, 30_000);
-    return () => clearInterval(timer);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [isOpen]);
 
   const todayClock = useMemo(
@@ -266,14 +292,21 @@ export function CartDrawer({
     if (!slotClockNow || daySlots.length === 0) return;
     const activeChoice = daySlots.find((opt) => opt.slot.id === selectedSlotId);
     if (!activeChoice || !activeChoice.isSelectable) {
-      const firstInSelectedDay = daySlots.find((opt) => opt.isSelectable);
-      if (firstInSelectedDay) {
-        setSelectedSlotId(firstInSelectedDay.slot.id);
-      } else {
-        const nextOverall = getNextAvailableSlot(slotClockNow);
-        setSelectedSlotDay(nextOverall.dayType);
-        setSelectedSlotId(nextOverall.slot.id);
-      }
+      let active = true;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        const firstInSelectedDay = daySlots.find((opt) => opt.isSelectable);
+        if (firstInSelectedDay) {
+          setSelectedSlotId(firstInSelectedDay.slot.id);
+        } else {
+          const nextOverall = getNextAvailableSlot(slotClockNow);
+          setSelectedSlotDay(nextOverall.dayType);
+          setSelectedSlotId(nextOverall.slot.id);
+        }
+      });
+      return () => {
+        active = false;
+      };
     }
   }, [daySlots, selectedSlotId, slotClockNow]);
 
@@ -287,21 +320,28 @@ export function CartDrawer({
   }, [slotClockNow, daySlots, selectedSlotId]);
 
   useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem('ayurswift_saved_address');
-      if (savedProfile) {
-        const parsed = JSON.parse(savedProfile);
-        setCustomerName(parsed.customerName || '');
-        setCustomerPhone(parsed.customerPhone || '');
-        setDeliveryAddress(parsed.deliveryAddress || '');
-        setLandmark(parsed.landmark || '');
-        setCity(parsed.city || 'Bhavnagar');
-        setPincode((prev) => parsed.pincode || prev || '364001');
-        if (parsed.customerName || parsed.deliveryAddress) {
-          setHasSavedProfile(true);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const savedProfile = localStorage.getItem('ayurswift_saved_address');
+        if (savedProfile) {
+          const parsed = JSON.parse(savedProfile);
+          setCustomerName(parsed.customerName || '');
+          setCustomerPhone(parsed.customerPhone || '');
+          setDeliveryAddress(parsed.deliveryAddress || '');
+          setLandmark(parsed.landmark || '');
+          setCity(parsed.city || 'Bhavnagar');
+          setPincode((prev) => parsed.pincode || prev || '364001');
+          if (parsed.customerName || parsed.deliveryAddress) {
+            setHasSavedProfile(true);
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

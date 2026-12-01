@@ -76,20 +76,41 @@ export function AdminProductDrawer({
     new Set([...PRESET_CATEGORIES, ...existingCategories.map((c) => c.trim()).filter(Boolean)])
   );
 
-  const [useCustomBrand, setUseCustomBrand] = useState(false);
-  const [useCustomCategory, setUseCustomCategory] = useState(false);
+  const scopeKey = `${isOpen ? '1' : '0'}|${editingProductId || ''}`;
+  const [customMode, setCustomMode] = useState<{
+    key: string;
+    brand?: boolean;
+    category?: boolean;
+  }>({ key: '' });
   const customBrandInputRef = useRef<HTMLInputElement>(null);
   const customCategoryInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const initialBrand = String(newProd.brand ?? '').trim();
-    setUseCustomBrand(Boolean(initialBrand) && !brandOptions.includes(initialBrand));
-    const initialCat = String(newProd.category ?? '').trim();
-    setUseCustomCategory(Boolean(initialCat) && !categoryOptions.includes(initialCat));
-    // Re-sync custom brand/category modes only when opening the drawer or switching edited SKU
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingProductId]);
+  const initialBrandTrimmed = String(newProd.brand ?? '').trim();
+  const initialCatTrimmed = String(newProd.category ?? '').trim();
+
+  const useCustomBrand =
+    customMode.key === scopeKey && customMode.brand !== undefined
+      ? customMode.brand
+      : Boolean(initialBrandTrimmed) && !brandOptions.includes(initialBrandTrimmed);
+
+  const useCustomCategory =
+    customMode.key === scopeKey && customMode.category !== undefined
+      ? customMode.category
+      : Boolean(initialCatTrimmed) && !categoryOptions.includes(initialCatTrimmed);
+
+  const setUseCustomBrand = (val: boolean) =>
+    setCustomMode((prev) => ({
+      key: scopeKey,
+      brand: val,
+      category: prev.key === scopeKey ? prev.category : undefined,
+    }));
+
+  const setUseCustomCategory = (val: boolean) =>
+    setCustomMode((prev) => ({
+      key: scopeKey,
+      brand: prev.key === scopeKey ? prev.brand : undefined,
+      category: val,
+    }));
 
   useEffect(() => {
     if (!isOpen) return;

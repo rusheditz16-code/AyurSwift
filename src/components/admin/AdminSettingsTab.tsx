@@ -79,7 +79,13 @@ export function AdminSettingsTab({
   }, []);
 
   useEffect(() => {
-    loadWebhookConfig();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadWebhookConfig();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadWebhookConfig]);
 
   const cardBg = dark

@@ -49,21 +49,18 @@ import {
   normalizeCategoryName,
 } from '@/lib/productUtils';
 import {
-  Zap,
   ArrowRight,
   PhoneCall,
   Home,
   LayoutGrid,
   Package,
   User,
-  Lock,
   Sparkles,
   Activity,
   Leaf,
   HeartPulse,
   Droplets,
   ShieldPlus,
-  ShieldCheck,
   CheckCircle2,
   MessageCircle,
   Search,
@@ -266,21 +263,25 @@ export default function StorefrontPage() {
   }, []);
 
   useEffect(() => {
-    const cached = getStoredProducts();
-    if (cached.length > 0) {
-      setProducts(cached);
-    }
-    setSettings(getStoredSettings());
-    fetchLiveSettingsFromServer(false).then((liveSettings) => {
-      if (liveSettings) setSettings(liveSettings);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const cached = getStoredProducts();
+      if (cached.length > 0) {
+        setProducts(cached);
+      }
+      setSettings(getStoredSettings());
+      try {
+        const savedCart = sessionStorage.getItem('ayurswift_cart');
+        if (savedCart) setCart(JSON.parse(savedCart));
+        const savedLoc = sessionStorage.getItem('ayurswift_location');
+        if (savedLoc) setCurrentLocation(JSON.parse(savedLoc));
+      } catch {}
+      void syncLiveCatalog(false, false);
     });
-    try {
-      const savedCart = sessionStorage.getItem('ayurswift_cart');
-      if (savedCart) setCart(JSON.parse(savedCart));
-      const savedLoc = sessionStorage.getItem('ayurswift_location');
-      if (savedLoc) setCurrentLocation(JSON.parse(savedLoc));
-    } catch {}
-    syncLiveCatalog(false, false);
+    fetchLiveSettingsFromServer(false).then((liveSettings) => {
+      if (active && liveSettings) setSettings(liveSettings);
+    });
 
     // High-scale sync strategy (0 DB load at 1k-2k shoppers + ~0s owner updates):
     // 1. Same-browser instant BroadcastChannel + localStorage ping -> bypasses CDN for ~0s Admin->Storefront feedback
@@ -327,6 +328,7 @@ export default function StorefrontPage() {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('storage', onStorage);
     return () => {
+      active = false;
       clearInterval(cdnRefreshPoll);
       try {
         bc?.close();
@@ -672,12 +674,19 @@ export default function StorefrontPage() {
       }
     };
 
-    applyUrlFilters(true);
-    setIsUrlHydrated(true);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      applyUrlFilters(true);
+      setIsUrlHydrated(true);
+    });
 
     const onPopState = () => applyUrlFilters(false);
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', onPopState);
+    };
   }, [scrollToCatalog]);
 
   // Canonicalize brand casing once live brands arrive so dropdown/pills reflect URL brand cleanly
@@ -687,7 +696,13 @@ export default function StorefrontPage() {
       (b) => b.toLowerCase() === selectedBrand.toLowerCase()
     );
     if (match && match !== selectedBrand) {
-      setSelectedBrand(match);
+      let active = true;
+      Promise.resolve().then(() => {
+        if (active) setSelectedBrand(match);
+      });
+      return () => {
+        active = false;
+      };
     }
   }, [availableBrands, selectedBrand]);
 
@@ -794,10 +809,6 @@ export default function StorefrontPage() {
   const minOrderValue = settings.minOrderValue ?? 149;
   const amountToMinOrder = Math.max(0, Math.ceil(minOrderValue - cartSubtotal));
   const amountToFreeDelivery = Math.max(0, Math.ceil(settings.cityFreeDeliveryAbove - cartSubtotal));
-  const freeDeliveryPct =
-    settings.cityFreeDeliveryAbove > 0
-      ? Math.min(100, Math.round((cartSubtotal / settings.cityFreeDeliveryAbove) * 100))
-      : 100;
   const activeSymptomLabel =
     selectedSymptom !== 'ALL'
       ? SYMPTOM_RELIEF_PILLS.find((p) => p.id === selectedSymptom)?.label || ''

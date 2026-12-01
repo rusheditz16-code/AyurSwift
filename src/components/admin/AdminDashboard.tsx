@@ -20,7 +20,6 @@ import {
   getStoredOrders,
   saveStoredOrders,
   getStoredSettings,
-  saveStoredSettings,
   formatRapidoDropText,
   generateSmartAdminWhatsAppUrl,
   broadcastCatalogChange,
@@ -203,32 +202,40 @@ export function AdminDashboard() {
 
   // Initial load + theme + server-verified session check
   useEffect(() => {
-    setProducts(getStoredProducts());
-    const localOrders = getStoredOrders();
-    setOrders(localOrders);
-    prevOrderCountRef.current = localOrders.length;
-    setSettings(getStoredSettings());
-    fetchLiveSettingsFromServer(true).then((liveSettings) => {
-      if (liveSettings) setSettings(liveSettings);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setProducts(getStoredProducts());
+      const localOrders = getStoredOrders();
+      setOrders(localOrders);
+      prevOrderCountRef.current = localOrders.length;
+      setSettings(getStoredSettings());
+      try {
+        if (localStorage.getItem('ayurswift_admin_theme') === 'dark') {
+          setDark(true);
+        }
+        // Clean up any legacy client-side auth flags
+        sessionStorage.removeItem('ayurswift_admin_session');
+        sessionStorage.removeItem('ayurswift_admin_email');
+      } catch {}
     });
 
-    try {
-      if (localStorage.getItem('ayurswift_admin_theme') === 'dark') {
-        setDark(true);
-      }
-      // Clean up any legacy client-side auth flags
-      sessionStorage.removeItem('ayurswift_admin_session');
-      sessionStorage.removeItem('ayurswift_admin_email');
-    } catch {}
+    fetchLiveSettingsFromServer(true).then((liveSettings) => {
+      if (active && liveSettings) setSettings(liveSettings);
+    });
 
     fetch('/api/admin/auth')
       .then((res) => res.json())
       .then((data) => {
-        if (data?.authenticated) {
+        if (active && data?.authenticated) {
           setIsAuthenticated(true);
         }
       })
       .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Global Ctrl+K / Cmd+K shortcut to focus command search
@@ -276,6 +283,7 @@ export function AdminDashboard() {
   };
 
   const refreshOrders = useCallback(async () => {
+    await Promise.resolve();
     setIsRefreshingOrders(true);
     try {
       const res = await fetch('/api/orders?limit=100');
@@ -307,6 +315,7 @@ export function AdminDashboard() {
   }, []);
 
   const refreshCatalog = useCallback(async () => {
+    await Promise.resolve();
     const liveProds = await fetchLiveCatalogFromServer(true);
     if (liveProds !== null) {
       setProducts(liveProds);
@@ -316,25 +325,34 @@ export function AdminDashboard() {
   // Load orders & authoritative products when authenticated + visibility-aware 5s polling
   useEffect(() => {
     if (!isAuthenticated) return;
-    refreshOrders();
-    refreshCatalog();
-    if (!isLiveSync) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      void refreshOrders();
+      void refreshCatalog();
+    });
+    if (!isLiveSync) {
+      return () => {
+        active = false;
+      };
+    }
 
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && !document.hidden) {
-        refreshOrders();
+        void refreshOrders();
       }
     }, 5000);
 
     const onVisibilityChange = () => {
       if (!document.hidden) {
-        refreshOrders();
-        refreshCatalog();
+        void refreshOrders();
+        void refreshCatalog();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
+      active = false;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

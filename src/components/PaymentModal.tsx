@@ -46,25 +46,57 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
-  const [utrNumber, setUtrNumber] = useState('');
-  const [savedUtr, setSavedUtr] = useState<string | null>(null);
-  const [displaySlot, setDisplaySlot] = useState<string | undefined>(order?.deliverySlot);
-  const [slotShiftedNotice, setSlotShiftedNotice] = useState(false);
-  const [isSavingUtr, setIsSavingUtr] = useState(false);
-  const [utrError, setUtrError] = useState<string | null>(null);
   const [showInvoice, setShowInvoice] = useState(false);
-  const [livePaymentStatus, setLivePaymentStatus] = useState<Order['paymentStatus']>(
-    order?.paymentStatus || 'PENDING'
-  );
 
-  useEffect(() => {
-    setUtrNumber(order?.utrNumber || '');
-    setSavedUtr(order?.utrNumber || null);
-    setDisplaySlot(order?.deliverySlot);
-    setLivePaymentStatus(order?.paymentStatus || 'PENDING');
-    setSlotShiftedNotice(false);
-    setUtrError(null);
-  }, [order?.id, order?.utrNumber, order?.deliverySlot, order?.paymentStatus]);
+  const activeOrderKey = `${order?.id || ''}|${order?.paymentStatus || ''}|${order?.utrNumber || ''}|${order?.deliverySlot || ''}`;
+  const [modalOverrides, setModalOverrides] = useState<{
+    orderId: string;
+    syncKey: string;
+    utrNumber?: string;
+    savedUtr?: string | null;
+    displaySlot?: string;
+    slotShiftedNotice?: boolean;
+    utrError?: string | null;
+    livePaymentStatus?: Order['paymentStatus'];
+  }>({ orderId: '', syncKey: '' });
+
+  const isSameOrder = modalOverrides.orderId === (order?.id || '');
+  const isSameSync = modalOverrides.syncKey === activeOrderKey;
+
+  const utrNumber =
+    isSameOrder && modalOverrides.utrNumber !== undefined
+      ? modalOverrides.utrNumber
+      : order?.utrNumber || '';
+  const savedUtr =
+    isSameOrder && modalOverrides.savedUtr !== undefined
+      ? modalOverrides.savedUtr
+      : order?.utrNumber || null;
+  const displaySlot =
+    isSameOrder && modalOverrides.displaySlot !== undefined
+      ? modalOverrides.displaySlot
+      : order?.deliverySlot;
+  const slotShiftedNotice = isSameOrder ? Boolean(modalOverrides.slotShiftedNotice) : false;
+  const [isSavingUtr, setIsSavingUtr] = useState(false);
+  const utrError = isSameSync ? modalOverrides.utrError ?? null : null;
+  const livePaymentStatus: Order['paymentStatus'] =
+    isSameOrder && modalOverrides.livePaymentStatus !== undefined
+      ? modalOverrides.livePaymentStatus
+      : order?.paymentStatus || 'PENDING';
+
+  const patchModal = (patch: Partial<typeof modalOverrides>) => {
+    setModalOverrides((prev) => ({
+      ...(prev.orderId === (order?.id || '') ? prev : { orderId: order?.id || '', syncKey: activeOrderKey }),
+      orderId: order?.id || '',
+      syncKey: activeOrderKey,
+      ...patch,
+    }));
+  };
+  const setUtrNumber = (val: string) => patchModal({ utrNumber: val });
+  const setSavedUtr = (val: string | null) => patchModal({ savedUtr: val });
+  const setDisplaySlot = (val: string | undefined) => patchModal({ displaySlot: val });
+  const setSlotShiftedNotice = (val: boolean) => patchModal({ slotShiftedNotice: val });
+  const setUtrError = (val: string | null) => patchModal({ utrError: val });
+  const setLivePaymentStatus = (val: Order['paymentStatus']) => patchModal({ livePaymentStatus: val });
 
   // Live 4-second auto-detection for FamApp notification webhook verification
   useEffect(() => {
@@ -83,11 +115,15 @@ export function PaymentModal({
         if (!srv || !active) return;
 
         if (srv.paymentStatus === 'VERIFIED') {
-          setLivePaymentStatus('VERIFIED');
-          if (srv.utrNumber && !savedUtr) {
-            setSavedUtr(srv.utrNumber);
-            setUtrNumber(srv.utrNumber);
-          }
+          setModalOverrides((prev) => ({
+            ...(prev.orderId === order.id ? prev : { orderId: order.id, syncKey: activeOrderKey }),
+            orderId: order.id,
+            syncKey: activeOrderKey,
+            livePaymentStatus: 'VERIFIED',
+            ...(srv.utrNumber && !savedUtr
+              ? { savedUtr: srv.utrNumber, utrNumber: srv.utrNumber }
+              : {}),
+          }));
           const stored = getStoredOrders();
           const next = stored.map((o) =>
             o.id === order.id
@@ -115,7 +151,7 @@ export function PaymentModal({
       active = false;
       clearInterval(timer);
     };
-  }, [order, livePaymentStatus, savedUtr, onOrderUpdated]);
+  }, [order, activeOrderKey, livePaymentStatus, savedUtr, onOrderUpdated]);
 
   useEffect(() => {
     if (!order) return;

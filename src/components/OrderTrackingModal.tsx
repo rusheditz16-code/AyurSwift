@@ -43,6 +43,7 @@ export function OrderTrackingModal({
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleManualRefresh = useCallback(async () => {
+    await Promise.resolve();
     setIsRefreshing(true);
     try {
       const updated = await syncOrderStatuses();
@@ -62,9 +63,15 @@ export function OrderTrackingModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setOrders(getStoredOrders());
-    handleManualRefresh();
-    checkPrivacyConsentStatus().then((ok) => setHasConsent(ok));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setOrders(getStoredOrders());
+      void handleManualRefresh();
+    });
+    checkPrivacyConsentStatus().then((ok) => {
+      if (active) setHasConsent(ok);
+    });
 
     const onConsentAccepted = () => setHasConsent(true);
     window.addEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
@@ -72,7 +79,7 @@ export function OrderTrackingModal({
     // Visibility-aware 15s live auto-refresh while open
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && !document.hidden) {
-        handleManualRefresh();
+        void handleManualRefresh();
       }
     }, 15000);
 
@@ -81,6 +88,7 @@ export function OrderTrackingModal({
     };
     window.addEventListener('keydown', onKey);
     return () => {
+      active = false;
       clearInterval(interval);
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
       window.removeEventListener('keydown', onKey);

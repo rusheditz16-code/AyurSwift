@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   TrendingUp,
   Zap,
@@ -87,6 +87,13 @@ export function AdminOverviewTab({
     };
   }, [orders, products]);
 
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   // 7-day rolling chart series
   const last7Days = useMemo(() => {
     const days: {
@@ -97,7 +104,7 @@ export function AdminOverviewTab({
     }[] = [];
 
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const d = new Date(nowMs - i * 24 * 60 * 60 * 1000);
       const dateKey = getIstDateKey(d);
       const label =
         i === 0
@@ -114,7 +121,7 @@ export function AdminOverviewTab({
       });
     }
     return days;
-  }, [orders]);
+  }, [orders, nowMs]);
 
   const maxChartVal = Math.max(
     1,
