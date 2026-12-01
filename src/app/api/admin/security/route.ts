@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
         emailAlertsConfigured: isOtpEmailProviderConfigured(),
         turnstileConfigured: Boolean((process.env.TURNSTILE_SECRET_KEY || '').trim()),
         recoveryEmailCount: getAllowedRecoveryEmails().length,
+        allowedEmails: getAllowedRecoveryEmails(),
+        passkeyCount: vault.passkeys.length,
       },
       auditLogs,
     },

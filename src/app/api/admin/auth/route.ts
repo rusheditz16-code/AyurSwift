@@ -12,11 +12,13 @@ import {
   getAllowedRecoveryEmails,
   getTrustedClientIp,
   isAdminAuthConfigured,
+  isAuthorizedAdminEmail,
   loadAdminSecurityVault,
   loadEffectiveAdminCredentials,
   logSecurityEvent,
   maskIpForLog,
   recordAdminAuditEvent,
+  resetRateLimitBuckets,
   revokeAdminSessionDistributed,
   sanitizeText,
   saveAdminSecurityVault,
@@ -28,7 +30,7 @@ import {
 } from '@/lib/serverSecurity';
 import { sendAdminSecurityAlert } from '@/lib/serverEmail';
 
-const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const LOGIN_WINDOW_MS = 5 * 60 * 1000; // 5-minute rolling brute-force shield
 
 /**
  * GET /api/admin/auth
@@ -92,19 +94,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Per-IP rate limit (10 attempts / 15 min)
-  const ipLimit = await checkRateLimit(`admin_login_ip:${ip}`, 10, LOGIN_WINDOW_MS);
+  // Silent anti-brute-force shield (no countdown timer or UI lockout shown to legitimate owners)
+  const ipLimit = await checkRateLimit(`admin_login_ip:${ip}`, 25, LOGIN_WINDOW_MS);
   if (!ipLimit.allowed) {
     logSecurityEvent('admin_login_rate_limited', {
       scope: 'ip',
       ip: maskIpForLog(ip),
-      retryAfterSec: ipLimit.retryAfterSec,
     });
     return NextResponse.json(
       {
         success: false,
-        error: `Too many failed attempts. Try again in ${ipLimit.retryAfterSec} seconds.`,
-        retryAfterSec: ipLimit.retryAfterSec,
+        error:
+          'Unable to verify credentials right now. Try Fingerprint Passkey sign-in or Recovery OTP.',
       },
       { status: 429 }
     );
@@ -127,28 +128,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Per-account rate limit (5 attempts / 15 min)
-    const acctLimit = await checkRateLimit(`admin_login_acct:${cleanEmail}`, 5, LOGIN_WINDOW_MS);
+    // Generous per-account brute-force shield without exposing countdown timers
+    const acctLimit = await checkRateLimit(`admin_login_acct:${cleanEmail}`, 20, LOGIN_WINDOW_MS);
     if (!acctLimit.allowed) {
       await recordAdminAuditEvent({
         request,
         actorEmail: cleanEmail,
         category: 'AUTH',
         severity: 'critical',
-        action: 'LOGIN_LOCKED',
-        summary: `Account locked out for ${acctLimit.retryAfterSec}s after repeated failed attempts`,
+        action: 'LOGIN_SHIELD_TRIGGERED',
+        summary: 'Repeated failed PIN attempts reached temporary shield threshold',
       });
       return NextResponse.json(
         {
           success: false,
-          error: `Account temporarily locked due to repeated failed attempts. Try again in ${acctLimit.retryAfterSec} seconds.`,
-          retryAfterSec: acctLimit.retryAfterSec,
+          error:
+            'Too many incorrect attempts. Use Fingerprint Passkey or Forgot PIN (OTP) to access immediately.',
         },
         { status: 429 }
       );
     }
 
-    const emailOk = creds.adminEmails.includes(cleanEmail);
+    const emailOk = isAuthorizedAdminEmail(cleanEmail) && creds.adminEmails.includes(cleanEmail);
     const pinOk = verifyScryptHash(cleanPin, creds.pinHash);
 
     if (!emailOk || !pinOk) {
@@ -184,14 +185,13 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      const mfaLimit = await checkRateLimit(`admin_mfa_acct:${cleanEmail}`, 6, LOGIN_WINDOW_MS);
+      const mfaLimit = await checkRateLimit(`admin_mfa_acct:${cleanEmail}`, 15, LOGIN_WINDOW_MS);
       if (!mfaLimit.allowed) {
         return NextResponse.json(
           {
             success: false,
             mfaRequired: true,
-            error: `Too many invalid 2FA attempts. Wait ${mfaLimit.retryAfterSec} seconds.`,
-            retryAfterSec: mfaLimit.retryAfterSec,
+            error: 'Too many invalid 2FA codes. Use an 8-char backup code or Fingerprint login.',
           },
           { status: 429 }
         );
@@ -285,6 +285,12 @@ export async function POST(request: NextRequest) {
         ? `New device sign-in (${mfaPassed ? 'PIN + 2FA' : 'PIN only'})`
         : `Authenticated (${mfaPassed ? 'PIN + 2FA' : 'PIN only'})`,
     });
+
+    await resetRateLimitBuckets([
+      `admin_login_ip:${ip}`,
+      `admin_login_acct:${cleanEmail}`,
+      `admin_mfa_acct:${cleanEmail}`,
+    ]);
 
     if (isNewDevice) {
       void sendAdminSecurityAlert({

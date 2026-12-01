@@ -16,6 +16,7 @@ import { AdminCreateOrderModal } from '@/components/admin/AdminCreateOrderModal'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab';
 import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
 import { ShieldCheck, Lock, X, Loader2 } from 'lucide-react';
+import { runPasskeyAuthentication } from '@/lib/webauthnClient';
 import {
   getStoredProducts,
   saveStoredProducts,
@@ -144,7 +145,7 @@ export function AdminDashboard() {
   const [pinInput, setPinInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [isPasskeyBusy, setIsPasskeyBusy] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [totpInput, setTotpInput] = useState('');
   const [idleTimeoutMinutes, setIdleTimeoutMinutes] = useState(30);
@@ -378,17 +379,9 @@ export function AdminDashboard() {
     await Promise.all([refreshOrders(), refreshCatalog()]);
   }, [refreshOrders, refreshCatalog]);
 
-  // Lockout countdown
-  useEffect(() => {
-    if (lockoutSeconds <= 0) return;
-    const timer = setInterval(() => setLockoutSeconds((p) => Math.max(0, p - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [lockoutSeconds]);
-
-  // Server-Verified Admin Auth (HttpOnly signed session cookie + server rate limit + optional 2FA)
+  // Server-Verified Admin Auth (HttpOnly signed session cookie, 2FA, & no countdown lockout freeze)
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (lockoutSeconds > 0) return;
     setAuthError(null);
 
     try {
@@ -419,12 +412,63 @@ export function AdminDashboard() {
         return;
       }
 
-      if (res.status === 429 && typeof data.retryAfterSec === 'number') {
-        setLockoutSeconds(data.retryAfterSec);
-      }
       setAuthError(data.error || 'Invalid email address or security PIN. Access denied.');
     } catch {
       setAuthError('Unable to reach authentication server. Please try again.');
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    if (isPasskeyBusy) return;
+    setAuthError(null);
+    setIsPasskeyBusy(true);
+
+    try {
+      const optRes = await fetch('/api/admin/passkey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'auth_options',
+          email: emailInput.trim() || undefined,
+        }),
+      });
+      const optData = await optRes.json().catch(() => ({}));
+      if (!optRes.ok || !optData?.options) {
+        setAuthError(optData?.error || 'Could not initialize fingerprint authentication.');
+        return;
+      }
+
+      const assertion = await runPasskeyAuthentication(optData.options);
+
+      const verifyRes = await fetch('/api/admin/passkey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'auth_verify',
+          ...assertion,
+        }),
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok || !verifyData?.authenticated) {
+        setAuthError(verifyData?.error || 'Fingerprint verification failed.');
+        return;
+      }
+
+      lastActivityRef.current = Date.now();
+      setIsAuthenticated(true);
+      setMfaRequired(false);
+      setAuthError(null);
+      setPinInput('');
+      setTotpInput('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Fingerprint login cancelled or failed.';
+      setAuthError(
+        msg.includes('timed out or was not allowed')
+          ? 'No enrolled AyurSwift fingerprint matched on this device yet. Sign in with Gmail + PIN once and add it in Security Center.'
+          : msg
+      );
+    } finally {
+      setIsPasskeyBusy(false);
     }
   };
 
@@ -1142,7 +1186,6 @@ export function AdminDashboard() {
         showPassword={showPassword}
         onToggleShowPassword={() => setShowPassword((v) => !v)}
         authError={authError}
-        lockoutSeconds={lockoutSeconds}
         mfaRequired={mfaRequired}
         totpInput={totpInput}
         onTotpChange={setTotpInput}
@@ -1151,6 +1194,8 @@ export function AdminDashboard() {
           setTotpInput('');
           setAuthError(null);
         }}
+        onPasskeyLogin={handlePasskeyLogin}
+        isPasskeyBusy={isPasskeyBusy}
         onSubmit={handleAuthSubmit}
         dark={dark}
         initialResetOpen={openAuthInResetMode}

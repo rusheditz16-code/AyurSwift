@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
 
 process.env.ADMIN_SESSION_SECRET = 'test-secret-minimum-32-chars-long-0123456789';
@@ -20,7 +21,15 @@ import {
   verifyAdminTokenString,
   computeUserAgentHash,
   describeDeviceFromUa,
+  isAuthorizedAdminEmail,
+  LOCKED_ADMIN_EMAILS,
 } from '@/lib/serverSecurity';
+import {
+  createWebAuthnChallengeToken,
+  verifyWebAuthnChallengeToken,
+  verifyWebAuthnRegistration,
+  verifyWebAuthnAuthentication,
+} from '@/lib/webauthn';
 
 test('RFC 6238 SHA-1 TOTP produces exact test vector 287082 at 59s', () => {
   // ASCII "12345678901234567890" -> Base32 GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
@@ -115,4 +124,134 @@ test('admin session tokens enforce User-Agent binding and reject mismatched brow
 
   assert.match(describeDeviceFromUa(chromeUa), /Chrome/i);
   assert.match(describeDeviceFromUa(safariUa), /iPhone/i);
+});
+
+test('admin login allowlist is strictly locked to the 2 authorized Gmail accounts', () => {
+  assert.deepEqual([...LOCKED_ADMIN_EMAILS], ['rushirajdabhi16@gmail.com', 'ayurswift.care@gmail.com']);
+  assert.equal(isAuthorizedAdminEmail('RushirajDabhi16@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('ayurswift.care@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('ayurswift.car@gmail.com'), false);
+  assert.equal(isAuthorizedAdminEmail('attacker@gmail.com'), false);
+});
+
+function cborEncodeUint(major: number, n: number): Buffer {
+  if (n < 24) return Buffer.from([(major << 5) | n]);
+  if (n < 256) return Buffer.from([(major << 5) | 24, n]);
+  const b = Buffer.alloc(3);
+  b[0] = (major << 5) | 25;
+  b.writeUInt16BE(n, 1);
+  return b;
+}
+
+function cborEncodeInt(n: number): Buffer {
+  return n >= 0 ? cborEncodeUint(0, n) : cborEncodeUint(1, -1 - n);
+}
+
+function cborEncodeBytes(buf: Buffer): Buffer {
+  return Buffer.concat([cborEncodeUint(2, buf.length), buf]);
+}
+
+function cborEncodeText(str: string): Buffer {
+  const b = Buffer.from(str, 'utf8');
+  return Buffer.concat([cborEncodeUint(3, b.length), b]);
+}
+
+test('WebAuthn ES256 biometric registration and authentication verify signatures and reject clones', () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = publicKey.export({ format: 'jwk' }) as { x: string; y: string };
+  const xBuf = Buffer.from(jwk.x, 'base64url');
+  const yBuf = Buffer.from(jwk.y, 'base64url');
+
+  // Build CBOR COSE P-256 map: {1: 2, 3: -7, -1: 1, -2: x, -3: y}
+  const coseKey = Buffer.concat([
+    Buffer.from([0xa5]),
+    cborEncodeInt(1), cborEncodeInt(2),
+    cborEncodeInt(3), cborEncodeInt(-7),
+    cborEncodeInt(-1), cborEncodeInt(1),
+    cborEncodeInt(-2), cborEncodeBytes(xBuf),
+    cborEncodeInt(-3), cborEncodeBytes(yBuf),
+  ]);
+
+  const rpId = 'ayurswift.in';
+  const rpHash = crypto.createHash('sha256').update(rpId).digest();
+  const credId = crypto.randomBytes(32);
+  const aaguid = Buffer.alloc(16, 0);
+  const credLen = Buffer.alloc(2);
+  credLen.writeUInt16BE(credId.length, 0);
+
+  // Flags: UP(0x01) | UV(0x04) | AT(0x40) = 0x45
+  const signCountReg = Buffer.alloc(4);
+  signCountReg.writeUInt32BE(1, 0);
+  const authDataReg = Buffer.concat([rpHash, Buffer.from([0x45]), signCountReg, aaguid, credLen, credId, coseKey]);
+
+  // CBOR attestationObject: {"fmt": "none", "authData": authDataReg}
+  const attObj = Buffer.concat([
+    Buffer.from([0xa2]),
+    cborEncodeText('fmt'), cborEncodeText('none'),
+    cborEncodeText('authData'), cborEncodeBytes(authDataReg),
+  ]);
+
+  const regChallenge = crypto.randomBytes(32).toString('base64url');
+  const regToken = createWebAuthnChallengeToken({
+    challenge: regChallenge,
+    rpId,
+    uaHash: 'test-ua',
+    email: 'rushirajdabhi16@gmail.com',
+    mode: 'reg',
+  });
+  assert.ok(regToken);
+  const regParsed = verifyWebAuthnChallengeToken(regToken, 'reg', 'test-ua');
+  assert.equal(regParsed?.challenge, regChallenge);
+
+  const clientDataReg = Buffer.from(
+    JSON.stringify({ type: 'webauthn.create', challenge: regChallenge, origin: 'https://www.ayurswift.in' }),
+    'utf8'
+  ).toString('base64url');
+
+  const regResult = verifyWebAuthnRegistration({
+    clientDataJSONB64: clientDataReg,
+    attestationObjectB64: attObj.toString('base64url'),
+    expectedChallenge: regChallenge,
+    expectedRpId: rpId,
+  });
+  assert.equal(regResult.ok, true);
+  if (!regResult.ok) return;
+  assert.equal(regResult.credentialId, credId.toString('base64url'));
+
+  // Now perform WebAuthn authentication with higher signCount (2 > 1)
+  const authChallenge = crypto.randomBytes(32).toString('base64url');
+  const clientDataAuthRaw = Buffer.from(
+    JSON.stringify({ type: 'webauthn.get', challenge: authChallenge, origin: 'https://www.ayurswift.in' }),
+    'utf8'
+  );
+  const signCountAuth = Buffer.alloc(4);
+  signCountAuth.writeUInt32BE(2, 0);
+  const authDataAuth = Buffer.concat([rpHash, Buffer.from([0x05]), signCountAuth]);
+  const clientDataHash = crypto.createHash('sha256').update(clientDataAuthRaw).digest();
+  const signature = crypto.sign('sha256', Buffer.concat([authDataAuth, clientDataHash]), privateKey);
+
+  const authResult = verifyWebAuthnAuthentication({
+    clientDataJSONB64: clientDataAuthRaw.toString('base64url'),
+    authenticatorDataB64: authDataAuth.toString('base64url'),
+    signatureB64: signature.toString('base64url'),
+    expectedChallenge: authChallenge,
+    expectedRpId: rpId,
+    storedPublicKeyJwk: regResult.publicKeyJwk,
+    storedAlg: regResult.alg,
+    storedSignCount: regResult.signCount,
+  });
+  assert.equal(authResult.ok, true);
+
+  // Clone detection: replaying same signCount=2 against stored=2 must fail
+  const cloneCheck = verifyWebAuthnAuthentication({
+    clientDataJSONB64: clientDataAuthRaw.toString('base64url'),
+    authenticatorDataB64: authDataAuth.toString('base64url'),
+    signatureB64: signature.toString('base64url'),
+    expectedChallenge: authChallenge,
+    expectedRpId: rpId,
+    storedPublicKeyJwk: regResult.publicKeyJwk,
+    storedAlg: regResult.alg,
+    storedSignCount: 2,
+  });
+  assert.equal(cloneCheck.ok, false);
 });

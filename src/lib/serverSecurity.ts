@@ -271,6 +271,25 @@ export async function checkRateLimit(
 }
 
 /**
+ * Resets one or more rate-limit buckets (e.g. immediately upon successful login / passkey / OTP).
+ */
+export async function resetRateLimitBuckets(bucketKeys: string[]): Promise<void> {
+  const cleanKeys = bucketKeys.map((k) => k.trim()).filter(Boolean);
+  if (cleanKeys.length === 0) return;
+
+  for (const key of cleanKeys) {
+    memoryRateLimits.delete(key);
+  }
+
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    try {
+      await supabase.from('rate_limits').delete().in('key', cleanKeys);
+    } catch {}
+  }
+}
+
+/**
  * CSRF protection for cookie-authenticated state-changing requests.
  * Verifies Origin (or Referer) matches an exact allowlist of our own domains.
  */
@@ -308,10 +327,15 @@ function safeParseOrigin(urlStr: string): string | null {
   }
 }
 
-// Locked 2-email recovery allowlist (can be overridden strictly via server env ADMIN_RECOVERY_EMAILS)
-const DEFAULT_RECOVERY_EMAILS = ['rushirajdabhi16@gmail.com', 'ayurswift.care@gmail.com'];
+// Strictly locked 2-account allowlist (never admits a 3rd email anywhere)
+export const LOCKED_ADMIN_EMAILS = ['rushirajdabhi16@gmail.com', 'ayurswift.care@gmail.com'] as const;
+const LOCKED_ADMIN_EMAIL_SET = new Set<string>(LOCKED_ADMIN_EMAILS);
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_OTP_ATTEMPTS = 5;
+
+export function isAuthorizedAdminEmail(email: string): boolean {
+  return LOCKED_ADMIN_EMAIL_SET.has(email.trim().toLowerCase());
+}
 
 export interface EffectiveAdminCredentials {
   adminEmails: string[];
@@ -379,25 +403,20 @@ export function verifyScryptHash(candidate: string, storedHash: string): boolean
 }
 
 /**
- * Returns the strictly locked recovery Gmail allowlist (at most 2 authorized emails).
+ * Returns the strictly locked 2-account admin/recovery Gmail allowlist.
  */
 export function getAllowedRecoveryEmails(): string[] {
-  const fromEnv = (process.env.ADMIN_RECOVERY_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-  if (fromEnv.length > 0) return Array.from(new Set(fromEnv)).slice(0, 2);
-  return [...DEFAULT_RECOVERY_EMAILS];
+  return [...LOCKED_ADMIN_EMAILS];
 }
 
 export function isAuthorizedRecoveryEmail(email: string): boolean {
-  const clean = email.trim().toLowerCase();
-  return getAllowedRecoveryEmails().includes(clean);
+  return isAuthorizedAdminEmail(email);
 }
 
 /**
  * Loads active admin credentials from Supabase admin_credentials (if updated via OTP reset),
  * falling back to server-only env vars ADMIN_EMAILS & ADMIN_PIN_HASH.
+ * Always locks access exclusively to the 2 authorized Gmail accounts.
  */
 export async function loadEffectiveAdminCredentials(): Promise<EffectiveAdminCredentials | null> {
   const supabase = getSupabaseAdminClient();
@@ -412,13 +431,11 @@ export async function loadEffectiveAdminCredentials(): Promise<EffectiveAdminCre
       if (
         !error &&
         data &&
-        Array.isArray(data.admin_emails) &&
-        data.admin_emails.length > 0 &&
         typeof data.pin_hash === 'string' &&
         data.pin_hash.startsWith('scrypt:')
       ) {
         return {
-          adminEmails: data.admin_emails.map((e: string) => e.trim().toLowerCase()).filter(Boolean),
+          adminEmails: [...LOCKED_ADMIN_EMAILS],
           pinHash: data.pin_hash.trim(),
           tokenVersion: Number(data.token_version) || 1,
         };
@@ -430,24 +447,21 @@ export async function loadEffectiveAdminCredentials(): Promise<EffectiveAdminCre
   const local = readLocalAdminState().credentials;
   if (
     local &&
-    Array.isArray(local.adminEmails) &&
-    local.adminEmails.length > 0 &&
     typeof local.pinHash === 'string' &&
     local.pinHash.startsWith('scrypt:')
   ) {
-    return local;
+    return {
+      adminEmails: [...LOCKED_ADMIN_EMAILS],
+      pinHash: local.pinHash,
+      tokenVersion: local.tokenVersion || 1,
+    };
   }
 
   // Fallback to server-only env vars
   const envHash = (process.env.ADMIN_PIN_HASH || '').trim();
-  const envEmails = (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (envHash.startsWith('scrypt:') && envEmails.length > 0) {
+  if (envHash.startsWith('scrypt:')) {
     return {
-      adminEmails: envEmails,
+      adminEmails: [...LOCKED_ADMIN_EMAILS],
       pinHash: envHash,
       tokenVersion: 1,
     };
@@ -462,10 +476,15 @@ export async function saveUpdatedAdminCredentials(update: {
 }): Promise<EffectiveAdminCredentials> {
   const current = await loadEffectiveAdminCredentials();
   const nextVersion = (current?.tokenVersion || 1) + 1;
+  const filtered = Array.from(
+    new Set(
+      update.adminEmails
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => LOCKED_ADMIN_EMAIL_SET.has(e))
+    )
+  );
   const nextCreds: EffectiveAdminCredentials = {
-    adminEmails: Array.from(
-      new Set(update.adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
-    ),
+    adminEmails: filtered.length > 0 ? [...LOCKED_ADMIN_EMAILS] : [...LOCKED_ADMIN_EMAILS],
     pinHash: update.pinHash,
     tokenVersion: nextVersion,
   };
@@ -1201,11 +1220,24 @@ export function verifyUpiWebhookSecret(candidate: unknown): boolean {
 // Revocation, Step-Up Re-Authentication & Persistent Admin Audit Trail
 // ---------------------------------------------------------------------------
 
+export interface StoredPasskeyCredential {
+  id: string;
+  email: string;
+  label: string;
+  publicKeyJwk: string;
+  alg: number;
+  signCount: number;
+  transports?: string[];
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
 export interface AdminSecurityVault {
   mfaEnabled: boolean;
   pendingTotpSecretEnc?: string;
   totpSecretEnc?: string;
   backupCodeHashes: string[];
+  passkeys: StoredPasskeyCredential[];
   minTokenVersion: number;
   revokedJtis: Record<string, number>;
   knownDeviceHashes: string[];
@@ -1227,6 +1259,7 @@ export interface AdminAuditLogEntry {
 const DEFAULT_VAULT: AdminSecurityVault = {
   mfaEnabled: false,
   backupCodeHashes: [],
+  passkeys: [],
   minTokenVersion: 1,
   revokedJtis: {},
   knownDeviceHashes: [],
@@ -1301,6 +1334,38 @@ function normalizeVault(raw?: Partial<AdminSecurityVault> | null): AdminSecurity
       if (typeof exp === 'number' && exp > nowSec) revoked[k] = exp;
     }
   }
+  const passkeys: StoredPasskeyCredential[] = [];
+  const seenPasskeyIds = new Set<string>();
+  if (Array.isArray(raw?.passkeys)) {
+    for (const p of raw.passkeys) {
+      if (
+        p &&
+        typeof p.id === 'string' &&
+        p.id.length >= 12 &&
+        !seenPasskeyIds.has(p.id) &&
+        typeof p.email === 'string' &&
+        LOCKED_ADMIN_EMAIL_SET.has(p.email.trim().toLowerCase()) &&
+        typeof p.publicKeyJwk === 'string' &&
+        typeof p.alg === 'number'
+      ) {
+        seenPasskeyIds.add(p.id);
+        passkeys.push({
+          id: p.id,
+          email: p.email.trim().toLowerCase(),
+          label: sanitizeText(p.label || 'Biometric Passkey', 60) || 'Biometric Passkey',
+          publicKeyJwk: p.publicKeyJwk,
+          alg: p.alg,
+          signCount: Math.max(0, Number(p.signCount) || 0),
+          transports: Array.isArray(p.transports)
+            ? p.transports.filter((t): t is string => typeof t === 'string').slice(0, 6)
+            : undefined,
+          createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date().toISOString(),
+          lastUsedAt: typeof p.lastUsedAt === 'string' ? p.lastUsedAt : undefined,
+        });
+      }
+      if (passkeys.length >= 20) break;
+    }
+  }
   return {
     mfaEnabled: Boolean(raw?.mfaEnabled && raw?.totpSecretEnc),
     pendingTotpSecretEnc:
@@ -1309,6 +1374,7 @@ function normalizeVault(raw?: Partial<AdminSecurityVault> | null): AdminSecurity
     backupCodeHashes: Array.isArray(raw?.backupCodeHashes)
       ? raw.backupCodeHashes.filter((h): h is string => typeof h === 'string')
       : [],
+    passkeys,
     minTokenVersion: Math.max(1, Number(raw?.minTokenVersion) || 1),
     revokedJtis: revoked,
     knownDeviceHashes: Array.isArray(raw?.knownDeviceHashes)

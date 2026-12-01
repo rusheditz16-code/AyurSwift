@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Lock,
@@ -15,7 +15,9 @@ import {
   Send,
   CheckCircle2,
   Loader2,
+  Fingerprint,
 } from 'lucide-react';
+import { isWebAuthnSupported } from '@/lib/webauthnClient';
 
 interface AdminAuthPortalProps {
   emailInput: string;
@@ -28,8 +30,10 @@ interface AdminAuthPortalProps {
   totpInput?: string;
   onTotpChange?: (v: string) => void;
   onCancelMfa?: () => void;
+  onPasskeyLogin?: () => Promise<void> | void;
+  isPasskeyBusy?: boolean;
   authError: string | null;
-  lockoutSeconds: number;
+  lockoutSeconds?: number;
   onSubmit: (e: React.FormEvent) => void;
   dark: boolean;
   initialResetOpen?: boolean;
@@ -48,12 +52,24 @@ export function AdminAuthPortal({
   totpInput = '',
   onTotpChange,
   onCancelMfa,
+  onPasskeyLogin,
+  isPasskeyBusy = false,
   authError,
-  lockoutSeconds,
   onSubmit,
   dark,
   initialResetOpen = false,
 }: AdminAuthPortalProps) {
+  const [canUsePasskey, setCanUsePasskey] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setCanUsePasskey(isWebAuthnSupported());
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [isResetView, setIsResetView] = useState(initialResetOpen);
   const [resetStep, setResetStep] = useState<'REQUEST' | 'VERIFY'>('REQUEST');
   const [resetMode, setResetMode] = useState<ResetMode>('PIN');
@@ -271,7 +287,6 @@ export function AdminAuthPortal({
                       placeholder="123456 or A7K2-9M4P"
                       autoFocus
                       required
-                      disabled={lockoutSeconds > 0}
                       className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-base font-mono font-extrabold tracking-[0.2em] border transition-all focus:outline-none focus:ring-2 focus:ring-[#0C831F]/25 focus:border-[#0C831F] ${
                         dark
                           ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500'
@@ -314,7 +329,6 @@ export function AdminAuthPortal({
                       placeholder="Enter admin Gmail address"
                       autoFocus
                       required
-                      disabled={lockoutSeconds > 0}
                       className={inputBaseClass}
                     />
                   </div>
@@ -339,7 +353,6 @@ export function AdminAuthPortal({
                       onChange={(e) => onPinChange(e.target.value)}
                       placeholder="••••"
                       required
-                      disabled={lockoutSeconds > 0}
                       className={`w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-mono font-bold tracking-[0.2em] border transition-all focus:ring-2 focus:ring-[#0C831F]/25 focus:border-[#0C831F] ${
                         dark
                           ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500'
@@ -369,18 +382,44 @@ export function AdminAuthPortal({
 
             <button
               type="submit"
-              disabled={lockoutSeconds > 0}
-              className={`w-full font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2 ${
-                lockoutSeconds > 0
-                  ? 'bg-slate-300 text-slate-600 cursor-not-allowed shadow-none'
-                  : 'bg-[#0C831F] hover:bg-[#096B19] text-white shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer'
-              }`}
+              className="w-full font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2 bg-[#0C831F] hover:bg-[#096B19] text-white shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>
-                {lockoutSeconds > 0 ? `Locked for ${lockoutSeconds}s` : 'Unlock Dark-Store Hub'}
-              </span>
+              <span>Unlock Dark-Store Hub</span>
             </button>
+
+            {!mfaRequired && onPasskeyLogin && canUsePasskey && (
+              <div className="space-y-2 pt-1">
+                <div className="relative flex items-center py-1">
+                  <div className={`flex-grow border-t ${dark ? 'border-slate-800' : 'border-slate-200'}`} />
+                  <span className="shrink-0 mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Or biometric passkey
+                  </span>
+                  <div className={`flex-grow border-t ${dark ? 'border-slate-800' : 'border-slate-200'}`} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onPasskeyLogin()}
+                  disabled={isPasskeyBusy}
+                  className={`w-full font-extrabold py-2.5 rounded-xl text-xs transition-all border flex items-center justify-center gap-2 cursor-pointer ${
+                    dark
+                      ? 'bg-slate-900 border-emerald-500/40 text-emerald-400 hover:bg-slate-800 disabled:opacity-60'
+                      : 'bg-emerald-50/70 border-emerald-300 text-[#0C831F] hover:bg-emerald-100/70 disabled:opacity-60'
+                  }`}
+                >
+                  {isPasskeyBusy ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Fingerprint className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isPasskeyBusy
+                      ? 'Waiting for Fingerprint Sensor...'
+                      : 'Sign in with Fingerprint / Passkey'}
+                  </span>
+                </button>
+              </div>
+            )}
 
             <div className="text-center pt-1">
               <button

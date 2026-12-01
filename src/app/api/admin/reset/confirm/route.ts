@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   checkRateLimit,
   clearAdminSessionCookie,
-  getAllowedRecoveryEmails,
   getTrustedClientIp,
   hashSecretWithScrypt,
+  isAuthorizedAdminEmail,
+  LOCKED_ADMIN_EMAILS,
   loadEffectiveAdminCredentials,
   logSecurityEvent,
   maskIpForLog,
   recordAdminAuditEvent,
+  resetRateLimitBuckets,
   revokeAllAdminSessions,
   sanitizeText,
   saveUpdatedAdminCredentials,
@@ -34,12 +36,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const rl = await checkRateLimit(`admin_otp_confirm_ip:${ip}`, 6, VERIFY_WINDOW_MS);
+  const rl = await checkRateLimit(`admin_otp_confirm_ip:${ip}`, 12, VERIFY_WINDOW_MS);
   if (!rl.allowed) {
     return NextResponse.json(
       {
         success: false,
-        error: `Too many verification attempts. Try again in ${rl.retryAfterSec} seconds.`,
+        error: 'Too many OTP verification attempts. Request a fresh OTP and retry.',
       },
       { status: 429 }
     );
@@ -90,8 +92,17 @@ export async function POST(request: NextRequest) {
     if (wantsEmailUpdate) {
       if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
         return NextResponse.json(
-          { success: false, error: 'Please enter a valid new admin Gmail address.' },
+          { success: false, error: 'Please enter a valid admin Gmail address.' },
           { status: 400 }
+        );
+      }
+      if (!isAuthorizedAdminEmail(newEmail)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Access is restricted strictly to ${LOCKED_ADMIN_EMAILS.join(' and ')}.`,
+          },
+          { status: 403 }
         );
       }
     }
@@ -122,18 +133,18 @@ export async function POST(request: NextRequest) {
       ? hashSecretWithScrypt(newPin)
       : existingCreds!.pinHash;
 
-    // When updating email, set the new primary login email (keep recovery emails untouched on server!)
-    const nextEmails = wantsEmailUpdate
-      ? [newEmail]
-      : existingCreds?.adminEmails && existingCreds.adminEmails.length > 0
-      ? existingCreds.adminEmails
-      : getAllowedRecoveryEmails();
+    // Always preserve only the 2 locked authorized Gmail accounts
+    const nextEmails = [...LOCKED_ADMIN_EMAILS];
 
     await saveUpdatedAdminCredentials({
       adminEmails: nextEmails,
       pinHash: nextPinHash,
     });
     await revokeAllAdminSessions();
+    await resetRateLimitBuckets([
+      `admin_login_ip:${ip}`,
+      ...LOCKED_ADMIN_EMAILS.map((e) => `admin_login_acct:${e}`),
+    ]);
 
     await recordAdminAuditEvent({
       request,

@@ -16,7 +16,11 @@ import {
   Clock,
   CheckCircle2,
   ShieldAlert,
+  Fingerprint,
+  Trash2,
+  Mail,
 } from 'lucide-react';
+import { isWebAuthnSupported, runPasskeyRegistration } from '@/lib/webauthnClient';
 
 interface SecurityPosture {
   mfaEnabled: boolean;
@@ -31,6 +35,17 @@ interface SecurityPosture {
   emailAlertsConfigured: boolean;
   turnstileConfigured: boolean;
   recoveryEmailCount: number;
+  allowedEmails?: string[];
+  passkeyCount?: number;
+}
+
+interface PasskeyRecord {
+  id: string;
+  email: string;
+  label: string;
+  alg: number;
+  createdAt: string;
+  lastUsedAt: string | null;
 }
 
 interface AuditLogEntry {
@@ -87,15 +102,36 @@ export function AdminSecurityTab({
   const [showKillConfirm, setShowKillConfirm] = useState(false);
   const [killPin, setKillPin] = useState('');
 
+  // Fingerprint / WebAuthn Passkeys state
+  const [passkeys, setPasskeys] = useState<PasskeyRecord[]>([]);
+  const [allowedEmails, setAllowedEmails] = useState<string[]>([
+    'rushirajdabhi16@gmail.com',
+    'ayurswift.care@gmail.com',
+  ]);
+  const [passkeyLabel, setPasskeyLabel] = useState('');
+  const [enrollingEmail, setEnrollingEmail] = useState<string | null>(null);
+  const [deletingPasskeyId, setDeletingPasskeyId] = useState<string | null>(null);
+  const [webAuthnReady, setWebAuthnReady] = useState(false);
+
   const loadSecurityData = useCallback(async () => {
     await Promise.resolve();
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/security', { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.success) {
+      const [secRes, pkRes] = await Promise.all([
+        fetch('/api/admin/security', { cache: 'no-store' }),
+        fetch('/api/admin/passkey', { cache: 'no-store' }),
+      ]);
+      const data = await secRes.json().catch(() => ({}));
+      if (secRes.ok && data?.success) {
         setPosture(data.posture || null);
         setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
+      }
+      const pkData = await pkRes.json().catch(() => ({}));
+      if (pkRes.ok && pkData?.success) {
+        setPasskeys(Array.isArray(pkData.passkeys) ? pkData.passkeys : []);
+        if (Array.isArray(pkData.allowedEmails) && pkData.allowedEmails.length > 0) {
+          setAllowedEmails(pkData.allowedEmails);
+        }
       }
     } catch {
       // Ignore transient network error
@@ -107,12 +143,87 @@ export function AdminSecurityTab({
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
-      if (active) void loadSecurityData();
+      if (active) {
+        setWebAuthnReady(isWebAuthnSupported());
+        void loadSecurityData();
+      }
     });
     return () => {
       active = false;
     };
   }, [loadSecurityData]);
+
+  const handleEnrollPasskey = async (targetEmail: string) => {
+    if (enrollingEmail) return;
+    setEnrollingEmail(targetEmail);
+    try {
+      const optRes = await fetch('/api/admin/passkey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register_options',
+          email: targetEmail,
+        }),
+      });
+      const optData = await optRes.json().catch(() => ({}));
+      if (!optRes.ok || !optData?.options) {
+        showToast('error', optData?.error || 'Could not start fingerprint enrollment.');
+        return;
+      }
+
+      const attestation = await runPasskeyRegistration(optData.options);
+
+      const verRes = await fetch('/api/admin/passkey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register_verify',
+          label: passkeyLabel.trim() || undefined,
+          ...attestation,
+        }),
+      });
+      const verData = await verRes.json().catch(() => ({}));
+      if (!verRes.ok || !verData?.success) {
+        showToast('error', verData?.error || 'Fingerprint verification failed.');
+        return;
+      }
+
+      setPasskeyLabel('');
+      showToast('success', verData.message || `Fingerprint registered for ${targetEmail}!`);
+      void loadSecurityData();
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Fingerprint registration cancelled or failed.'
+      );
+    } finally {
+      setEnrollingEmail(null);
+    }
+  };
+
+  const handleDeletePasskey = async (credentialId: string) => {
+    if (deletingPasskeyId) return;
+    setDeletingPasskeyId(credentialId);
+    try {
+      const res = await fetch('/api/admin/passkey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          credentialId,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        showToast('error', data?.error || 'Could not remove passkey.');
+        return;
+      }
+      showToast('success', 'Fingerprint passkey removed.');
+      void loadSecurityData();
+    } finally {
+      setDeletingPasskeyId(null);
+    }
+  };
 
   const handleStartEnroll = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,10 +383,11 @@ export function AdminSecurityTab({
   const securityChecks = posture
     ? [
         { label: 'Signed HttpOnly Strict Session + UA Binding', ok: true },
+        { label: 'Fingerprint / Biometric Passkey Login', ok: passkeys.length > 0 },
         { label: 'Authenticator App 2FA (RFC 6238 TOTP)', ok: posture.mfaEnabled },
         { label: 'Idle Auto-Lock Timeout Enabled', ok: idleTimeoutMinutes > 0 },
         { label: 'Gmail Security & Login Alerts', ok: posture.emailAlertsConfigured },
-        { label: 'Distributed Session Revocation & Step-Up', ok: true },
+        { label: 'Locked Strictly to 2 Owner Gmails Only', ok: true },
       ]
     : [];
   const passedChecks = securityChecks.filter((c) => c.ok).length;
@@ -368,6 +480,151 @@ export function AdminSecurityTab({
           </div>
         )}
       </div>
+
+      {/* 1b. Biometric Fingerprint & Passkey Logins (Locked 2-Gmail Allowlist) */}
+      <section className={`rounded-2xl border p-5 space-y-4 ${cardBg}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/12 text-[#0C831F] flex items-center justify-center shrink-0">
+              <Fingerprint className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm sm:text-base">
+                Fingerprint &amp; Biometric Login (2 Authorized Accounts Only)
+              </h3>
+              <p className={`text-[11px] ${muted}`}>
+                Register your device fingerprint on each authorized Gmail for instant, passwordless sign-in.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`text-[10.5px] font-extrabold px-2.5 py-1 rounded-full self-start sm:self-center ${
+              passkeys.length > 0
+                ? 'bg-emerald-500/15 text-[#0C831F] border border-emerald-500/30'
+                : 'bg-amber-500/15 text-amber-600 border border-amber-500/30'
+            }`}
+          >
+            {passkeys.length} Enrolled
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <input
+            type="text"
+            maxLength={50}
+            value={passkeyLabel}
+            onChange={(e) => setPasskeyLabel(e.target.value)}
+            placeholder="Optional device label (e.g. Rushiraj Phone / Store Laptop)"
+            className={`${inputClass} sm:max-w-xs`}
+          />
+          {!webAuthnReady && (
+            <span className="text-[11px] font-semibold text-amber-600">
+              Open this page over HTTPS on Chrome/Safari/Edge with biometric hardware to enroll.
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {allowedEmails.map((gmail) => {
+            const countForEmail = passkeys.filter((p) => p.email === gmail).length;
+            const isWorking = enrollingEmail === gmail;
+            return (
+              <div
+                key={gmail}
+                className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
+                  dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50/80 border-slate-200'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
+                      <span className="text-xs font-extrabold truncate">{gmail}</span>
+                    </div>
+                    <p className={`text-[11px] mt-1 ${muted}`}>
+                      {countForEmail > 0
+                        ? `${countForEmail} fingerprint ${countForEmail === 1 ? 'device' : 'devices'} linked`
+                        : 'No fingerprint enrolled yet for this Gmail'}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                      countForEmail > 0
+                        ? 'bg-emerald-500/15 text-[#0C831F]'
+                        : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    }`}
+                  >
+                    {countForEmail > 0 ? 'READY' : 'NOT SET'}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!webAuthnReady || Boolean(enrollingEmail)}
+                  onClick={() => void handleEnrollPasskey(gmail)}
+                  className="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-55 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {isWorking ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Fingerprint className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {isWorking ? 'Touch Fingerprint Sensor...' : `Add Fingerprint for ${gmail.split('@')[0]}`}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {passkeys.length > 0 && (
+          <div className="space-y-2 pt-1">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+              Active Fingerprint Passkeys
+            </h4>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+              {passkeys.map((pk) => (
+                <div
+                  key={pk.id}
+                  className={`px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs ${
+                    dark ? 'bg-slate-900/40' : 'bg-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold truncate">{pk.label}</span>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-[#0C831F]">
+                        {pk.email}
+                      </span>
+                    </div>
+                    <p className={`text-[10.5px] mt-0.5 ${muted}`}>
+                      Added {new Date(pk.createdAt).toLocaleDateString('en-IN')}
+                      {pk.lastUsedAt
+                        ? ` • Last used ${new Date(pk.lastUsedAt).toLocaleString('en-IN')}`
+                        : ' • Never used yet'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deletingPasskeyId === pk.id}
+                    onClick={() => void handleDeletePasskey(pk.id)}
+                    className="p-2 rounded-lg text-rose-500 hover:bg-rose-500/10 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                    title="Remove this fingerprint passkey"
+                    aria-label={`Remove ${pk.label}`}
+                  >
+                    {deletingPasskeyId === pk.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* 2. Two-Column Enterprise Controls: Authenticator 2FA + Session Kill-Switch */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
