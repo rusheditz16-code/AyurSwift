@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: MerchantSettings = {
   thermalPaperWidth: '80mm',
   thermalCompactMode: true,
   thermalShowAddress: true,
-  thermalShowLogo: false,
+  thermalShowLogo: true,
 };
 
 export const INITIAL_PRODUCTS: Product[] = [

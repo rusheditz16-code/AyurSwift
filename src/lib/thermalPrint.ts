@@ -52,7 +52,7 @@ export function resolveThermalOptions(
   const baseAddress =
     settings?.thermalShowAddress !== undefined ? Boolean(settings.thermalShowAddress) : true;
   const baseLogo =
-    settings?.thermalShowLogo !== undefined ? Boolean(settings.thermalShowLogo) : false;
+    settings?.thermalShowLogo !== undefined ? Boolean(settings.thermalShowLogo) : true;
 
   return {
     paperWidth: overrides?.paperWidth ?? baseWidth,
@@ -254,8 +254,8 @@ export function buildThermalReceiptHtml(
   const baseFont = is58 ? '10px' : compactMode ? '11px' : '12px';
   const paddingCss = compactMode ? '0.8mm 0.5mm 1.5mm' : '1.5mm 1mm 2.5mm';
 
-  const logoHtml = showLogo
-    ? `<div class="center logo-wrap"><img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" class="logo" /></div>`
+  const logoInlineHtml = showLogo
+    ? `<img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '14px' : '17px'};width:auto;object-fit:contain;filter:grayscale(100%) contrast(155%);flex-shrink:0;" />`
     : '';
 
   const complianceHtml = data.complianceLine
@@ -451,8 +451,7 @@ export function buildThermalReceiptHtml(
 </head>
 <body>
   <div class="receipt">
-    ${logoHtml}
-    <div class="store-title center">${escapeHtml(data.billing.sellerLegalName)}</div>
+    <div class="store-title center" style="display:flex;align-items:center;justify-content:center;gap:4px;">${logoInlineHtml}<span>${escapeHtml(data.billing.sellerLegalName)}</span></div>
     <div class="meta-line center">${escapeHtml(data.billing.sellerAddress)} • ${escapeHtml(data.helplineDisplay)}</div>
     ${complianceHtml}
     <hr class="hr-dashed" />

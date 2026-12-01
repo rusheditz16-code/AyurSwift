@@ -1102,7 +1102,7 @@ export function AdminDashboard() {
   };
 
   const handleQuickThermalPrint = (order: Order) => {
-    printThermalReceipt(order, settings);
+    printThermalReceipt(order, settings, { compactMode: true, showLogo: true });
   };
 
   const applySettingsSuccess = (savedSettings?: MerchantSettings) => {
