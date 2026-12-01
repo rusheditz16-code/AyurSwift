@@ -255,7 +255,7 @@ export function buildThermalReceiptHtml(
   const paddingCss = compactMode ? '0.8mm 0.5mm 1.5mm' : '1.5mm 1mm 2.5mm';
 
   const logoInlineHtml = showLogo
-    ? `<img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '14px' : '17px'};width:auto;object-fit:contain;filter:grayscale(100%) contrast(155%);flex-shrink:0;" />`
+    ? `<img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '26px' : '32px'};width:auto;object-fit:contain;filter:grayscale(100%) contrast(175%);flex-shrink:0;" />`
     : '';
 
   const complianceHtml = data.complianceLine

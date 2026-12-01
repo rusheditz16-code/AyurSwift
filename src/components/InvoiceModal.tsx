@@ -868,19 +868,9 @@ export function InvoiceModal({
                       : 'text-[12px] leading-[1.22]'
                 }`}
               >
-                {thermalOptions.showLogo && (
-                  <div className="flex justify-center mb-1">
-                    <img
-                      src="/ayurswift-logo.png"
-                      alt={thermalData.billing.sellerLegalName}
-                      className="h-6 w-auto object-contain grayscale contrast-200"
-                    />
-                  </div>
-                )}
-
                 <div className="text-center">
                   <div
-                    className={`font-black uppercase tracking-tight leading-tight ${
+                    className={`font-black uppercase tracking-tight leading-tight flex items-center justify-center gap-1.5 ${
                       thermalOptions.paperWidth === '58mm'
                         ? 'text-[13px]'
                         : thermalOptions.compactMode
@@ -888,7 +878,16 @@ export function InvoiceModal({
                           : 'text-[16.5px]'
                     }`}
                   >
-                    {thermalData.billing.sellerLegalName}
+                    {thermalOptions.showLogo && (
+                      <img
+                        src="/ayurswift-logo.png"
+                        alt={thermalData.billing.sellerLegalName}
+                        className={`${
+                          thermalOptions.paperWidth === '58mm' ? 'h-6.5' : 'h-8'
+                        } w-auto object-contain grayscale contrast-200 shrink-0`}
+                      />
+                    )}
+                    <span>{thermalData.billing.sellerLegalName}</span>
                   </div>
                   <div
                     className={`font-bold mt-0.5 leading-tight ${
