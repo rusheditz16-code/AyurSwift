@@ -15,6 +15,7 @@ import {
   Receipt,
   Building2,
   Printer,
+  Database,
 } from 'lucide-react';
 import { MerchantSettings } from '@/types';
 import { isValidIndianGstin } from '@/lib/billing';
@@ -27,6 +28,17 @@ interface WebhookCreditRecord {
   matched_order_id: string | null;
   raw_summary: string;
   received_at: string;
+}
+
+interface StorageStats {
+  configured: boolean;
+  hasServiceRoleKey: boolean;
+  dbImagesCount: number;
+  bucketImagesCount: number;
+  dbImageBytes: number;
+  dbBase64Bytes: number;
+  expiredRateLimits: number;
+  expiredOtps: number;
 }
 
 interface AdminSettingsTabProps {
@@ -61,6 +73,23 @@ export function AdminSettingsTab({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
+  const [isOptimizingStorage, setIsOptimizingStorage] = useState(false);
+  const [storageFeedback, setStorageFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const loadStorageStats = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/storage-optimize', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { success?: boolean; stats?: StorageStats };
+      if (data?.success && data.stats) {
+        setStorageStats(data.stats);
+      }
+    } catch {}
+  }, []);
 
   const loadWebhookConfig = useCallback(async () => {
     try {
@@ -81,12 +110,57 @@ export function AdminSettingsTab({
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
-      if (active) void loadWebhookConfig();
+      if (active) {
+        void loadWebhookConfig();
+        void loadStorageStats();
+      }
     });
     return () => {
       active = false;
     };
-  }, [loadWebhookConfig]);
+  }, [loadWebhookConfig, loadStorageStats]);
+
+  const handleOptimizeStorage = async () => {
+    if (isOptimizingStorage) return;
+    setIsOptimizingStorage(true);
+    setStorageFeedback(null);
+    try {
+      const res = await fetch('/api/admin/storage-optimize', { method: 'POST' });
+      const data = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        purged?: { rateLimitsDeleted: number; otpsDeleted: number };
+        migratedCount?: number;
+        migrationBlockedReason?: string | null;
+        stats?: StorageStats;
+      };
+      if (data.stats) setStorageStats(data.stats);
+      if (!res.ok || !data.success) {
+        setStorageFeedback({
+          ok: false,
+          message: data.error || 'Unable to run storage optimization.',
+        });
+      } else {
+        const parts: string[] = [];
+        const purgedTotal =
+          (data.purged?.rateLimitsDeleted || 0) + (data.purged?.otpsDeleted || 0);
+        parts.push(`Purged ${purgedTotal} expired security rows`);
+        if ((data.migratedCount || 0) > 0) {
+          parts.push(`moved ${data.migratedCount} images to Storage bucket`);
+        } else if (data.migrationBlockedReason) {
+          parts.push(`Bucket offload note: ${data.migrationBlockedReason}`);
+        }
+        setStorageFeedback({
+          ok: !data.migrationBlockedReason || (data.migratedCount || 0) > 0,
+          message: parts.join(' • '),
+        });
+      }
+    } catch {
+      setStorageFeedback({ ok: false, message: 'Network error while optimizing storage.' });
+    } finally {
+      setIsOptimizingStorage(false);
+    }
+  };
 
   const cardBg = dark
     ? 'bg-[#111827] border-slate-800 text-slate-100'
@@ -965,6 +1039,80 @@ export function AdminSettingsTab({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Database Storage & Image Bucket Optimizer */}
+      <div className={`rounded-2xl border p-5 space-y-4 ${cardBg}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-500/15">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+              <Database className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm">
+                Database Storage &amp; Image Bucket Optimizer
+              </h3>
+              <p className={`text-[11px] ${muted}`}>
+                Images auto-compress to 720px WebP (max 3/product) • Expired security rows auto-purge every 15 min.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOptimizeStorage}
+            disabled={isOptimizingStorage}
+            className="px-4 py-2 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            {isOptimizingStorage ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            <span>Clean &amp; Offload to Bucket</span>
+          </button>
+        </div>
+
+        {storageStats && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className={`p-3 rounded-xl border ${dark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
+              <div className={`text-[10.5px] font-bold ${muted}`}>Images in Postgres</div>
+              <div className="text-sm font-extrabold mt-0.5 tabular-nums">
+                {storageStats.dbImagesCount} ({(storageStats.dbBase64Bytes / 1024 / 1024).toFixed(2)} MB)
+              </div>
+            </div>
+            <div className={`p-3 rounded-xl border ${dark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
+              <div className={`text-[10.5px] font-bold ${muted}`}>In Storage Bucket</div>
+              <div className="text-sm font-extrabold mt-0.5 tabular-nums text-emerald-500">
+                {storageStats.bucketImagesCount} files
+              </div>
+            </div>
+            <div className={`p-3 rounded-xl border ${dark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
+              <div className={`text-[10.5px] font-bold ${muted}`}>Expired Security Rows</div>
+              <div className="text-sm font-extrabold mt-0.5 tabular-nums">
+                {storageStats.expiredRateLimits + storageStats.expiredOtps}
+              </div>
+            </div>
+            <div className={`p-3 rounded-xl border ${dark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
+              <div className={`text-[10.5px] font-bold ${muted}`}>Bucket Service Key</div>
+              <div className={`text-xs font-extrabold mt-1 ${storageStats.hasServiceRoleKey ? 'text-emerald-500' : 'text-amber-500'}`}>
+                {storageStats.hasServiceRoleKey ? 'Connected ✓' : 'Add SUPABASE_SERVICE_ROLE_KEY'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {storageFeedback && (
+          <div
+            className={`p-2.5 rounded-xl border text-xs font-bold ${
+              storageFeedback.ok
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-600'
+            }`}
+          >
+            {storageFeedback.message}
+          </div>
+        )}
       </div>
     </div>
   );

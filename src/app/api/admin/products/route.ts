@@ -442,7 +442,7 @@ export async function POST(request: NextRequest) {
     const rawImages = Array.isArray(body.images) ? body.images : [];
     const safeImages = rawImages
       .filter((u): u is string => isSafeImageUrl(u))
-      .slice(0, 6);
+      .slice(0, 3);
 
     const primaryImage = isSafeImageUrl(body.imageUrl)
       ? String(body.imageUrl).trim()

@@ -35,9 +35,9 @@ import {
 } from '@/lib/store';
 
 /**
- * Compresses & resizes uploaded product photos via Canvas (max 1000px, WebP/JPEG)
- * so phone photos (2-5MB) shrink to ~60-120KB, load instantly on storefront, and
- * never hit Vercel's 4.5MB serverless payload limit.
+ * Compresses & resizes uploaded product photos via Canvas (max 720px, WebP 0.68)
+ * so phone photos (2-5MB) shrink to ~30-60KB, load instantly on storefront, and
+ * keep database & bucket storage lean.
  */
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -48,7 +48,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const MAX_DIM = 800;
+        const MAX_DIM = 720;
         let { width, height } = img;
         if (width > MAX_DIM || height > MAX_DIM) {
           if (width >= height) {
@@ -70,11 +70,11 @@ async function compressImageToDataUrl(file: File): Promise<string> {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const webp = canvas.toDataURL('image/webp', 0.74);
+        const webp = canvas.toDataURL('image/webp', 0.68);
         if (webp.startsWith('data:image/webp;base64,')) {
           resolve(webp);
         } else {
-          resolve(canvas.toDataURL('image/jpeg', 0.76));
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
         }
       };
       img.src = rawDataUrl;
@@ -624,7 +624,7 @@ export function AdminDashboard() {
         const compressed = await compressImageToDataUrl(file);
         if (compressed && /^data:image\/(png|jpeg|webp);base64,/.test(compressed)) {
           setUploadedImages((prev) =>
-            prev.length >= 6 || prev.includes(compressed) ? prev : [...prev, compressed]
+            prev.length >= 3 || prev.includes(compressed) ? prev : [...prev, compressed]
           );
         }
       } catch {
@@ -637,8 +637,8 @@ export function AdminDashboard() {
   const handleAddImageUrl = () => {
     const url = imageUrlInput.trim();
     if (!url) return;
-    if (uploadedImages.length >= 6) {
-      showToast('error', 'Maximum 6 photos per product.');
+    if (uploadedImages.length >= 3) {
+      showToast('error', 'Maximum 3 optimized photos per product.');
       return;
     }
     try {
@@ -702,7 +702,7 @@ export function AdminDashboard() {
       }
     }
 
-    const finalImages = uploadedImages.filter(Boolean).slice(0, 6);
+    const finalImages = uploadedImages.filter(Boolean).slice(0, 3);
     const primaryImageUrl = finalImages[0] || '';
     const isLiveVal = stockVal > 0 ? newProd.isLive !== false : false;
 

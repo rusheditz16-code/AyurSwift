@@ -228,16 +228,16 @@ export function AdminProductDrawer({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-extrabold">
-                  Product Photos ({uploadedImages.length}/6)
+                  Product Photos ({uploadedImages.length}/3)
                 </div>
                 <div className={`text-[10.5px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Upload real front/back pack photos (auto-compressed for fast loading). 1st image is cover.
+                  Upload up to 3 front/back/label photos (auto-compressed to 720px WebP). 1st image is cover.
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={uploadedImages.length >= 6}
+                disabled={uploadedImages.length >= 3}
                 className="bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-50 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0"
               >
                 <Upload className="w-3.5 h-3.5" />

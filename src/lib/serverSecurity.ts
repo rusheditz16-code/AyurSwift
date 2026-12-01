@@ -147,6 +147,51 @@ export function checkMemoryRateLimit(
   return { allowed: true, retryAfterSec: 0 };
 }
 
+const SECURITY_CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
+let lastSecurityCleanupAt = 0;
+
+/**
+ * Deletes expired rows from rate_limits and expired/used rows from admin_otps.
+ */
+export async function purgeExpiredSecurityRows(
+  supabase: SupabaseClient
+): Promise<{ rateLimitsDeleted: number; otpsDeleted: number }> {
+  const nowIso = new Date().toISOString();
+  let rateLimitsDeleted = 0;
+  let otpsDeleted = 0;
+
+  try {
+    const { data: rlData } = await supabase
+      .from('rate_limits')
+      .delete()
+      .lt('reset_at', nowIso)
+      .select('key');
+    rateLimitsDeleted = Array.isArray(rlData) ? rlData.length : 0;
+  } catch {
+    // Non-fatal rate_limits cleanup error
+  }
+
+  try {
+    const { data: otpData } = await supabase
+      .from('admin_otps')
+      .delete()
+      .or(`expires_at.lt.${nowIso},used.eq.true`)
+      .select('id');
+    otpsDeleted = Array.isArray(otpData) ? otpData.length : 0;
+  } catch {
+    // Non-fatal admin_otps cleanup error
+  }
+
+  return { rateLimitsDeleted, otpsDeleted };
+}
+
+function triggerThrottledSecurityCleanup(supabase: SupabaseClient): void {
+  const now = Date.now();
+  if (now - lastSecurityCleanupAt < SECURITY_CLEANUP_INTERVAL_MS) return;
+  lastSecurityCleanupAt = now;
+  void purgeExpiredSecurityRows(supabase).catch(() => {});
+}
+
 /**
  * Shared rate limiter (uses Supabase rate_limits table when service_role is configured,
  * with a bounded in-memory sliding-window fallback).
@@ -160,6 +205,7 @@ export async function checkRateLimit(
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
+    triggerThrottledSecurityCleanup(supabase);
     try {
       const { data: existing, error: selErr } = await supabase
         .from('rate_limits')
