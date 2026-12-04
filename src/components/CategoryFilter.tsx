@@ -188,7 +188,7 @@ export function CategoryFilter({
         <div className="flex items-center gap-3 shrink-0 ml-auto">
           <div className="hidden xl:block text-xs font-semibold text-[#5C5346] tabular-nums">
             {isLoading ? (
-              <span>Loading catalog...</span>
+              <span>Syncing catalog...</span>
             ) : (
               <>
                 Showing <strong className="text-[#181B18]">{resultCount}</strong> of{' '}

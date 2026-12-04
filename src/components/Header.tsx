@@ -231,6 +231,8 @@ export function Header({
               alt="AyurSwift — Tradition Meets Speed"
               width={136}
               height={34}
+              fetchPriority="high"
+              decoding="async"
               className="h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
             />
           </Link>
@@ -241,7 +243,7 @@ export function Header({
             type="button"
             onClick={onOpenLocationModal}
             className="text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 hover:bg-[#F4EDE1]/80 transition-colors min-w-0 flex-1 md:flex-initial md:max-w-[255px]"
-            aria-label={`Change delivery location. Currently ${currentLocation.area}, estimated ${isLocalExpress ? DELIVERY_PROMISE.localTimeShort : DELIVERY_PROMISE.courierTimeShort}`}
+            aria-label={`Change delivery location. Currently ${currentLocation.area}, estimated ${isLocalExpress ? nextSlotCountdown?.shortText || DELIVERY_PROMISE.localTimeShort : DELIVERY_PROMISE.courierTimeShort}`}
           >
             <div className="hidden sm:block text-[9.5px] font-bold uppercase tracking-wider text-[#6B6256] leading-none mb-0.5">
               Delivery Address
@@ -293,6 +295,12 @@ export function Header({
                 aria-label="Search Ayurvedic medicines, brands, or health concerns"
                 value={searchQuery}
                 onFocus={() => setShowSuggestions(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setShowSuggestions(false);
+                    searchInputRef.current?.blur();
+                  }
+                }}
                 onChange={(e) => {
                   onSearchChange(e.target.value);
                   setShowSuggestions(true);

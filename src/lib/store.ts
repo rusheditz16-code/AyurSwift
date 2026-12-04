@@ -705,8 +705,13 @@ export async function fetchLiveCatalogFromServer(
   const maxAttempts = isAdmin ? 1 : 2;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 9000) : null;
     try {
-      const res = await fetch(url, fetchOpts);
+      const res = await fetch(
+        url,
+        controller ? { ...fetchOpts, signal: controller.signal } : fetchOpts
+      );
       if (res.ok) {
         const data = await res.json();
         if (data?.success && Array.isArray(data.products)) {
@@ -720,7 +725,9 @@ export async function fetchLiveCatalogFromServer(
       }
       if (res.status < 500) return null;
     } catch {
-      // Transient network hiccup — retry once for shoppers
+      // Transient network hiccup or 9s timeout — retry once for shoppers
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
 
     if (attempt < maxAttempts) {

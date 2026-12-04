@@ -109,6 +109,8 @@ export function HeroAnimatedShowcase({
               alt={`${currentDeal.name} (${currentDeal.packSize})`}
               width={112}
               height={128}
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-contain object-center"
             />
           ) : (

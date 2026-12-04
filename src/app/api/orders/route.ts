@@ -650,7 +650,7 @@ export async function POST(request: NextRequest) {
   const adminSessionPre = await verifyAdminSessionStrict(request);
   const rl = adminSessionPre
     ? checkMemoryRateLimit(`orders_post_admin:${ip}`, 60, 60_000)
-    : checkMemoryRateLimit(`orders_post:${ip}`, 8, 10 * 60_000);
+    : checkMemoryRateLimit(`orders_post:${ip}`, 20, 10 * 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { success: false, error: 'Order submission limit reached. Please wait a few minutes.' },

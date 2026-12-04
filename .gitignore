@@ -45,3 +45,9 @@ next-env.d.ts
 
 # Local security audit report (never commit)
 AUDIT.md
+
+# Local Supabase temp & pitch deck assets (never commit to production repo)
+supabase/.temp/
+AyurSwift-*.pdf
+AyurSwift-*.pptx
+AyurSwift-*.deckcraft

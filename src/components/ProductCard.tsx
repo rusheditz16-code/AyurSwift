@@ -17,7 +17,7 @@ interface ProductCardProps {
   compact?: boolean;
 }
 
-export function ProductCard({
+export const ProductCard = React.memo(function ProductCard({
   product,
   quantityInCart,
   onAddToCart,
@@ -199,4 +199,4 @@ export function ProductCard({
       </div>
     </article>
   );
-}
+});

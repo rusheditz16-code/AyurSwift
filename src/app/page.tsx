@@ -1,21 +1,59 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  useDeferredValue,
+} from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Header } from '@/components/Header';
 import { ProductCard } from '@/components/ProductCard';
-import { CategoryFilter, SortKey } from '@/components/CategoryFilter';
-import { CartDrawer } from '@/components/CartDrawer';
-import { PaymentModal } from '@/components/PaymentModal';
-import { MedicineDetailModal } from '@/components/MedicineDetailModal';
-import { LocationModal, LocationInfo } from '@/components/LocationModal';
-import { QuickBuyModal } from '@/components/QuickBuyModal';
-import { MobileFilterDrawer } from '@/components/MobileFilterDrawer';
-import { AccountModal } from '@/components/AccountModal';
-import { OrderTrackingModal } from '@/components/OrderTrackingModal';
+import { CategoryFilter } from '@/components/CategoryFilter';
+import type { SortKey } from '@/components/CategoryFilter';
+import type { LocationInfo } from '@/components/LocationModal';
 import { HeroAnimatedShowcase } from '@/components/HeroAnimatedShowcase';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
-import { ConsentBanner } from '@/components/ConsentBanner';
+
+const CartDrawer = dynamic(
+  () => import('@/components/CartDrawer').then((m) => m.CartDrawer),
+  { ssr: false }
+);
+const PaymentModal = dynamic(
+  () => import('@/components/PaymentModal').then((m) => m.PaymentModal),
+  { ssr: false }
+);
+const MedicineDetailModal = dynamic(
+  () => import('@/components/MedicineDetailModal').then((m) => m.MedicineDetailModal),
+  { ssr: false }
+);
+const LocationModal = dynamic(
+  () => import('@/components/LocationModal').then((m) => m.LocationModal),
+  { ssr: false }
+);
+const QuickBuyModal = dynamic(
+  () => import('@/components/QuickBuyModal').then((m) => m.QuickBuyModal),
+  { ssr: false }
+);
+const MobileFilterDrawer = dynamic(
+  () => import('@/components/MobileFilterDrawer').then((m) => m.MobileFilterDrawer),
+  { ssr: false }
+);
+const AccountModal = dynamic(
+  () => import('@/components/AccountModal').then((m) => m.AccountModal),
+  { ssr: false }
+);
+const OrderTrackingModal = dynamic(
+  () => import('@/components/OrderTrackingModal').then((m) => m.OrderTrackingModal),
+  { ssr: false }
+);
+const ConsentBanner = dynamic(
+  () => import('@/components/ConsentBanner').then((m) => m.ConsentBanner),
+  { ssr: false }
+);
 import {
   Product,
   CartItem,
@@ -35,6 +73,7 @@ import {
 import {
   DEFAULT_SETTINGS,
   DELIVERY_PROMISE,
+  INITIAL_PRODUCTS,
   isVerifiedProductImageUrl,
 } from '@/lib/initialData';
 import {
@@ -47,6 +86,7 @@ import {
   NextSlotCountdownInfo,
   SYMPTOM_RELIEF_PILLS,
 } from '@/lib/deliverySlots';
+import { normalizeProductMetadata } from '@/lib/productUtils';
 import {
   formatShortCategoryLabel,
   isBrandFilterable,
@@ -163,15 +203,27 @@ const VALID_SORT_KEYS = new Set<SortKey>([
 const VALID_SYMPTOM_IDS = new Set(SYMPTOM_RELIEF_PILLS.map((p) => p.id));
 
 export default function StorefrontPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const [products, setProducts] = useState<Product[]>(() =>
+    INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0).map(
+      normalizeProductMetadata
+    )
+  );
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [settings, setSettings] = useState<MerchantSettings>(DEFAULT_SETTINGS);
 
   // Modals & Drawers
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [cartEverOpened, setCartEverOpened] = useState(false);
   const [checkoutJumpTick, setCheckoutJumpTick] = useState(0);
+  const openCart = useCallback((jumpToCheckout = false) => {
+    setCartEverOpened(true);
+    if (jumpToCheckout) {
+      setCheckoutJumpTick((prev) => prev + 1);
+    }
+    setIsCartOpen(true);
+  }, []);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isQuickBuyModalOpen, setIsQuickBuyModalOpen] = useState(false);
   const [isOrderTrackingOpen, setIsOrderTrackingOpen] = useState(false);
@@ -200,12 +252,27 @@ export default function StorefrontPage() {
 
   // Filters & Sorting
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
   const [selectedSymptom, setSelectedSymptom] = useState('ALL');
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('FEATURED');
   const [isUrlHydrated, setIsUrlHydrated] = useState(false);
+  const [paginationState, setPaginationState] = useState<{ signature: string; limit: number }>({
+    signature: '',
+    limit: 24,
+  });
+
+  // Refs synced with latest cart & catalog for stable ProductCard callbacks
+  const cartRef = useRef<CartItem[]>(cart);
+  const productsRef = useRef<Product[]>(products);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+  useEffect(() => {
+    productsRef.current = products;
+  }, [products]);
 
   // WhatsApp callback form
   const [callbackPhone, setCallbackPhone] = useState('');
@@ -215,6 +282,7 @@ export default function StorefrontPage() {
   const catalogRef = useRef<HTMLElement>(null);
   const dealShelfRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastCatalogSyncRef = useRef<number>(0);
 
   const scrollDealShelf = (direction: 'left' | 'right') => {
     if (!dealShelfRef.current) return;
@@ -231,6 +299,11 @@ export default function StorefrontPage() {
   }, []);
 
   const syncLiveCatalog = useCallback(async (silent = false, forceFresh = false) => {
+    const now = Date.now();
+    if (silent && !forceFresh && now - lastCatalogSyncRef.current < 10_000) {
+      return;
+    }
+    lastCatalogSyncRef.current = now;
     if (!silent) setIsLoadingCatalog(true);
     setCatalogError(null);
     try {
@@ -290,7 +363,7 @@ export default function StorefrontPage() {
 
     // High-scale sync strategy (0 DB load at 1k-2k shoppers + ~0s owner updates):
     // 1. Same-browser instant BroadcastChannel + localStorage ping -> bypasses CDN for ~0s Admin->Storefront feedback
-    // 2. Cross-device background refresh every 30s against Vercel Edge CDN /api/catalog (0 DB hits!)
+    // 2. Cross-device background refresh every 90s against Vercel Edge CDN /api/catalog (0 DB hits!)
     let bc: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== 'undefined') {
@@ -327,7 +400,7 @@ export default function StorefrontPage() {
     const cdnRefreshPoll = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       syncLiveCatalog(true, false);
-    }, 30_000);
+    }, 90_000);
 
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
@@ -361,12 +434,13 @@ export default function StorefrontPage() {
     };
   }, [syncLiveCatalog]);
 
-  const saveCart = (newCart: CartItem[]) => {
+  const saveCart = useCallback((newCart: CartItem[]) => {
+    cartRef.current = newCart;
     setCart(newCart);
     try {
       sessionStorage.setItem('ayurswift_cart', JSON.stringify(newCart));
     } catch {}
-  };
+  }, []);
 
   const handleSelectLocation = (loc: LocationInfo) => {
     setCurrentLocation(loc);
@@ -488,8 +562,8 @@ export default function StorefrontPage() {
       }
       if (selectedPriceRange === 'ABOVE_200' && p.sellingPrice <= 200) return false;
 
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (deferredSearchQuery.trim()) {
+        const q = deferredSearchQuery.toLowerCase().trim();
         const matches =
           p.name.toLowerCase().includes(q) ||
           p.brand.toLowerCase().includes(q) ||
@@ -534,9 +608,17 @@ export default function StorefrontPage() {
     selectedBrand,
     selectedSymptom,
     selectedPriceRange,
-    searchQuery,
+    deferredSearchQuery,
     sortBy,
   ]);
+
+  const filterSignature = `${selectedCategory}|${selectedBrand}|${selectedSymptom}|${selectedPriceRange}|${deferredSearchQuery.trim()}|${sortBy}`;
+  const visibleProductCount =
+    paginationState.signature === filterSignature ? paginationState.limit : 24;
+  const displayedProducts = useMemo(
+    () => filteredProducts.slice(0, visibleProductCount),
+    [filteredProducts, visibleProductCount]
+  );
 
   // Cart totals
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
@@ -546,59 +628,80 @@ export default function StorefrontPage() {
   );
   const cartTotalMrp = cart.reduce((acc, item) => acc + item.product.mrp * item.quantity, 0);
   const cartSavings = Math.max(0, cartTotalMrp - cartSubtotal);
+  const cartQuantityById = useMemo(
+    () => new Map(cart.map((item) => [item.product.id, item.quantity])),
+    [cart]
+  );
 
-  const handleAddToCart = (product: Product) => {
-    if (!product.isLive || product.stockQuantity <= 0) {
-      showToast('This item is currently out of stock');
-      return;
-    }
-    const existing = cart.find((item) => item.product.id === product.id);
-    let updated: CartItem[];
-    if (existing) {
-      if (existing.quantity >= product.stockQuantity) {
-        showToast('Maximum order quantity reached for this item');
+  const handleViewDetails = useCallback((p: Product) => {
+    setSelectedMedicineDetails(p);
+  }, []);
+
+  const handleAddToCart = useCallback(
+    (product: Product) => {
+      if (!product.isLive || product.stockQuantity <= 0) {
+        showToast('This item is currently out of stock');
         return;
       }
-      updated = cart.map((item) =>
-        item.product.id === product.id
-          ? { product, quantity: item.quantity + 1 }
-          : item
-      );
-    } else {
-      updated = [...cart, { product, quantity: 1 }];
-    }
-    saveCart(updated);
-    showToast(`Added ${product.name}`);
-  };
+      const currentCart = cartRef.current;
+      const existing = currentCart.find((item) => item.product.id === product.id);
+      let updated: CartItem[];
+      if (existing) {
+        if (existing.quantity >= product.stockQuantity) {
+          showToast('Maximum order quantity reached for this item');
+          return;
+        }
+        updated = currentCart.map((item) =>
+          item.product.id === product.id
+            ? { product, quantity: item.quantity + 1 }
+            : item
+        );
+      } else {
+        updated = [...currentCart, { product, quantity: 1 }];
+      }
+      saveCart(updated);
+      showToast(`Added ${product.name}`);
+    },
+    [saveCart, showToast]
+  );
 
-  const handleBuyNow = (product: Product) => {
-    if (!product.isLive || product.stockQuantity <= 0) {
-      showToast('This item is currently out of stock');
-      return;
-    }
-    const existing = cart.find((item) => item.product.id === product.id);
-    if (!existing) {
-      saveCart([...cart, { product, quantity: 1 }]);
-    }
-    setSelectedMedicineDetails(null);
-    setCheckoutJumpTick((prev) => prev + 1);
-    setIsCartOpen(true);
-  };
+  const handleBuyNow = useCallback(
+    (product: Product) => {
+      if (!product.isLive || product.stockQuantity <= 0) {
+        showToast('This item is currently out of stock');
+        return;
+      }
+      const currentCart = cartRef.current;
+      const existing = currentCart.find((item) => item.product.id === product.id);
+      if (!existing) {
+        saveCart([...currentCart, { product, quantity: 1 }]);
+      }
+      setSelectedMedicineDetails(null);
+      openCart(true);
+    },
+    [openCart, saveCart, showToast]
+  );
 
-  const handleUpdateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      saveCart(cart.filter((item) => item.product.id !== productId));
-    } else {
-      const product = products.find((p) => p.id === productId);
-      if (!product) return;
-      const finalQty = Math.min(quantity, product.stockQuantity);
-      saveCart(
-        cart.map((item) =>
-          item.product.id === productId ? { product, quantity: finalQty } : item
-        )
-      );
-    }
-  };
+  const handleUpdateQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      const currentCart = cartRef.current;
+      if (quantity <= 0) {
+        saveCart(currentCart.filter((item) => item.product.id !== productId));
+      } else {
+        const product =
+          productsRef.current.find((p) => p.id === productId) ||
+          currentCart.find((i) => i.product.id === productId)?.product;
+        if (!product) return;
+        const finalQty = Math.min(quantity, product.stockQuantity);
+        saveCart(
+          currentCart.map((item) =>
+            item.product.id === productId ? { product, quantity: finalQty } : item
+          )
+        );
+      }
+    },
+    [saveCart]
+  );
 
   const handleReorder = (items: { productId: string; quantity: number }[]) => {
     const updated: CartItem[] = cart.map((item) => ({ ...item }));
@@ -628,7 +731,7 @@ export default function StorefrontPage() {
     }
 
     saveCart(updated);
-    setIsCartOpen(true);
+    openCart();
     showToast(`Added ${addedCount} available ${addedCount === 1 ? 'item' : 'items'} to cart`);
   };
 
@@ -862,7 +965,7 @@ export default function StorefrontPage() {
         cart={cart}
         cartCount={cartCount}
         cartTotal={cartSubtotal}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={() => openCart()}
         onAddToCart={handleAddToCart}
         onUpdateQuantity={handleUpdateQuantity}
         settings={settings}
@@ -888,7 +991,7 @@ export default function StorefrontPage() {
         onOpenQuickBuyModal={() => setIsQuickBuyModalOpen(true)}
         onOpenAccountModal={() => setIsAccountModalOpen(true)}
         products={products}
-        onSelectProduct={(p) => setSelectedMedicineDetails(p)}
+        onSelectProduct={handleViewDetails}
       />
 
       {/* Main Content */}
@@ -978,7 +1081,7 @@ export default function StorefrontPage() {
                 <HeroAnimatedShowcase
                   products={products}
                   onAddToCart={handleAddToCart}
-                  onSelectProduct={(p) => setSelectedMedicineDetails(p)}
+                  onSelectProduct={handleViewDetails}
                 />
               </div>
             </div>
@@ -1002,7 +1105,18 @@ export default function StorefrontPage() {
                     Value Deals
                   </div>
                   <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Up to 80% off MRP
+                    {(() => {
+                      const maxDisc = inStockProducts.reduce((best, p) => {
+                        if (p.mrp > p.sellingPrice && p.mrp > 0) {
+                          const d = Math.round(((p.mrp - p.sellingPrice) / p.mrp) * 100);
+                          return d > best ? d : best;
+                        }
+                        return best;
+                      }, 0);
+                      return maxDisc >= 5
+                        ? `Up to ${Math.min(maxDisc, 80)}% off MRP`
+                        : 'Authentic MRP & Everyday Value';
+                    })()}
                   </p>
                 </div>
               </button>
@@ -1091,7 +1205,7 @@ export default function StorefrontPage() {
               </button>
             </div>
 
-            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:overflow-visible">
+            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:overflow-visible">
               {visibleCategoryCards.map((cat) => {
                 const Icon = cat.icon;
                 const count = categoryCounts[cat.id] || 0;
@@ -1118,7 +1232,7 @@ export default function StorefrontPage() {
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-extrabold text-xs text-[#181B18] line-clamp-1">
+                      <div className="font-extrabold text-xs sm:text-[13px] text-[#181B18] leading-tight line-clamp-2">
                         {cat.title}
                       </div>
                       <div className="mt-1 flex items-center gap-1">
@@ -1189,7 +1303,7 @@ export default function StorefrontPage() {
               className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-2"
             >
               {featuredSavingsPicks.map((product) => {
-                const qty = cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
+                const qty = cartQuantityById.get(product.id) ?? 0;
                 return (
                   <ProductCard
                     key={product.id}
@@ -1197,7 +1311,7 @@ export default function StorefrontPage() {
                     quantityInCart={qty}
                     onAddToCart={handleAddToCart}
                     onUpdateQuantity={handleUpdateQuantity}
-                    onViewDetails={(p) => setSelectedMedicineDetails(p)}
+                    onViewDetails={handleViewDetails}
                     onBuyNow={handleBuyNow}
                     dispatchType={activeDispatchType}
                     compact
@@ -1395,22 +1509,44 @@ export default function StorefrontPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-              {filteredProducts.map((product) => {
-                const qty = cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
-                return (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    quantityInCart={qty}
-                    onAddToCart={handleAddToCart}
-                    onUpdateQuantity={handleUpdateQuantity}
-                    onViewDetails={(p) => setSelectedMedicineDetails(p)}
-                    onBuyNow={handleBuyNow}
-                    dispatchType={activeDispatchType}
-                  />
-                );
-              })}
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                {displayedProducts.map((product) => {
+                  const qty = cartQuantityById.get(product.id) ?? 0;
+                  return (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      quantityInCart={qty}
+                      onAddToCart={handleAddToCart}
+                      onUpdateQuantity={handleUpdateQuantity}
+                      onViewDetails={handleViewDetails}
+                      onBuyNow={handleBuyNow}
+                      dispatchType={activeDispatchType}
+                    />
+                  );
+                })}
+              </div>
+
+              {filteredProducts.length > visibleProductCount && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPaginationState((prev) => ({
+                        signature: filterSignature,
+                        limit: (prev.signature === filterSignature ? prev.limit : 24) + 24,
+                      }))
+                    }
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white hover:bg-[#F2FBF4] text-[#0C831F] border border-[#0C831F]/35 hover:border-[#0C831F] font-extrabold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <span>
+                      Load More Remedies ({filteredProducts.length - visibleProductCount} more)
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1463,7 +1599,13 @@ export default function StorefrontPage() {
                   aria-label="10-digit Indian mobile number for WhatsApp order"
                   value={callbackPhone}
                   onChange={(e) => {
-                    setCallbackPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                    const cleaned = e.target.value
+                      .replace(/[\s\-()]/g, '')
+                      .replace(/^\+?91(?=\d{10})/, '')
+                      .replace(/^0+/, '')
+                      .replace(/\D/g, '')
+                      .slice(0, 10);
+                    setCallbackPhone(cleaned);
                     if (callbackError) setCallbackError(null);
                   }}
                   placeholder="Enter 10-digit mobile"
@@ -1494,7 +1636,7 @@ export default function StorefrontPage() {
           <div className="max-w-md mx-auto pointer-events-auto">
             <button
               type="button"
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => openCart(amountToMinOrder === 0)}
               className="w-full h-13 rounded-2xl bg-[#0C831F] hover:bg-[#096B19] text-white px-3.5 flex items-center justify-between gap-3 shadow-xl shadow-[#1B2A21]/25 border border-[#096B19] transition-all active:scale-[0.99] cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1510,6 +1652,8 @@ export default function StorefrontPage() {
                           alt={item.product.name}
                           width={28}
                           height={28}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-contain"
                         />
                       ) : (
@@ -1538,7 +1682,7 @@ export default function StorefrontPage() {
               </div>
 
               <div className="bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1 shrink-0">
-                <span>View Cart</span>
+                <span>{amountToMinOrder === 0 ? 'Checkout' : 'View Cart'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </button>
@@ -1586,7 +1730,7 @@ export default function StorefrontPage() {
 
         <button
           type="button"
-          onClick={() => setIsCartOpen(true)}
+          onClick={() => openCart()}
           className={`relative flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
             cartCount > 0 ? 'text-[#0C831F]' : 'text-[#5C5346]'
           }`}
@@ -1628,6 +1772,8 @@ export default function StorefrontPage() {
               alt="AyurSwift"
               width={112}
               height={28}
+              loading="lazy"
+              decoding="async"
               className="h-7 w-auto object-contain"
             />
             <span className="text-gray-300 hidden sm:inline" aria-hidden="true">•</span>
@@ -1664,111 +1810,123 @@ export default function StorefrontPage() {
         </div>
       </footer>
 
-      {/* Modals & Drawers */}
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cart={cart}
-        products={products}
-        onAddToCart={handleAddToCart}
-        onUpdateQuantity={handleUpdateQuantity}
-        onClearCart={handleClearCart}
-        onPlaceOrder={handlePlaceOrder}
-        settings={settings}
-        defaultDeliveryType={activeDispatchType}
-        currentLocation={currentLocation}
-        checkoutJumpTick={checkoutJumpTick}
-      />
+      {/* Modals & Drawers (Code-split & mounted on demand) */}
+      {(cartEverOpened || isCartOpen) && (
+        <CartDrawer
+          isOpen={isCartOpen}
+          onClose={() => setIsCartOpen(false)}
+          cart={cart}
+          products={products}
+          onAddToCart={handleAddToCart}
+          onUpdateQuantity={handleUpdateQuantity}
+          onClearCart={handleClearCart}
+          onPlaceOrder={handlePlaceOrder}
+          settings={settings}
+          defaultDeliveryType={activeDispatchType}
+          currentLocation={currentLocation}
+          checkoutJumpTick={checkoutJumpTick}
+        />
+      )}
 
-      <PaymentModal
-        order={activeOrder}
-        onClose={() => setActiveOrder(null)}
-        settings={settings}
-        onTrackOrder={() => {
-          setActiveOrder(null);
-          setIsOrderTrackingOpen(true);
-        }}
-        onOrderUpdated={(updated) => setActiveOrder(updated)}
-      />
+      {activeOrder && (
+        <PaymentModal
+          order={activeOrder}
+          onClose={() => setActiveOrder(null)}
+          settings={settings}
+          onTrackOrder={() => {
+            setActiveOrder(null);
+            setIsOrderTrackingOpen(true);
+          }}
+          onOrderUpdated={(updated) => setActiveOrder(updated)}
+        />
+      )}
 
-      <MedicineDetailModal
-        product={selectedMedicineDetails}
-        onClose={() => setSelectedMedicineDetails(null)}
-        quantityInCart={
-          selectedMedicineDetails
-            ? cart.find((i) => i.product.id === selectedMedicineDetails.id)?.quantity ?? 0
-            : 0
-        }
-        onAddToCart={handleAddToCart}
-        onBuyNow={handleBuyNow}
-        onUpdateQuantity={handleUpdateQuantity}
-        dispatchType={activeDispatchType}
-        allProducts={inStockProducts}
-        cart={cart}
-        onSelectProduct={(p) => setSelectedMedicineDetails(p)}
-      />
+      {selectedMedicineDetails && (
+        <MedicineDetailModal
+          product={selectedMedicineDetails}
+          onClose={() => setSelectedMedicineDetails(null)}
+          quantityInCart={cartQuantityById.get(selectedMedicineDetails.id) ?? 0}
+          onAddToCart={handleAddToCart}
+          onBuyNow={handleBuyNow}
+          onUpdateQuantity={handleUpdateQuantity}
+          dispatchType={activeDispatchType}
+          allProducts={inStockProducts}
+          cart={cart}
+          onSelectProduct={handleViewDetails}
+        />
+      )}
 
-      <LocationModal
-        isOpen={isLocationModalOpen}
-        onClose={() => setIsLocationModalOpen(false)}
-        currentLocation={currentLocation}
-        onSelectLocation={handleSelectLocation}
-      />
+      {isLocationModalOpen && (
+        <LocationModal
+          isOpen={isLocationModalOpen}
+          onClose={() => setIsLocationModalOpen(false)}
+          currentLocation={currentLocation}
+          onSelectLocation={handleSelectLocation}
+        />
+      )}
 
-      <QuickBuyModal
-        isOpen={isQuickBuyModalOpen}
-        onClose={() => setIsQuickBuyModalOpen(false)}
-        products={products}
-        cart={cart}
-        onAddToCart={handleAddToCart}
-        onOpenCart={() => setIsCartOpen(true)}
-        settings={settings}
-      />
+      {isQuickBuyModalOpen && (
+        <QuickBuyModal
+          isOpen={isQuickBuyModalOpen}
+          onClose={() => setIsQuickBuyModalOpen(false)}
+          products={products}
+          cart={cart}
+          onAddToCart={handleAddToCart}
+          onOpenCart={() => openCart()}
+          settings={settings}
+        />
+      )}
 
-      <MobileFilterDrawer
-        isOpen={isMobileFilterOpen}
-        onClose={() => setIsMobileFilterOpen(false)}
-        products={products}
-        selectedCategory={selectedCategory}
-        onSelectCategory={(cat) => {
-          setSelectedCategory(cat);
-          scrollToCatalog();
-        }}
-        selectedBrand={selectedBrand}
-        onSelectBrand={(b) => {
-          setSelectedBrand(b);
-          scrollToCatalog();
-        }}
-        selectedSymptom={selectedSymptom}
-        onSelectSymptom={setSelectedSymptom}
-        selectedPriceRange={selectedPriceRange}
-        onSelectPriceRange={setSelectedPriceRange}
-        availableCategories={availableCategories}
-        availableBrands={availableBrands}
-        onResetFilters={handleResetFilters}
-        totalFilteredCount={filteredProducts.length}
-      />
+      {isMobileFilterOpen && (
+        <MobileFilterDrawer
+          isOpen={isMobileFilterOpen}
+          onClose={() => setIsMobileFilterOpen(false)}
+          products={products}
+          selectedCategory={selectedCategory}
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            scrollToCatalog();
+          }}
+          selectedBrand={selectedBrand}
+          onSelectBrand={(b) => {
+            setSelectedBrand(b);
+            scrollToCatalog();
+          }}
+          selectedSymptom={selectedSymptom}
+          onSelectSymptom={setSelectedSymptom}
+          selectedPriceRange={selectedPriceRange}
+          onSelectPriceRange={setSelectedPriceRange}
+          availableCategories={availableCategories}
+          availableBrands={availableBrands}
+          onResetFilters={handleResetFilters}
+          totalFilteredCount={filteredProducts.length}
+        />
+      )}
 
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        onClose={() => setIsAccountModalOpen(false)}
-        settings={settings}
-        currentLocation={currentLocation}
-        onOpenLocationModal={() => setIsLocationModalOpen(true)}
-        onOpenOrderTracking={() => setIsOrderTrackingOpen(true)}
-        onReorder={handleReorder}
-      />
+      {isAccountModalOpen && (
+        <AccountModal
+          isOpen={isAccountModalOpen}
+          onClose={() => setIsAccountModalOpen(false)}
+          settings={settings}
+          currentLocation={currentLocation}
+          onOpenLocationModal={() => setIsLocationModalOpen(true)}
+          onOpenOrderTracking={() => setIsOrderTrackingOpen(true)}
+          onReorder={handleReorder}
+        />
+      )}
 
-      <OrderTrackingModal
-        isOpen={isOrderTrackingOpen}
-        onClose={() => {
-          setIsOrderTrackingOpen(false);
-          setInitialTrackQuery('');
-        }}
-        settings={settings}
-        onReorder={handleReorder}
-        initialTrackQuery={initialTrackQuery}
-      />
+      {isOrderTrackingOpen && (
+        <OrderTrackingModal
+          isOpen={isOrderTrackingOpen}
+          onClose={() => {
+            setIsOrderTrackingOpen(false);
+            setInitialTrackQuery('');
+          }}
+          settings={settings}
+          onReorder={handleReorder}
+          initialTrackQuery={initialTrackQuery}
+        />
+      )}
 
       {/* Non-blocking Smart DPDP Privacy Policy & Essential Security Cookie Banner */}
       <ConsentBanner />
