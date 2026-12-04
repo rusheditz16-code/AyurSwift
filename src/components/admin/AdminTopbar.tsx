@@ -48,6 +48,10 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
     title: 'Enterprise Security Center',
     subtitle: 'Authenticator 2FA, session kill-switch & immutable audit log',
   },
+  SUPABASE: {
+    title: 'Supabase & Uptime Tools',
+    subtitle: 'Live table usage, orphan image cleanup, backups & keep-alive cron',
+  },
 };
 
 export function AdminTopbar({

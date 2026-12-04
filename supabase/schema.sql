@@ -454,3 +454,44 @@ $function$;
 
 GRANT EXECUTE ON FUNCTION public.reserve_order_stock(jsonb) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.restore_order_stock(jsonb) TO anon, authenticated;
+
+-- 8. Server-Only Admin Database Diagnostics & Size Footprint RPC
+CREATE OR REPLACE FUNCTION public.get_supabase_admin_diagnostics()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'private', 'pg_temp'
+AS $function$
+BEGIN
+  IF NOT private.is_ayurswift_server() THEN
+    RAISE EXCEPTION 'Forbidden: server authorization required';
+  END IF;
+
+  RETURN jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'pg_version', current_setting('server_version'),
+    'active_connections', (
+      SELECT count(*)::int
+      FROM pg_stat_activity
+      WHERE datname = current_database()
+    ),
+    'tables', (
+      SELECT COALESCE(
+        jsonb_agg(
+          jsonb_build_object(
+            'table_name', relname,
+            'est_rows', n_live_tup,
+            'total_bytes', pg_total_relation_size(relid)
+          )
+          ORDER BY pg_total_relation_size(relid) DESC
+        ),
+        '[]'::jsonb
+      )
+      FROM pg_stat_user_tables
+      WHERE schemaname = 'public'
+    )
+  );
+END;
+$function$;
+
+GRANT EXECUTE ON FUNCTION public.get_supabase_admin_diagnostics() TO anon, authenticated;

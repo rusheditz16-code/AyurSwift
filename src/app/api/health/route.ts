@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
   const startedAt = Date.now();
   // Read searchParams dynamically so Next.js 16 always runs this live at request time
   void request.nextUrl.searchParams.get('ping');
+  const keepalive = request.nextUrl.searchParams.get('keepalive') === '1';
 
   const supabase = getSupabaseAdminClient();
   let dbStatus: 'ok' | 'degraded' | 'unconfigured' = 'unconfigured';
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
       ok,
       status: ok ? 'healthy' : 'degraded',
       db: dbStatus,
+      keepalive,
       region: process.env.VERCEL_REGION || 'local',
       latencyMs: Date.now() - startedAt,
       ts: new Date().toISOString(),

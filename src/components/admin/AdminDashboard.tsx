@@ -15,6 +15,7 @@ import { AdminProductDrawer } from '@/components/admin/AdminProductDrawer';
 import { AdminCreateOrderModal } from '@/components/admin/AdminCreateOrderModal';
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab';
 import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
+import { AdminSupabaseTab } from '@/components/admin/AdminSupabaseTab';
 import { ShieldCheck, Lock, X, Loader2 } from 'lucide-react';
 import { runPasskeyAuthentication } from '@/lib/webauthnClient';
 import {
@@ -1333,6 +1334,15 @@ export function AdminDashboard() {
               onSessionsKilled={() => {
                 void handleLogout('All sessions terminated globally. Sign in again.');
               }}
+              showToast={showToast}
+              dark={dark}
+            />
+          )}
+
+          {activeTab === 'SUPABASE' && (
+            <AdminSupabaseTab
+              products={products}
+              onJumpToSettings={() => setActiveTab('SETTINGS')}
               showToast={showToast}
               dark={dark}
             />

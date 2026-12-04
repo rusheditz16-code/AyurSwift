@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShieldCheck,
+  Database,
   Store,
   LogOut,
   X,
@@ -15,7 +16,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 
-export type AdminTab = 'OVERVIEW' | 'DISPATCH' | 'INVENTORY' | 'SETTINGS' | 'SECURITY';
+export type AdminTab = 'OVERVIEW' | 'DISPATCH' | 'INVENTORY' | 'SETTINGS' | 'SECURITY' | 'SUPABASE';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -68,6 +69,7 @@ export function AdminSidebar({
     },
     { id: 'SETTINGS', label: 'Store Settings', icon: Settings },
     { id: 'SECURITY', label: 'Security Center', icon: ShieldCheck },
+    { id: 'SUPABASE', label: 'Supabase Tools', icon: Database },
   ];
 
   const renderSidebarContent = (isMobile = false) => (
