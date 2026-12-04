@@ -623,16 +623,17 @@ export function generateUpiUri(params: {
   payeeName: string;
   amount: number;
   orderId: string;
+  includeAmount?: boolean;
 }): string {
   // UPI VPA must preserve the '@' symbol (e.g. 9624766242@fam) for NPCI and mobile scanners
   const cleanUpi = params.upiId.trim();
   const cleanName = encodeURIComponent(params.payeeName.trim() || 'AyurSwift');
-  const cleanAmount = params.amount > 0 ? params.amount.toFixed(2) : '';
-  const note = encodeURIComponent(`AyurSwift Order ${params.orderId}`);
-  if (cleanAmount) {
+  if (params.includeAmount && params.amount > 0) {
+    const cleanAmount = params.amount.toFixed(2);
+    const note = encodeURIComponent(`AyurSwift Order ${params.orderId}`);
     return `upi://pay?pa=${cleanUpi}&pn=${cleanName}&am=${cleanAmount}&cu=INR&tn=${note}`;
   }
-  return `upi://pay?pa=${cleanUpi}&pn=${cleanName}&cu=INR&tn=${note}`;
+  return `upi://pay?pa=${cleanUpi}&pn=${cleanName}&cu=INR`;
 }
 
 // Format WhatsApp Order Message with direct intent link

@@ -11,13 +11,12 @@ import {
   MessageCircle,
   Ban,
   QrCode,
-  Smartphone,
   Loader2,
   PackageCheck,
   Clock,
 } from 'lucide-react';
 import { MerchantSettings, Order } from '@/types';
-import { generateUpiUri, submitOrderUtr } from '@/lib/store';
+import { submitOrderUtr } from '@/lib/store';
 import {
   formatDeliverySlotForDisplay,
   getSlotPaymentDeadlineText,
@@ -78,6 +77,7 @@ export function CustomerOrderCard({
 }: CustomerOrderCardProps) {
   const [copiedId, setCopiedId] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copiedAmount, setCopiedAmount] = useState(false);
   const [showPayPanel, setShowPayPanel] = useState(false);
   const [utrInput, setUtrInput] = useState(
     order.utrNumber && !order.utrNumber.includes('•') ? order.utrNumber : ''
@@ -92,13 +92,6 @@ export function CustomerOrderCard({
   );
 
   const hasUnmaskedPhone = order.customerPhone.replace(/\D/g, '').length === 10;
-
-  const upiUri = generateUpiUri({
-    upiId: settings.merchantUpiId,
-    payeeName: settings.merchantUpiName,
-    amount: order.totalAmount,
-    orderId: order.id,
-  });
 
   const handleCopyId = () => {
     navigator.clipboard.writeText(order.id);
@@ -333,15 +326,20 @@ export function CustomerOrderCard({
                     <button
                       type="button"
                       onClick={() => {
-                        window.location.href = upiUri;
+                        navigator.clipboard.writeText(String(order.totalAmount));
+                        setCopiedAmount(true);
+                        setTimeout(() => setCopiedAmount(false), 1800);
                       }}
-                      className="px-2 py-1 rounded bg-[#0C831F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#0C831F] text-white text-[10px] font-bold cursor-pointer"
                     >
-                      <Smartphone className="w-3 h-3" />
-                      <span>Pay App</span>
+                      {copiedAmount ? 'Copied' : `Copy ₹${order.totalAmount}`}
                     </button>
                   </div>
                 </div>
+
+                <p className="text-[10.5px] text-amber-900 font-semibold leading-snug">
+                  Open GPay / PhonePe / Paytm → tap <strong>Pay UPI ID</strong> → paste &amp; send exact <strong>₹{order.totalAmount}</strong>, then enter UTR below.
+                </p>
 
                 {!hasUnmaskedPhone && (
                   <input

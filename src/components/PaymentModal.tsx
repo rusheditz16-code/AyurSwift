@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckCircle2,
   Copy,
   Check,
   QrCode,
-  Smartphone,
   MessageCircle,
   X,
   Receipt,
@@ -23,6 +22,7 @@ import {
   saveStoredOrders,
   submitOrderUtr,
 } from '@/lib/store';
+import { generateQrDataUrl } from '@/lib/qrSvg';
 import {
   formatDeliverySlotForDisplay,
   getSlotPaymentDeadlineText,
@@ -46,6 +46,7 @@ export function PaymentModal({
   onOrderUpdated,
 }: PaymentModalProps) {
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copiedAmount, setCopiedAmount] = useState(false);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
 
@@ -154,6 +155,23 @@ export function PaymentModal({
     };
   }, [order, activeOrderKey, livePaymentStatus, savedUtr, onOrderUpdated]);
 
+  const upiQrUri = generateUpiUri({
+    upiId: settings.merchantUpiId,
+    payeeName: settings.merchantUpiName,
+    amount: order?.totalAmount ?? 0,
+    orderId: order?.id ?? '',
+    includeAmount: false,
+  });
+
+  const qrImageUrl = useMemo(() => {
+    if (!upiQrUri) return '';
+    try {
+      return generateQrDataUrl(upiQrUri);
+    } catch {
+      return '';
+    }
+  }, [upiQrUri]);
+
   useEffect(() => {
     if (!order) return;
     const onKey = (e: KeyboardEvent) => {
@@ -165,23 +183,18 @@ export function PaymentModal({
 
   if (!order) return null;
 
-  const upiUri = generateUpiUri({
-    upiId: settings.merchantUpiId,
-    payeeName: settings.merchantUpiName,
-    amount: order.totalAmount,
-    orderId: order.id,
-  });
-
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(
-    upiUri
-  )}`;
-
   const baseWhatsAppUrl = generateWhatsAppOrderUrl(order, settings.merchantWhatsApp);
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(settings.merchantUpiId);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
+  };
+
+  const handleCopyAmount = () => {
+    navigator.clipboard.writeText(String(order.totalAmount));
+    setCopiedAmount(true);
+    setTimeout(() => setCopiedAmount(false), 2000);
   };
 
   const handleCopyOrderId = () => {
@@ -342,51 +355,71 @@ export function PaymentModal({
             <div className="bg-white border border-gray-200/80 rounded-2xl p-4 text-center space-y-3 shadow-2xs">
               <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold text-gray-900">
                 <QrCode className="w-4 h-4 text-[#0C831F]" />
-                <span>Scan &amp; Pay via Any UPI App (₹0 Fee)</span>
+                <span>Pay Exact ₹{order.totalAmount} via Any UPI App (₹0 Fee)</span>
               </div>
 
-              <div className="inline-block p-2.5 bg-white rounded-2xl border-2 border-[#0C831F]/20 shadow-xs">
-                <img
-                  src={qrImageUrl}
-                  alt={`UPI QR code for ${settings.merchantUpiId}`}
-                  width={176}
-                  height={176}
-                  className="w-44 h-44 mx-auto rounded-lg object-contain"
-                />
-                <div className="mt-1.5 text-[10px] text-gray-500 font-bold">
-                  GPay • PhonePe • Paytm • FamPay • BHIM
+              {/* Copy-First Flow (works on GPay, PhonePe, Paytm, FamPay & BHIM without deep-link limits) */}
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 text-left">
+                <div className="flex items-center justify-between gap-2 bg-gray-50 px-3 py-2 rounded-xl border border-gray-200 min-w-0">
+                  <div className="min-w-0">
+                    <span className="text-[9.5px] text-gray-500 block font-bold uppercase">
+                      UPI ID
+                    </span>
+                    <span className="text-xs font-mono font-bold text-gray-900 block truncate">
+                      {settings.merchantUpiId}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyUpi}
+                    className="text-xs bg-gray-900 hover:bg-gray-800 text-white font-bold px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
+                  >
+                    {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedUpi ? 'Copied' : 'Copy UPI'}</span>
+                  </button>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-center gap-2">
-                <div className="text-left bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200">
-                  <span className="text-[9.5px] text-gray-500 block font-bold uppercase">
-                    UPI ID
-                  </span>
-                  <span className="text-xs font-mono font-bold text-gray-900">
-                    {settings.merchantUpiId}
-                  </span>
-                </div>
                 <button
                   type="button"
-                  onClick={handleCopyUpi}
-                  className="text-xs bg-gray-900 hover:bg-gray-800 text-white font-bold px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  onClick={handleCopyAmount}
+                  className="flex items-center justify-between sm:justify-center gap-2 bg-[#ECFDF3] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-[#0A5C16] font-extrabold px-3 py-2 rounded-xl text-xs transition-colors shrink-0 cursor-pointer active:scale-95"
                 >
-                  {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                  <span className="tabular-nums">₹{order.totalAmount}</span>
+                  {copiedAmount ? (
+                    <Check className="w-3.5 h-3.5 text-[#0C831F]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-[#0C831F]" />
+                  )}
+                  <span className="text-[11px]">{copiedAmount ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = upiUri;
-                }}
-                className="w-full bg-[#ECFDF3] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-[#0C831F] font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
-              >
-                <Smartphone className="w-4 h-4" />
-                <span>Tap to Pay ₹{order.totalAmount} in UPI App</span>
-              </button>
+              <div className="text-left bg-[#ECFDF3]/75 border border-[#BBF7D0] rounded-xl px-3 py-2 text-[11px] text-[#0A5C16] leading-relaxed space-y-0.5">
+                <div>
+                  <strong>1.</strong> Tap <strong>Copy UPI</strong> above (or scan QR below from another phone).
+                </div>
+                <div>
+                  <strong>2.</strong> Open <strong>GPay, PhonePe, Paytm or FamPay</strong> → tap <strong>Pay UPI ID</strong> → paste &amp; send exact <strong>₹{order.totalAmount}</strong>.
+                </div>
+                <div>
+                  <strong>3.</strong> Return here — payment verifies automatically, or paste your <strong>UTR</strong> below.
+                </div>
+              </div>
+
+              {qrImageUrl && (
+                <div className="inline-block p-2.5 bg-white rounded-2xl border-2 border-[#0C831F]/20 shadow-xs">
+                  <img
+                    src={qrImageUrl}
+                    alt={`UPI QR code for ${settings.merchantUpiId}`}
+                    width={168}
+                    height={168}
+                    className="w-40 h-40 mx-auto rounded-lg object-contain"
+                  />
+                  <div className="mt-1.5 text-[10px] text-gray-500 font-bold leading-tight">
+                    Scan from another phone • Enter exact ₹{order.totalAmount}
+                  </div>
+                </div>
+              )}
 
               {/* Auto-Verified Banner OR Manual UTR Fallback */}
               {livePaymentStatus === 'VERIFIED' ? (
