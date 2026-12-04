@@ -1,0 +1,11 @@
+# Keep Vercel deployment uploads fast & clean
+.git
+.env*
+.next
+node_modules
+coverage
+supabase/.temp
+AUDIT.md
+AyurSwift-*.pdf
+AyurSwift-*.pptx
+AyurSwift-*.deckcraft
