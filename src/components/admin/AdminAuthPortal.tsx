@@ -18,6 +18,7 @@ import {
   Fingerprint,
 } from 'lucide-react';
 import { isWebAuthnSupported } from '@/lib/webauthnClient';
+import { AdminInstallButton } from '@/components/admin/AdminInstallButton';
 
 interface AdminAuthPortalProps {
   emailInput: string;
@@ -436,6 +437,8 @@ export function AdminAuthPortal({
                 Forgot or Reset Admin Email / PIN? (Get OTP on Recovery Gmail)
               </button>
             </div>
+
+            <AdminInstallButton dark={dark} />
           </form>
         ) : (
           <div className="space-y-4">
