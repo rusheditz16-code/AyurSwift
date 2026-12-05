@@ -14,7 +14,7 @@ import {
   validateDeliverySlotSelection,
 } from '@/lib/deliverySlots';
 import { doesSenderMatchCustomerName } from '@/lib/upiNotificationParser';
-import { notifyOrderStatusPush } from '@/lib/webPushServer';
+import { notifyAdminsNewOrderPush, notifyOrderStatusPush } from '@/lib/webPushServer';
 import {
   checkMemoryRateLimit,
   generateSecureOrderId,
@@ -1113,6 +1113,11 @@ export async function POST(request: NextRequest) {
       paymentMethod: newOrder.paymentMethod,
       ip: maskIpForLog(ip),
     });
+
+    // Send instant mobile push alert to subscribed Admin devices on every customer order
+    if (!isAdmin) {
+      await notifyAdminsNewOrderPush(newOrder).catch(() => {});
+    }
 
     return NextResponse.json(
       {

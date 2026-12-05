@@ -498,3 +498,188 @@ export async function notifyOrderStatusPush(
   );
   return Promise.race([task, timeout]);
 }
+
+// ==============================================================================
+// Admin New-Order Mobile Push Alerts (reuses `push_subscriptions` with reserved tag)
+// ==============================================================================
+
+export const ADMIN_PUSH_CHANNEL_TAG = 'ADMIN_NEW_ORDERS';
+
+export async function upsertAdminPushSubscription(
+  sub: ValidatedPushSubscription
+): Promise<{ saved: boolean }> {
+  const subId = hashEndpointId(sub.endpoint);
+  const nowIso = new Date().toISOString();
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    const all = loadLocalSubs();
+    const existing = all.find((r) => r.id === subId);
+    const nextOrderIds = mergeOrderIds(existing?.orderIds || [], [ADMIN_PUSH_CHANNEL_TAG]);
+    const nextRecord: StoredPushRecord = {
+      id: subId,
+      endpoint: sub.endpoint,
+      p256dh: sub.keys.p256dh,
+      auth: sub.keys.auth,
+      orderIds: nextOrderIds,
+      updatedAt: nowIso,
+    };
+    saveLocalSubs([nextRecord, ...all.filter((r) => r.id !== subId)].slice(0, 500));
+    return { saved: true };
+  }
+
+  const { data: existingRow, error: selectErr } = await supabase
+    .from('push_subscriptions')
+    .select('order_ids')
+    .eq('id', subId)
+    .maybeSingle();
+
+  if (!selectErr) {
+    const existingIds = Array.isArray(existingRow?.order_ids)
+      ? (existingRow.order_ids as string[])
+      : [];
+    const nextOrderIds = mergeOrderIds(existingIds, [ADMIN_PUSH_CHANNEL_TAG]);
+    const { error: upsertErr } = await supabase.from('push_subscriptions').upsert(
+      {
+        id: subId,
+        endpoint: sub.endpoint,
+        p256dh: sub.keys.p256dh,
+        auth: sub.keys.auth,
+        order_ids: nextOrderIds,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+    return { saved: !upsertErr };
+  }
+
+  return { saved: false };
+}
+
+export async function removeAdminPushSubscription(endpoint: string): Promise<void> {
+  const subId = hashEndpointId(endpoint);
+  const supabase = getSupabaseAdminClient();
+
+  if (!supabase) {
+    const all = loadLocalSubs();
+    const next = all
+      .map((r) =>
+        r.id === subId
+          ? { ...r, orderIds: r.orderIds.filter((id) => id !== ADMIN_PUSH_CHANNEL_TAG) }
+          : r
+      )
+      .filter((r) => r.orderIds.length > 0);
+    saveLocalSubs(next);
+    return;
+  }
+
+  const { data: existingRow } = await supabase
+    .from('push_subscriptions')
+    .select('order_ids')
+    .eq('id', subId)
+    .maybeSingle();
+
+  const remaining = Array.isArray(existingRow?.order_ids)
+    ? (existingRow.order_ids as string[]).filter((id) => id !== ADMIN_PUSH_CHANNEL_TAG)
+    : [];
+
+  if (remaining.length === 0) {
+    await supabase.from('push_subscriptions').delete().eq('id', subId);
+  } else {
+    await supabase
+      .from('push_subscriptions')
+      .update({ order_ids: remaining, updated_at: new Date().toISOString() })
+      .eq('id', subId);
+  }
+}
+
+export async function getAdminPushSubscribers(): Promise<StoredPushRecord[]> {
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    return loadLocalSubs().filter((r) => r.orderIds.includes(ADMIN_PUSH_CHANNEL_TAG));
+  }
+
+  const { data, error } = await supabase
+    .from('push_subscriptions')
+    .select('id, endpoint, p256dh, auth, order_ids, updated_at')
+    .contains('order_ids', [ADMIN_PUSH_CHANNEL_TAG])
+    .limit(50);
+
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row) => ({
+    id: String(row.id),
+    endpoint: String(row.endpoint),
+    p256dh: String(row.p256dh),
+    auth: String(row.auth),
+    orderIds: Array.isArray(row.order_ids) ? (row.order_ids as string[]) : [],
+    updatedAt: String(row.updated_at || ''),
+  }));
+}
+
+export function buildAdminNewOrderPushPayload(
+  order: Pick<
+    Order,
+    'id' | 'customerName' | 'totalAmount' | 'deliveryType' | 'deliverySlot' | 'items'
+  >
+) {
+  const itemCount = Array.isArray(order.items)
+    ? order.items.reduce((sum, it) => sum + Math.max(1, Number(it.quantity || 1)), 0)
+    : 0;
+  const deliveryText =
+    order.deliveryType === 'RAPIDO_CITY'
+      ? order.deliverySlot
+        ? `Slot: ${order.deliverySlot}`
+        : 'Bhavnagar Slot'
+      : 'All-India Courier';
+
+  return {
+    title: `New Order ₹${order.totalAmount} • ${order.id}`,
+    body: `${order.customerName} (${itemCount} ${itemCount === 1 ? 'item' : 'items'}) • ${deliveryText} — Tap to open Admin Dispatch`,
+    orderId: order.id,
+    url: '/admin',
+    tag: `ayurswift-admin-new-${order.id}`,
+  };
+}
+
+/**
+ * Notifies every subscribed Admin phone/browser immediately when a customer places an order.
+ * Safe and non-throwing, bounded by a 3.5s timeout so customer checkout stays snappy.
+ */
+export async function notifyAdminsNewOrderPush(
+  order: Pick<
+    Order,
+    'id' | 'customerName' | 'totalAmount' | 'deliveryType' | 'deliverySlot' | 'items'
+  >
+): Promise<{ sent: number }> {
+  if (!ensureVapidConfigured()) return { sent: 0 };
+
+  const task = (async () => {
+    try {
+      const subs = await getAdminPushSubscribers();
+      if (subs.length === 0) return { sent: 0 };
+
+      const payload = buildAdminNewOrderPushPayload(order);
+      const results = await Promise.allSettled(
+        subs.map((rec) =>
+          sendPushNotificationToDevice(
+            { endpoint: rec.endpoint, keys: { p256dh: rec.p256dh, auth: rec.auth } },
+            payload
+          )
+        )
+      );
+
+      let sent = 0;
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value.ok) sent++;
+      }
+      return { sent };
+    } catch {
+      return { sent: 0 };
+    }
+  })();
+
+  const timeout = new Promise<{ sent: number }>((resolve) =>
+    setTimeout(() => resolve({ sent: 0 }), 3500)
+  );
+  return Promise.race([task, timeout]);
+}

@@ -102,8 +102,17 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      const wantsAdmin = targetPath.startsWith('/admin');
       for (const client of windowClients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        if (!client.url.startsWith(self.location.origin) || !('focus' in client)) continue;
+        const isAdminClient = new URL(client.url).pathname.startsWith('/admin');
+        if (wantsAdmin) {
+          if (isAdminClient) {
+            return client.focus();
+          }
+          continue;
+        }
+        if (!isAdminClient) {
           client.postMessage({
             type: 'AYURSWIFT_OPEN_ORDER',
             orderId: data.orderId || '',

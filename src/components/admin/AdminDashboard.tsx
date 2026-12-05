@@ -16,6 +16,7 @@ import { AdminCreateOrderModal } from '@/components/admin/AdminCreateOrderModal'
 import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab';
 import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
 import { AdminSupabaseTab } from '@/components/admin/AdminSupabaseTab';
+import { AdminPushAlertBar } from '@/components/admin/AdminPushAlertBar';
 import { ShieldCheck, Lock, X, Loader2 } from 'lucide-react';
 import { runPasskeyAuthentication } from '@/lib/webauthnClient';
 import {
@@ -1246,6 +1247,7 @@ export function AdminDashboard() {
         />
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+          <AdminPushAlertBar showToast={showToast} dark={dark} />
           {activeTab === 'OVERVIEW' && (
             <AdminOverviewTab
               products={products}
