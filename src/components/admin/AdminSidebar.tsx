@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { AdminInstallButton } from '@/components/admin/AdminInstallButton';
 import {
   LayoutDashboard,
   Zap,
@@ -208,6 +209,12 @@ export function AdminSidebar({
             <div className={`text-[10px] font-mono mt-0.5 truncate ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
               ayurswift.care@gmail.com
             </div>
+          </div>
+        )}
+
+        {(!collapsed || isMobile) && (
+          <div className="mb-1.5">
+            <AdminInstallButton dark={dark} />
           </div>
         )}
 
