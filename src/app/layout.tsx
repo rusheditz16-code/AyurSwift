@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -12,6 +13,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const viewport: Viewport = {
   themeColor: '#0C831F',
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -67,6 +69,7 @@ export default function RootLayout({
     <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable}`}>
       <body className="min-h-full flex flex-col bg-[#F8F6F1] text-[#111827] font-sans selection:bg-[#DCFCE7] selection:text-[#0A5C16]">
         <AnalyticsTracker />
+        <PwaInstallPrompt />
         {children}
       </body>
     </html>

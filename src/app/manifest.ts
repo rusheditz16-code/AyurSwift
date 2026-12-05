@@ -20,9 +20,23 @@ export default function manifest(): MetadataRoute.Manifest {
       },
       {
         src: '/ayurswift-icon.png',
-        sizes: '192x192',
+        sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
+      },
+    ],
+    shortcuts: [
+      {
+        name: 'Search Medicines',
+        short_name: 'Search',
+        url: '/?focus=search',
+        icons: [{ src: '/ayurswift-icon.png', sizes: '512x512' }],
+      },
+      {
+        name: 'My Orders',
+        short_name: 'Orders',
+        url: '/?track=orders',
+        icons: [{ src: '/ayurswift-icon.png', sizes: '512x512' }],
       },
     ],
   };
