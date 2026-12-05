@@ -1,8 +1,16 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { getIstDateKey } from '@/lib/store';
 import { getSupabaseAdminClient } from '@/lib/serverSecurity';
+
+function getIstDateKeySafe(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
 const ANALYTICS_ROW_ID = 'app_analytics_v1';
 const ACTIVE_WINDOW_MS = 2 * 60 * 1000; // 2 minutes = "Live Active Now"
@@ -118,7 +126,7 @@ function normalizeState(
 
 async function loadState(bypassCache = false): Promise<StoredAnalyticsState> {
   const now = Date.now();
-  const todayKey = getIstDateKey(new Date(now));
+  const todayKey = getIstDateKeySafe(new Date(now));
   if (!bypassCache && cachedState && cachedState.expiresAt > now) {
     return cachedState.data;
   }
@@ -154,7 +162,7 @@ async function loadState(bypassCache = false): Promise<StoredAnalyticsState> {
 }
 
 async function saveState(state: StoredAnalyticsState): Promise<void> {
-  const todayKey = getIstDateKey(new Date());
+  const todayKey = getIstDateKeySafe(new Date());
   const clean = normalizeState(
     { ...state, updatedAt: new Date().toISOString() },
     todayKey
@@ -184,7 +192,7 @@ export async function recordAnalyticsEvent(params: {
   platform: string;
 }): Promise<void> {
   const nowMs = Date.now();
-  const dateKey = getIstDateKey(new Date(nowMs));
+  const dateKey = getIstDateKeySafe(new Date(nowMs));
   const state = await loadState(true);
 
   if (!state.dailyStats[dateKey]) {
@@ -224,7 +232,7 @@ export async function recordAnalyticsEvent(params: {
 
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
   const nowMs = Date.now();
-  const todayKey = getIstDateKey(new Date(nowMs));
+  const todayKey = getIstDateKeySafe(new Date(nowMs));
   const monthPrefix = todayKey.slice(0, 7); // YYYY-MM
   const yearPrefix = todayKey.slice(0, 4); // YYYY
 

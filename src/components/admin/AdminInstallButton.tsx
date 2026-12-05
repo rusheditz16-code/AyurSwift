@@ -51,21 +51,20 @@ export function AdminInstallButton({ dark }: { dark: boolean }) {
     };
   }, []);
 
-  if (isStandalone || (!deferredPrompt && !isIos)) return null;
+  if (isStandalone) return null;
 
   const handleInstall = async () => {
-    if (isIos) {
-      setShowIosGuide((v) => !v);
-      return;
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        setDeferredPrompt(null);
+        return;
+      } catch {
+        setDeferredPrompt(null);
+      }
     }
-    if (!deferredPrompt) return;
-    try {
-      await deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-    } catch {
-      setDeferredPrompt(null);
-    }
+    setShowIosGuide((v) => !v);
   };
 
   return (
@@ -84,14 +83,20 @@ export function AdminInstallButton({ dark }: { dark: boolean }) {
       </button>
       {showIosGuide && (
         <div
-          className={`text-[11px] rounded-xl p-2.5 border ${
+          className={`text-[11px] rounded-xl p-2.5 border space-y-1 ${
             dark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'
           }`}
         >
-          <span className="inline-flex items-center gap-1 font-bold">
-            <Share className="w-3.5 h-3.5 text-[#0C831F]" />
-            Tap Share → Add to Home Screen
-          </span>
+          {isIos ? (
+            <span className="inline-flex items-center gap-1 font-bold">
+              <Share className="w-3.5 h-3.5 text-[#0C831F]" />
+              Tap Share (□↑) → Add to Home Screen → Add
+            </span>
+          ) : (
+            <span className="block font-bold">
+              In Chrome: tap ⋮ Menu (top-right) → Add to Home screen → Install
+            </span>
+          )}
         </div>
       )}
     </div>
