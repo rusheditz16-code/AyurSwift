@@ -553,6 +553,40 @@ export async function upsertAdminPushSubscription(
     return { saved: !upsertErr };
   }
 
+  // Automatic fallback via store_settings (`id = 'push_<hash>'`) if `push_subscriptions` table hasn't been migrated yet
+  if (isMissingTableError(selectErr)) {
+    const fallbackKey = `push_${subId}`;
+    const { data: fbRow } = await supabase
+      .from('store_settings')
+      .select('config')
+      .eq('id', fallbackKey)
+      .maybeSingle();
+
+    const existingConfig =
+      fbRow?.config && typeof fbRow.config === 'object'
+        ? (fbRow.config as Record<string, unknown>)
+        : {};
+    const existingIds = Array.isArray(existingConfig.orderIds)
+      ? (existingConfig.orderIds as string[])
+      : [];
+    const nextOrderIds = mergeOrderIds(existingIds, [ADMIN_PUSH_CHANNEL_TAG]);
+
+    const { error: fbUpsertErr } = await supabase.from('store_settings').upsert(
+      {
+        id: fallbackKey,
+        config: {
+          endpoint: sub.endpoint,
+          p256dh: sub.keys.p256dh,
+          auth: sub.keys.auth,
+          orderIds: nextOrderIds,
+        },
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+    return { saved: !fbUpsertErr };
+  }
+
   return { saved: false };
 }
 
@@ -573,23 +607,55 @@ export async function removeAdminPushSubscription(endpoint: string): Promise<voi
     return;
   }
 
-  const { data: existingRow } = await supabase
+  const { data: existingRow, error: selectErr } = await supabase
     .from('push_subscriptions')
     .select('order_ids')
     .eq('id', subId)
     .maybeSingle();
 
-  const remaining = Array.isArray(existingRow?.order_ids)
-    ? (existingRow.order_ids as string[]).filter((id) => id !== ADMIN_PUSH_CHANNEL_TAG)
-    : [];
+  if (!selectErr) {
+    const remaining = Array.isArray(existingRow?.order_ids)
+      ? (existingRow.order_ids as string[]).filter((id) => id !== ADMIN_PUSH_CHANNEL_TAG)
+      : [];
 
-  if (remaining.length === 0) {
-    await supabase.from('push_subscriptions').delete().eq('id', subId);
-  } else {
-    await supabase
-      .from('push_subscriptions')
-      .update({ order_ids: remaining, updated_at: new Date().toISOString() })
-      .eq('id', subId);
+    if (remaining.length === 0) {
+      await supabase.from('push_subscriptions').delete().eq('id', subId);
+    } else {
+      await supabase
+        .from('push_subscriptions')
+        .update({ order_ids: remaining, updated_at: new Date().toISOString() })
+        .eq('id', subId);
+    }
+    return;
+  }
+
+  if (isMissingTableError(selectErr)) {
+    const fallbackKey = `push_${subId}`;
+    const { data: fbRow } = await supabase
+      .from('store_settings')
+      .select('config')
+      .eq('id', fallbackKey)
+      .maybeSingle();
+
+    const cfg =
+      fbRow?.config && typeof fbRow.config === 'object'
+        ? (fbRow.config as Record<string, unknown>)
+        : {};
+    const remaining = Array.isArray(cfg.orderIds)
+      ? (cfg.orderIds as string[]).filter((id) => id !== ADMIN_PUSH_CHANNEL_TAG)
+      : [];
+
+    if (remaining.length === 0) {
+      await supabase.from('store_settings').delete().eq('id', fallbackKey);
+    } else {
+      await supabase
+        .from('store_settings')
+        .update({
+          config: { ...cfg, orderIds: remaining },
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', fallbackKey);
+    }
   }
 }
 
@@ -605,15 +671,46 @@ export async function getAdminPushSubscribers(): Promise<StoredPushRecord[]> {
     .contains('order_ids', [ADMIN_PUSH_CHANNEL_TAG])
     .limit(50);
 
-  if (error || !Array.isArray(data)) return [];
-  return data.map((row) => ({
-    id: String(row.id),
-    endpoint: String(row.endpoint),
-    p256dh: String(row.p256dh),
-    auth: String(row.auth),
-    orderIds: Array.isArray(row.order_ids) ? (row.order_ids as string[]) : [],
-    updatedAt: String(row.updated_at || ''),
-  }));
+  if (!error && Array.isArray(data)) {
+    return data.map((row) => ({
+      id: String(row.id),
+      endpoint: String(row.endpoint),
+      p256dh: String(row.p256dh),
+      auth: String(row.auth),
+      orderIds: Array.isArray(row.order_ids) ? (row.order_ids as string[]) : [],
+      updatedAt: String(row.updated_at || ''),
+    }));
+  }
+
+  if (isMissingTableError(error)) {
+    const { data: fbData } = await supabase
+      .from('store_settings')
+      .select('id, config, updated_at')
+      .like('id', 'push_%');
+
+    if (!Array.isArray(fbData)) return [];
+    const results: StoredPushRecord[] = [];
+    for (const row of fbData) {
+      const cfg =
+        row.config && typeof row.config === 'object'
+          ? (row.config as Record<string, unknown>)
+          : {};
+      const orderIds = Array.isArray(cfg.orderIds) ? (cfg.orderIds as string[]) : [];
+      if (orderIds.includes(ADMIN_PUSH_CHANNEL_TAG) && typeof cfg.endpoint === 'string') {
+        results.push({
+          id: String(row.id).replace(/^push_/, ''),
+          endpoint: cfg.endpoint,
+          p256dh: String(cfg.p256dh || ''),
+          auth: String(cfg.auth || ''),
+          orderIds,
+          updatedAt: String(row.updated_at || ''),
+        });
+      }
+    }
+    return results;
+  }
+
+  return [];
 }
 
 export function buildAdminNewOrderPushPayload(
