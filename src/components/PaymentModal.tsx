@@ -163,14 +163,18 @@ export function PaymentModal({
     includeAmount: false,
   });
 
+  const isOfficialFamAppUpi =
+    settings.merchantUpiId.trim().toLowerCase() === '9624766242@fam';
+
   const qrImageUrl = useMemo(() => {
+    if (isOfficialFamAppUpi) return '/famapp-qr.jpg';
     if (!upiQrUri) return '';
     try {
       return generateQrDataUrl(upiQrUri);
     } catch {
       return '';
     }
-  }, [upiQrUri]);
+  }, [isOfficialFamAppUpi, upiQrUri]);
 
   useEffect(() => {
     if (!order) return;
@@ -407,13 +411,17 @@ export function PaymentModal({
               </div>
 
               {qrImageUrl && (
-                <div className="inline-block p-2.5 bg-white rounded-2xl border-2 border-[#0C831F]/20 shadow-xs">
+                <div className="inline-block p-2 bg-white rounded-2xl border-2 border-[#0C831F]/20 shadow-xs">
                   <img
                     src={qrImageUrl}
                     alt={`UPI QR code for ${settings.merchantUpiId}`}
-                    width={168}
-                    height={168}
-                    className="w-40 h-40 mx-auto rounded-lg object-contain"
+                    width={176}
+                    height={isOfficialFamAppUpi ? 312 : 176}
+                    className={
+                      isOfficialFamAppUpi
+                        ? 'w-44 h-auto max-h-64 mx-auto rounded-xl object-contain'
+                        : 'w-40 h-40 mx-auto rounded-lg object-contain'
+                    }
                   />
                   <div className="mt-1.5 text-[10px] text-gray-500 font-bold leading-tight">
                     Scan from another phone • Enter exact ₹{order.totalAmount}
