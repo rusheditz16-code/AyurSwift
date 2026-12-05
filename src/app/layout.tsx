@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -65,6 +66,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable}`}>
       <body className="min-h-full flex flex-col bg-[#F8F6F1] text-[#111827] font-sans selection:bg-[#DCFCE7] selection:text-[#0A5C16]">
+        <AnalyticsTracker />
         {children}
       </body>
     </html>

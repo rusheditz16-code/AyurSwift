@@ -11,10 +11,15 @@ import {
   Plus,
   IndianRupee,
   ShoppingBag,
+  Users,
+  Smartphone,
+  CalendarDays,
+  Download,
 } from 'lucide-react';
 import { Order, Product } from '@/types';
 import { AdminTab } from '@/components/admin/AdminSidebar';
 import { getIstDateKey } from '@/lib/store';
+import type { AnalyticsSummary } from '@/lib/analyticsStore';
 
 interface AdminOverviewTabProps {
   products: Product[];
@@ -37,6 +42,32 @@ export function AdminOverviewTab({
 }: AdminOverviewTabProps) {
   const [chartMetric, setChartMetric] = useState<'REVENUE' | 'ORDERS'>('REVENUE');
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadAnalytics = async () => {
+      try {
+        const res = await fetch('/api/analytics', { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (active && res.ok && data?.success && data.analytics) {
+          setAnalytics(data.analytics as AnalyticsSummary);
+        }
+      } catch {}
+    };
+    Promise.resolve().then(() => {
+      if (active) void loadAnalytics();
+    });
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        void loadAnalytics();
+      }
+    }, 25_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   // Core KPIs (strictly IST calendar days so midnight-to-5:30AM orders count on Today)
   const metrics = useMemo(() => {
@@ -233,6 +264,124 @@ export function AdminOverviewTab({
             {metrics.lowStockSkus.length} SKU{metrics.lowStockSkus.length === 1 ? '' : 's'} at low/zero stock
           </div>
         </button>
+      </div>
+
+      {/* 1b. Live Store Traffic & App Downloads */}
+      <div className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardBg}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+            </span>
+            <h3 className="font-extrabold text-sm">Live Customer Traffic &amp; App Installs</h3>
+          </div>
+          <span className={`text-[11px] font-semibold ${mutedText}`}>
+            IST Calendar • Updates every 25s
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div
+            className={`rounded-xl border p-3 ${
+              dark ? 'bg-slate-900/70 border-slate-800' : 'bg-emerald-50/60 border-emerald-200/80'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${mutedText}`}>
+                Active Now
+              </span>
+              <Users className="w-3.5 h-3.5 text-[#0C831F]" />
+            </div>
+            <div className="text-xl font-extrabold tabular-nums mt-1 text-[#0C831F]">
+              {analytics ? analytics.activeNow.toLocaleString('en-IN') : '—'}
+            </div>
+            <div className={`text-[10.5px] font-semibold mt-0.5 ${mutedText}`}>
+              {analytics
+                ? `${analytics.activeInApp} in App • ${analytics.activeInBrowser} Browser`
+                : 'Loading...'}
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3 ${
+              dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50/80 border-slate-200/80'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${mutedText}`}>
+                Today Visitors
+              </span>
+              <CalendarDays className="w-3.5 h-3.5 text-blue-500" />
+            </div>
+            <div className="text-xl font-extrabold tabular-nums mt-1">
+              {analytics ? analytics.todayVisitors.toLocaleString('en-IN') : '—'}
+            </div>
+            <div className={`text-[10.5px] font-semibold mt-0.5 ${mutedText}`}>
+              Unique devices today
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3 ${
+              dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50/80 border-slate-200/80'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${mutedText}`}>
+                Month Visitors
+              </span>
+              <CalendarDays className="w-3.5 h-3.5 text-indigo-500" />
+            </div>
+            <div className="text-xl font-extrabold tabular-nums mt-1">
+              {analytics ? analytics.monthVisitors.toLocaleString('en-IN') : '—'}
+            </div>
+            <div className={`text-[10.5px] font-semibold mt-0.5 ${mutedText}`}>
+              This calendar month
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3 ${
+              dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50/80 border-slate-200/80'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${mutedText}`}>
+                Year Visitors
+              </span>
+              <CalendarDays className="w-3.5 h-3.5 text-purple-500" />
+            </div>
+            <div className="text-xl font-extrabold tabular-nums mt-1">
+              {analytics ? analytics.yearVisitors.toLocaleString('en-IN') : '—'}
+            </div>
+            <div className={`text-[10.5px] font-semibold mt-0.5 ${mutedText}`}>
+              Current year total
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3 col-span-2 sm:col-span-1 ${
+              dark ? 'bg-slate-900/70 border-slate-800' : 'bg-amber-50/70 border-amber-200/80'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-[10.5px] font-bold uppercase tracking-wider ${mutedText}`}>
+                App Downloads
+              </span>
+              <Download className="w-3.5 h-3.5 text-amber-600" />
+            </div>
+            <div className="text-xl font-extrabold tabular-nums mt-1 text-amber-600 flex items-center gap-1.5">
+              <span>{analytics ? analytics.totalDownloads.toLocaleString('en-IN') : '—'}</span>
+              <Smartphone className="w-4 h-4 opacity-75" />
+            </div>
+            <div className={`text-[10.5px] font-semibold mt-0.5 ${mutedText}`}>
+              {analytics
+                ? `+${analytics.todayDownloads} today • +${analytics.monthDownloads} this mo`
+                : 'PWA installs'}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Chart + Fulfillment Pipeline */}
