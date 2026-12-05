@@ -279,7 +279,7 @@ export function AdminDashboard() {
     });
   };
 
-  // Polite Web Audio API chime on new incoming order
+  // Loud, clear 3-chime Web Audio ringtone on new incoming order
   const playNewOrderSound = () => {
     try {
       const AudioCtx =
@@ -287,17 +287,26 @@ export function AdminDashboard() {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.5);
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+      }
+      const notes = [
+        { freq: 880, start: 0, dur: 0.25 },
+        { freq: 1174.66, start: 0.28, dur: 0.25 },
+        { freq: 1567.98, start: 0.56, dur: 0.45 },
+      ];
+      notes.forEach(({ freq, start, dur }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+        gain.gain.setValueAtTime(0.65, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      });
     } catch {}
   };
 

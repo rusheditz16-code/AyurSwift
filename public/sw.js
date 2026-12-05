@@ -82,10 +82,13 @@ self.addEventListener('push', (event) => {
     body: payload.body || 'Tap to view live order tracking.',
     icon: payload.icon || '/ayurswift-icon.png',
     badge: payload.badge || '/ayurswift-icon.png',
-    tag: payload.tag || (orderId ? `ayurswift-order-${orderId}` : 'ayurswift-order-update'),
+    tag: isAdminAlert
+      ? `${payload.tag || 'ayurswift-admin-order'}-${Date.now()}`
+      : payload.tag || (orderId ? `ayurswift-order-${orderId}` : 'ayurswift-order-update'),
     renotify: true,
+    silent: false,
     requireInteraction: isAdminAlert,
-    vibrate: isAdminAlert ? [220, 100, 220, 100, 220] : [120, 60, 120],
+    vibrate: isAdminAlert ? [250, 120, 250, 120, 300] : [120, 60, 120],
     data: {
       url: targetUrl,
       orderId,

@@ -439,7 +439,7 @@ export async function sendPushNotificationToDevice(
         keys: sub.keys,
       },
       JSON.stringify(payload),
-      { TTL: 60 * 60 * 12 } // 12 hours delivery window if customer phone is temporarily offline
+      { TTL: 60 * 60 * 12, urgency: 'high' } // High-priority FCM delivery so Android rings immediately even in Doze mode
     );
     return { ok: true };
   } catch (err: unknown) {
