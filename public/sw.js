@@ -47,50 +47,71 @@ self.addEventListener('fetch', (event) => {
 
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Immutable Next static bundles & brand icons -> cache-first
-  if (
-    reqUrl.pathname.startsWith('/_next/static/') ||
-    reqUrl.pathname === '/ayurswift-icon.png' ||
-    reqUrl.pathname === '/ayurswift-logo.png'
-  ) {
+  // Immutable Next static bundles -> cache-first
+  if (reqUrl.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.open(SHELL_CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(event.request);
         if (cached) return cached;
-        const net = await fetch(event.request);
-        if (net && net.status === 200) {
-          event.waitUntil(cache.put(event.request, net.clone()));
+        try {
+          const net = await fetch(event.request);
+          if (net && net.status === 200) {
+            event.waitUntil(cache.put(event.request, net.clone()).catch(() => {}));
+          }
+          return net;
+        } catch {
+          return new Response('', { status: 504 });
         }
-        return net;
       })
     );
     return;
   }
 
-  // Instant app launch for '/' navigation: serve cached shell immediately if available & refresh in background
-  if (event.request.mode === 'navigate' && reqUrl.pathname === '/') {
+  // Non-hashed brand icons/logos -> stale-while-revalidate so updates propagate automatically
+  if (reqUrl.pathname === '/ayurswift-icon.png' || reqUrl.pathname === '/ayurswift-logo.png') {
     event.respondWith(
       caches.open(SHELL_CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match('/');
-        const networkPromise = fetch(event.request)
+        const cached = await cache.match(event.request);
+        const netPromise = fetch(event.request)
           .then((net) => {
             if (net && net.status === 200) {
-              cache.put('/', net.clone()).catch(() => {});
+              cache.put(event.request, net.clone()).catch(() => {});
             }
             return net;
           })
           .catch(() => null);
-
         if (cached) {
-          event.waitUntil(networkPromise);
+          event.waitUntil(netPromise);
           return cached;
         }
-        const netRes = await networkPromise;
-        if (netRes) return netRes;
-        return new Response(
-          '<!doctype html><html><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#F8F6F1;color:#0F291E;"><h2>AyurSwift is Offline</h2><p>Please check your mobile data or Wi-Fi and tap retry.</p><button onclick="location.reload()" style="background:#0C831F;color:#fff;border:0;padding:12px 24px;border-radius:10px;font-weight:700;">Retry</button></body></html>',
-          { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-        );
+        return (await netPromise) || new Response('', { status: 504 });
+      })
+    );
+    return;
+  }
+
+  // '/' navigation: network-first (with 2.5s timeout fallback to cache) so lazy chunks never mismatch deploys
+  if (event.request.mode === 'navigate' && reqUrl.pathname === '/') {
+    event.respondWith(
+      caches.open(SHELL_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match('/');
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2500);
+        try {
+          const net = await fetch(event.request, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (net && net.status === 200) {
+            event.waitUntil(cache.put('/', net.clone()).catch(() => {}));
+          }
+          return net;
+        } catch {
+          clearTimeout(timeoutId);
+          if (cached) return cached;
+          return new Response(
+            '<!doctype html><html><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#F8F6F1;color:#0F291E;"><h2>AyurSwift is Offline</h2><p>Please check your mobile data or Wi-Fi and tap retry.</p><button onclick="location.reload()" style="background:#0C831F;color:#fff;border:0;padding:12px 24px;border-radius:10px;font-weight:700;">Retry</button></body></html>',
+            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+          );
+        }
       })
     );
     return;

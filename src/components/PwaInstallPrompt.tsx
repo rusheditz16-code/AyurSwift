@@ -38,7 +38,10 @@ export function PwaInstallPrompt() {
     } catch {}
 
     const ua = navigator.userAgent || '';
-    const iosDevice = /iphone|ipad|ipod/i.test(ua) && !/crios|fxios/i.test(ua);
+    const iosDevice =
+      (/iphone|ipad|ipod/i.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+      !/crios|fxios/i.test(ua);
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -87,26 +90,26 @@ export function PwaInstallPrompt() {
     setIsInstalling(true);
     try {
       await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setVisible(false);
-        setDeferredPrompt(null);
-      }
+      await deferredPrompt.userChoice;
+      // BeforeInstallPromptEvent can only be used once per browser spec
+      setVisible(false);
+      setDeferredPrompt(null);
     } catch {
-      // Ignore user cancel
+      setVisible(false);
+      setDeferredPrompt(null);
     } finally {
       setIsInstalling(false);
     }
   };
 
   return (
-    <div className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-50 sm:max-w-sm pointer-events-none">
-      <div className="pointer-events-auto bg-[#0F291E] text-white rounded-2xl shadow-2xl border border-emerald-700/60 p-3.5 flex flex-col gap-2.5">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-45 sm:max-w-sm pointer-events-none">
+      <div className="pointer-events-auto bg-[#0F291E] text-white rounded-2xl shadow-2xl border border-emerald-700/60 p-3 flex flex-col gap-2.5">
         <div className="flex items-center gap-3">
           <img
             src="/ayurswift-icon.png"
             alt="AyurSwift"
-            className="w-11 h-11 rounded-xl bg-white p-0.5 shrink-0 shadow-xs"
+            className="w-10 h-10 rounded-xl bg-white p-0.5 shrink-0 shadow-xs"
           />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-extrabold tracking-tight flex items-center gap-1.5">
@@ -115,9 +118,6 @@ export function PwaInstallPrompt() {
                 FAST
               </span>
             </div>
-            <p className="text-[11px] text-emerald-100/85 leading-snug mt-0.5">
-              1-tap launch from your home screen. No Play Store needed.
-            </p>
           </div>
           <button
             type="button"

@@ -14,7 +14,7 @@ function getOrCreateDeviceId(): string {
     localStorage.setItem('ayurswift_device_id', rand);
     return rand;
   } catch {
-    return 'anon_' + Math.random().toString(36).slice(2, 12);
+    return `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   }
 }
 
@@ -22,7 +22,9 @@ function detectPlatform(): 'android' | 'ios' | 'desktop' | 'unknown' {
   if (typeof navigator === 'undefined') return 'unknown';
   const ua = navigator.userAgent || '';
   if (/android/i.test(ua)) return 'android';
-  if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+  if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    return 'ios';
+  }
   if (/windows|macintosh|linux/i.test(ua)) return 'desktop';
   return 'unknown';
 }
@@ -45,7 +47,7 @@ export function AnalyticsTracker() {
     const deviceId = getOrCreateDeviceId();
     const platform = detectPlatform();
 
-    const sendPing = (event: 'heartbeat' | 'install') => {
+    const sendPing = (event: 'heartbeat' | 'install', onOk?: () => void) => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden' && event === 'heartbeat') {
         return;
       }
@@ -55,14 +57,21 @@ export function AnalyticsTracker() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deviceId, event, isStandalone, platform }),
         keepalive: true,
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (res.ok && onOk) onOk();
+        })
+        .catch(() => {});
     };
 
     const standalone = isRunningStandalone();
     try {
       if (standalone && localStorage.getItem('ayurswift_install_reported') !== '1') {
-        localStorage.setItem('ayurswift_install_reported', '1');
-        sendPing('install');
+        sendPing('install', () => {
+          try {
+            localStorage.setItem('ayurswift_install_reported', '1');
+          } catch {}
+        });
       } else {
         sendPing('heartbeat');
       }
@@ -71,10 +80,11 @@ export function AnalyticsTracker() {
     }
 
     const onAppInstalled = () => {
-      try {
-        localStorage.setItem('ayurswift_install_reported', '1');
-      } catch {}
-      sendPing('install');
+      sendPing('install', () => {
+        try {
+          localStorage.setItem('ayurswift_install_reported', '1');
+        } catch {}
+      });
     };
 
     const onVisibilityChange = () => {
