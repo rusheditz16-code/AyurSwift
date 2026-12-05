@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCachedPublicCatalog } from '@/lib/catalogCache';
 
 const PUBLIC_CDN_HEADERS = {
-  'Cache-Control': 'public, max-age=5, s-maxage=15, stale-while-revalidate=60',
-  'CDN-Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
-  'Vercel-CDN-Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
+  'Cache-Control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=300',
+  'CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=300',
+  'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=300',
 };
 
 /**

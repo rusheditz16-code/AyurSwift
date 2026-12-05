@@ -28,8 +28,18 @@ export function AdminPushAlertBar({ showToast, dark }: AdminPushAlertBarProps) {
       const res = await getAdminPushClientStatus();
       if (!active) return;
       setStatus(res.status);
-      setIsEnabled(res.isSubscribedOnServer);
-      setSubscriberCount(res.subscriberCount);
+      // Always-on auto-sync: if permission was already granted on this phone, keep server subscription active
+      if (res.status === 'granted' && !res.isSubscribedOnServer) {
+        const autoSub = await subscribeAdminOrderPushAlerts();
+        if (!active) return;
+        setIsEnabled(autoSub.ok);
+        if (typeof autoSub.subscriberCount === 'number') {
+          setSubscriberCount(autoSub.subscriberCount);
+        }
+      } else {
+        setIsEnabled(res.isSubscribedOnServer);
+        setSubscriberCount(res.subscriberCount);
+      }
       setLoaded(true);
     });
     return () => {

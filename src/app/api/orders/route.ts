@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -920,12 +920,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const createdAtIso = new Date().toISOString();
+    let precomputedSeqInvoice: string | null = null;
+
     if (supabase) {
-      // Single atomic Postgres transaction: locks rows in deterministic ID order, validates stock,
-      // deducts stock, and returns authoritative server prices (ZERO overselling under 1k-2k concurrency!)
-      const { data: rpcRaw, error: rpcErr } = await supabase.rpc('reserve_order_stock', {
-        p_items: normalizedRequestItems,
-      });
+      // Run atomic stock reservation and invoice sequence generation in parallel (saves 1 full DB round-trip!)
+      const [rpcResponse, seqInvResponse] = await Promise.all([
+        supabase.rpc('reserve_order_stock', {
+          p_items: normalizedRequestItems,
+        }),
+        supabase.rpc('next_invoice_number', {
+          p_created_at: createdAtIso,
+        }),
+      ]);
+      const { data: rpcRaw, error: rpcErr } = rpcResponse;
+      if (typeof seqInvResponse?.data === 'string' && seqInvResponse.data.trim()) {
+        precomputedSeqInvoice = seqInvResponse.data.trim();
+      }
 
       if (rpcErr) {
         console.warn('Supabase reserve_order_stock RPC error:', rpcErr.message);
@@ -1040,17 +1051,7 @@ export async function POST(request: NextRequest) {
     const totalAmount = Number((subtotal + deliveryFee).toFixed(2));
     const adminNote = isAdmin && body.adminNote ? sanitizeText(body.adminNote, 250) : undefined;
     const orderId = generateSecureOrderId();
-    const createdAtIso = new Date().toISOString();
-
-    let assignedInvoiceNumber = formatInvoiceNumber(orderId, createdAtIso);
-    if (supabase) {
-      const { data: seqInv } = await supabase.rpc('next_invoice_number', {
-        p_created_at: createdAtIso,
-      });
-      if (typeof seqInv === 'string' && seqInv.trim()) {
-        assignedInvoiceNumber = seqInv.trim();
-      }
-    }
+    const assignedInvoiceNumber = precomputedSeqInvoice || formatInvoiceNumber(orderId, createdAtIso);
 
     const newOrder: Order = {
       id: orderId,
@@ -1114,10 +1115,11 @@ export async function POST(request: NextRequest) {
       ip: maskIpForLog(ip),
     });
 
-    // Send instant mobile push alert to subscribed Admin devices on every customer order
-    if (!isAdmin) {
+    // Always notify subscribed Admin phones in the background (non-blocking via Next.js after())
+    // Works for both real customer orders and sample test orders placed while logged into /admin
+    after(async () => {
       await notifyAdminsNewOrderPush(newOrder).catch(() => {});
-    }
+    });
 
     return NextResponse.json(
       {

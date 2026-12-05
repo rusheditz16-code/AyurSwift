@@ -261,7 +261,7 @@ export default function StorefrontPage() {
   const [isUrlHydrated, setIsUrlHydrated] = useState(false);
   const [paginationState, setPaginationState] = useState<{ signature: string; limit: number }>({
     signature: '',
-    limit: 24,
+    limit: 12,
   });
 
   // Refs synced with latest cart & catalog for stable ProductCard callbacks
@@ -614,7 +614,7 @@ export default function StorefrontPage() {
 
   const filterSignature = `${selectedCategory}|${selectedBrand}|${selectedSymptom}|${selectedPriceRange}|${deferredSearchQuery.trim()}|${sortBy}`;
   const visibleProductCount =
-    paginationState.signature === filterSignature ? paginationState.limit : 24;
+    paginationState.signature === filterSignature ? paginationState.limit : 12;
   const displayedProducts = useMemo(
     () => filteredProducts.slice(0, visibleProductCount),
     [filteredProducts, visibleProductCount]
@@ -1535,7 +1535,7 @@ export default function StorefrontPage() {
                     onClick={() =>
                       setPaginationState((prev) => ({
                         signature: filterSignature,
-                        limit: (prev.signature === filterSignature ? prev.limit : 24) + 24,
+                        limit: (prev.signature === filterSignature ? prev.limit : 12) + 16,
                       }))
                     }
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white hover:bg-[#F2FBF4] text-[#0C831F] border border-[#0C831F]/35 hover:border-[#0C831F] font-extrabold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer"

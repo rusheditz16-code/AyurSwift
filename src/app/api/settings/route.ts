@@ -29,9 +29,9 @@ import { sendAdminSecurityAlert } from '@/lib/serverEmail';
 import { verifyTotpCode } from '@/lib/totp';
 
 const PUBLIC_SETTINGS_CDN_HEADERS = {
-  'Cache-Control': 'public, max-age=10, s-maxage=30, stale-while-revalidate=120',
-  'CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
-  'Vercel-CDN-Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+  'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
+  'CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+  'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
 };
 
 const NO_STORE_HEADERS = {

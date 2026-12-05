@@ -77,13 +77,15 @@ self.addEventListener('push', (event) => {
   const orderId = payload.orderId || '';
   const targetUrl = payload.url || (orderId ? `/?track=${encodeURIComponent(orderId)}` : '/?track=orders');
 
+  const isAdminAlert = targetUrl.startsWith('/admin');
   const options = {
     body: payload.body || 'Tap to view live order tracking.',
     icon: payload.icon || '/ayurswift-icon.png',
     badge: payload.badge || '/ayurswift-icon.png',
     tag: payload.tag || (orderId ? `ayurswift-order-${orderId}` : 'ayurswift-order-update'),
     renotify: true,
-    vibrate: [120, 60, 120],
+    requireInteraction: isAdminAlert,
+    vibrate: isAdminAlert ? [220, 100, 220, 100, 220] : [120, 60, 120],
     data: {
       url: targetUrl,
       orderId,

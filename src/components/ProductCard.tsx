@@ -58,7 +58,7 @@ export const ProductCard = React.memo(function ProductCard({
 
   return (
     <article
-      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative ${
+      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative [content-visibility:auto] [contain-intrinsic-size:290px] ${
         compact ? 'w-[200px] sm:w-[228px] shrink-0 snap-start' : 'w-full'
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}

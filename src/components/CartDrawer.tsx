@@ -495,25 +495,28 @@ export function CartDrawer({
 
     setIsSubmitting(true);
     try {
-      // Ensure signed HttpOnly consent cookie is issued before order submission
-      if (!hasServerConsent) {
-        const accepted = await acceptPrivacyConsent();
-        if (!accepted) {
-          setFormError('Could not save your privacy & cookie consent. Please retry.');
-          return;
-        }
-        setHasServerConsent(true);
-      }
+      // Run consent cookie issuance and checkout guard priming in parallel for faster checkout
+      const needConsent = !hasServerConsent;
+      const needGuard = !solvedGuardRef.current || solvedGuardRef.current.expiresAt < Date.now() + 15_000;
 
-      // Ensure invisible anti-bot cryptographic handshake is ready (and respects 1.2s min timing)
-      let guard = solvedGuardRef.current;
+      const [consentOk, primedGuard] = await Promise.all([
+        needConsent ? acceptPrivacyConsent() : Promise.resolve(true),
+        needGuard
+          ? guardSolvingPromiseRef.current
+            ? guardSolvingPromiseRef.current
+            : primeCheckoutGuard()
+          : Promise.resolve(solvedGuardRef.current),
+      ]);
+
+      if (!consentOk) {
+        setFormError('Could not save your privacy & cookie consent. Please retry.');
+        return;
+      }
+      if (needConsent) setHasServerConsent(true);
+
+      let guard = primedGuard;
       if (!guard || guard.expiresAt < Date.now() + 15_000) {
-        guard = guardSolvingPromiseRef.current
-          ? await guardSolvingPromiseRef.current
-          : await primeCheckoutGuard();
-        if (!guard || guard.expiresAt < Date.now() + 15_000) {
-          guard = await primeCheckoutGuard();
-        }
+        guard = await primeCheckoutGuard();
       }
       if (!guard) {
         setFormError('Security verification could not initialize. Please tap Place Order again.');
