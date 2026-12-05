@@ -16,6 +16,10 @@ export function AdminInstallButton({ dark }: { dark: boolean }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const manifestLink = document.querySelector('link[rel="manifest"]');
+    if (manifestLink && manifestLink.getAttribute('href') !== '/admin/manifest.webmanifest') {
+      manifestLink.setAttribute('href', '/admin/manifest.webmanifest');
+    }
     const nav = navigator as Navigator & { standalone?: boolean };
     const standalone =
       window.matchMedia?.('(display-mode: standalone)').matches === true ||

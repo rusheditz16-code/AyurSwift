@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 export function GET() {
   const manifest = {
+    id: '/admin',
     name: 'AyurSwift Admin Hub',
     short_name: 'AyurSwift Admin',
     description: 'AyurSwift Dark-Store Command & Order Dispatch App',
