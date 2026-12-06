@@ -8,8 +8,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Product } from '@/types';
-import { isVerifiedProductImageUrl } from '@/lib/initialData';
-import { MedicinePackVisual } from '@/components/MedicinePackVisual';
+import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
+import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeroAnimatedShowcaseProps {
   products: Product[];
@@ -49,6 +49,7 @@ export function HeroAnimatedShowcase({
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (spotlightPool.length <= 1 || isPaused) return;
@@ -66,7 +67,8 @@ export function HeroAnimatedShowcase({
     currentDeal.mrp > currentDeal.sellingPrice
       ? Math.round(((currentDeal.mrp - currentDeal.sellingPrice) / currentDeal.mrp) * 100)
       : 0;
-  const showCurrentPhoto = isVerifiedProductImageUrl(currentDeal.imageUrl);
+  const showCurrentPhoto =
+    isVerifiedProductImageUrl(currentDeal.imageUrl) && !failedImages[currentDeal.id];
 
   const handleQuickAdd = (prod: Product) => {
     onAddToCart(prod);
@@ -109,12 +111,16 @@ export function HeroAnimatedShowcase({
               alt={`${currentDeal.name} (${currentDeal.packSize})`}
               width={112}
               height={112}
+              loading="eager"
               fetchPriority="high"
               decoding="async"
+              onError={() =>
+                setFailedImages((prev) => ({ ...prev, [currentDeal.id]: true }))
+              }
               className="w-full h-full object-contain object-center"
             />
           ) : (
-            <MedicinePackVisual product={currentDeal} className="w-full h-full" />
+            <LazyMedicinePackVisual product={currentDeal} className="w-full h-full" />
           )}
         </button>
 

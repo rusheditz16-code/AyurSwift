@@ -90,7 +90,7 @@ export function AdminSidebar({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src={collapsed && !isMobile ? '/ayurswift-icon.png' : '/ayurswift-logo.png'}
+              src={collapsed && !isMobile ? '/ayurswift-icon-96.png' : '/ayurswift-logo.png'}
               alt="AyurSwift"
               className={collapsed && !isMobile ? 'h-8 w-8 object-contain' : 'h-7 w-auto object-contain'}
             />
@@ -220,6 +220,7 @@ export function AdminSidebar({
 
         <Link
           href="/"
+          prefetch={false}
           className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
             dark
               ? 'text-slate-400 hover:bg-slate-800 hover:text-white'

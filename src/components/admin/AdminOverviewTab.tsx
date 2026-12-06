@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Order, Product } from '@/types';
 import { AdminTab } from '@/components/admin/AdminSidebar';
-import { getIstDateKey } from '@/lib/store';
+import { getIstDateKey } from '@/lib/adminStore';
 import type { AnalyticsSummary } from '@/lib/analyticsStore';
 
 interface AdminOverviewTabProps {

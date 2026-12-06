@@ -93,7 +93,7 @@ export function ProductShelf({
           ref={scrollRef}
           className="flex gap-3 sm:gap-3.5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1.5 -mx-3 px-3 sm:mx-0 sm:px-0"
         >
-          {products.map((product) => {
+          {products.map((product, idx) => {
             const qty = cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
             return (
               <div key={product.id} className="snap-start">
@@ -106,6 +106,7 @@ export function ProductShelf({
                   onBuyNow={onBuyNow}
                   dispatchType={dispatchType}
                   compact
+                  priority={idx < 4}
                 />
               </div>
             );

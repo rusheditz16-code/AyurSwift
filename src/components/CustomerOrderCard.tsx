@@ -16,7 +16,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { MerchantSettings, Order } from '@/types';
-import { submitOrderUtr } from '@/lib/store';
+import { submitOrderUtr } from '@/lib/storefrontStore';
 import {
   formatDeliverySlotForDisplay,
   getSlotPaymentDeadlineText,

@@ -64,20 +64,15 @@ export function AnalyticsTracker() {
         .catch(() => {});
     };
 
-    const standalone = isRunningStandalone();
-    try {
-      if (standalone && localStorage.getItem('ayurswift_install_reported') !== '1') {
-        sendPing('install', () => {
-          try {
-            localStorage.setItem('ayurswift_install_reported', '1');
-          } catch {}
-        });
-      } else {
-        sendPing('heartbeat');
-      }
-    } catch {
-      sendPing('heartbeat');
-    }
+    let cancelled = false;
+    let idleId: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
 
     const onAppInstalled = () => {
       sendPing('install', () => {
@@ -93,14 +88,51 @@ export function AnalyticsTracker() {
       }
     };
 
+    const startTracking = () => {
+      if (cancelled) return;
+      const standalone = isRunningStandalone();
+      try {
+        if (standalone && localStorage.getItem('ayurswift_install_reported') !== '1') {
+          sendPing('install', () => {
+            try {
+              localStorage.setItem('ayurswift_install_reported', '1');
+            } catch {}
+          });
+        } else {
+          sendPing('heartbeat');
+        }
+      } catch {
+        sendPing('heartbeat');
+      }
+
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      interval = setInterval(() => sendPing('heartbeat'), 45_000);
+    };
+
+    const scheduleTracking = () => {
+      if (cancelled) return;
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(startTracking, { timeout: 3000 });
+      } else {
+        fallbackTimer = setTimeout(startTracking, 2000);
+      }
+    };
+
     window.addEventListener('appinstalled', onAppInstalled);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    const interval = setInterval(() => sendPing('heartbeat'), 45_000);
+    if (document.readyState === 'complete') {
+      scheduleTracking();
+    } else {
+      window.addEventListener('load', scheduleTracking, { once: true });
+    }
 
     return () => {
+      cancelled = true;
+      window.removeEventListener('load', scheduleTracking);
       window.removeEventListener('appinstalled', onAppInstalled);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      clearInterval(interval);
+      if (idleId !== null) win.cancelIdleCallback?.(idleId);
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+      if (interval !== null) clearInterval(interval);
     };
   }, [pathname]);
 

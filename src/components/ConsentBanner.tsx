@@ -21,11 +21,35 @@ export function ConsentBanner() {
 
   useEffect(() => {
     let active = true;
-    checkPrivacyConsentStatus().then((accepted) => {
-      if (active && !accepted) {
-        setVisible(true);
+    let idleId: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let hasLocalConsent = false;
+    try {
+      hasLocalConsent = Boolean(localStorage.getItem('ayurswift_consent_v1'));
+    } catch {}
+
+    const runConsentCheck = () => {
+      if (!active || hasLocalConsent) return;
+      checkPrivacyConsentStatus().then((accepted) => {
+        if (active && !accepted) {
+          setVisible(true);
+        }
+      });
+    };
+
+    if (!hasLocalConsent) {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(runConsentCheck, { timeout: 2500 });
+      } else {
+        fallbackTimer = setTimeout(runConsentCheck, 1500);
       }
-    });
+    }
 
     const onAccepted = () => {
       setVisible(false);
@@ -33,6 +57,8 @@ export function ConsentBanner() {
     window.addEventListener(CONSENT_EVENT_NAME, onAccepted);
     return () => {
       active = false;
+      if (idleId !== null) win.cancelIdleCallback?.(idleId);
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
       window.removeEventListener(CONSENT_EVENT_NAME, onAccepted);
     };
   }, []);
@@ -72,6 +98,7 @@ export function ConsentBanner() {
               We use strictly essential anti-bot security cookies (zero ad trackers) and your order info under India&apos;s DPDP Act. Required to place or track orders.{' '}
               <Link
                 href="/privacy"
+                prefetch={false}
                 className="text-emerald-300 hover:text-emerald-200 underline font-semibold"
               >
                 Privacy Policy
@@ -79,6 +106,7 @@ export function ConsentBanner() {
               &bull;{' '}
               <Link
                 href="/terms"
+                prefetch={false}
                 className="text-emerald-300 hover:text-emerald-200 underline font-semibold"
               >
                 Terms

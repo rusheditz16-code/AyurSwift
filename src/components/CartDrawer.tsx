@@ -27,7 +27,7 @@ import {
   MerchantSettings,
   Product,
 } from '@/types';
-import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
+import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import {
   isGujaratPincode,
   isValidIndianGstin,
@@ -1282,11 +1282,11 @@ export function CartDrawer({
                     <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
                     <span>
                       Protected checkout • Privacy Policy &amp; essential security cookie active (
-                      <Link href="/privacy" className="text-[#0C831F] font-semibold underline">
+                      <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-semibold underline">
                         Privacy
                       </Link>
                       {' / '}
-                      <Link href="/terms" className="text-[#0C831F] font-semibold underline">
+                      <Link href="/terms" prefetch={false} className="text-[#0C831F] font-semibold underline">
                         Terms
                       </Link>
                       )
@@ -1305,11 +1305,11 @@ export function CartDrawer({
                     />
                     <span className="leading-snug">
                       I am 18+ (India) and accept AyurSwift&apos;s{' '}
-                      <Link href="/privacy" className="text-[#0C831F] font-bold underline">
+                      <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-bold underline">
                         Privacy Policy
                       </Link>
                       ,{' '}
-                      <Link href="/terms" className="text-[#0C831F] font-bold underline">
+                      <Link href="/terms" prefetch={false} className="text-[#0C831F] font-bold underline">
                         Terms
                       </Link>{' '}
                       &amp; essential anti-bot security cookies.

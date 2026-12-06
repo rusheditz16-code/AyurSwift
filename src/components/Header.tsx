@@ -18,10 +18,10 @@ import {
   MapPin,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
-import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
+import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
 import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
-import { MedicinePackVisual } from '@/components/MedicinePackVisual';
+import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeaderProps {
   cart: CartItem[];
@@ -223,6 +223,7 @@ export function Header({
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
           <Link
             href="/"
+            prefetch={false}
             className="flex items-center shrink-0 group py-0.5 rounded-lg"
             aria-label="AyurSwift Home"
           >
@@ -230,8 +231,7 @@ export function Header({
               src="/ayurswift-logo.png"
               alt="AyurSwift — Tradition Meets Speed"
               width={136}
-              height={34}
-              fetchPriority="high"
+              height={35}
               decoding="async"
               className="h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
             />
@@ -485,7 +485,7 @@ export function Header({
                                       className="w-full h-full object-contain object-center"
                                     />
                                   ) : (
-                                    <MedicinePackVisual product={item} compact className="w-full h-full" />
+                                    <LazyMedicinePackVisual product={item} compact className="w-full h-full" />
                                   )}
                                 </div>
                                 <div className="min-w-0">

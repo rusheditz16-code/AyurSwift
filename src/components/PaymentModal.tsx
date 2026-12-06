@@ -21,7 +21,7 @@ import {
   getStoredOrders,
   saveStoredOrders,
   submitOrderUtr,
-} from '@/lib/store';
+} from '@/lib/storefrontStore';
 import { generateQrDataUrl } from '@/lib/qrSvg';
 import {
   formatDeliverySlotForDisplay,

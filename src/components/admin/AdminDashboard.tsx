@@ -1,43 +1,82 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { Product, Order, MerchantSettings } from '@/types';
-import { DEFAULT_SETTINGS } from '@/lib/initialData';
-import { InvoiceModal } from '@/components/InvoiceModal';
-import { printThermalReceipt } from '@/lib/thermalPrint';
+import { DEFAULT_SETTINGS } from '@/lib/storeConfig';
 import { AdminAuthPortal } from '@/components/admin/AdminAuthPortal';
-import { AdminSidebar, AdminTab } from '@/components/admin/AdminSidebar';
-import { AdminTopbar } from '@/components/admin/AdminTopbar';
-import { AdminOverviewTab } from '@/components/admin/AdminOverviewTab';
-import { AdminDispatchTab } from '@/components/admin/AdminDispatchTab';
-import { AdminInventoryTab } from '@/components/admin/AdminInventoryTab';
-import { AdminProductDrawer } from '@/components/admin/AdminProductDrawer';
-import { AdminCreateOrderModal } from '@/components/admin/AdminCreateOrderModal';
-import { AdminSettingsTab } from '@/components/admin/AdminSettingsTab';
-import { AdminSecurityTab } from '@/components/admin/AdminSecurityTab';
-import { AdminSupabaseTab } from '@/components/admin/AdminSupabaseTab';
-import { AdminPushAlertBar } from '@/components/admin/AdminPushAlertBar';
+import type { AdminTab } from '@/components/admin/AdminSidebar';
 import { ShieldCheck, Lock, X, Loader2 } from 'lucide-react';
-import { runPasskeyAuthentication } from '@/lib/webauthnClient';
 import {
   getStoredProducts,
   saveStoredProducts,
   getStoredOrders,
   saveStoredOrders,
   getStoredSettings,
+  broadcastCatalogChange,
+  fetchLiveCatalogFromServer,
+  fetchLiveSettingsFromServer,
+} from '@/lib/storefrontStore';
+import {
   formatRapidoDropText,
   generateSmartAdminWhatsAppUrl,
-  broadcastCatalogChange,
   patchProductOnServer,
   syncProductToServer,
   deleteProductOnServer,
-  fetchLiveCatalogFromServer,
-  fetchLiveSettingsFromServer,
   saveSettingsToServer,
   restoreStarterCatalogOnServer,
   exportOrdersToCsv,
   getIstDateKey,
-} from '@/lib/store';
+} from '@/lib/adminStore';
+
+const InvoiceModal = dynamic(
+  () => import('@/components/InvoiceModal').then((m) => m.InvoiceModal),
+  { ssr: false }
+);
+const AdminSidebar = dynamic(
+  () => import('@/components/admin/AdminSidebar').then((m) => m.AdminSidebar),
+  { ssr: false }
+);
+const AdminTopbar = dynamic(
+  () => import('@/components/admin/AdminTopbar').then((m) => m.AdminTopbar),
+  { ssr: false }
+);
+const AdminOverviewTab = dynamic(
+  () => import('@/components/admin/AdminOverviewTab').then((m) => m.AdminOverviewTab),
+  { ssr: false }
+);
+const AdminDispatchTab = dynamic(
+  () => import('@/components/admin/AdminDispatchTab').then((m) => m.AdminDispatchTab),
+  { ssr: false }
+);
+const AdminInventoryTab = dynamic(
+  () => import('@/components/admin/AdminInventoryTab').then((m) => m.AdminInventoryTab),
+  { ssr: false }
+);
+const AdminProductDrawer = dynamic(
+  () => import('@/components/admin/AdminProductDrawer').then((m) => m.AdminProductDrawer),
+  { ssr: false }
+);
+const AdminCreateOrderModal = dynamic(
+  () => import('@/components/admin/AdminCreateOrderModal').then((m) => m.AdminCreateOrderModal),
+  { ssr: false }
+);
+const AdminSettingsTab = dynamic(
+  () => import('@/components/admin/AdminSettingsTab').then((m) => m.AdminSettingsTab),
+  { ssr: false }
+);
+const AdminSecurityTab = dynamic(
+  () => import('@/components/admin/AdminSecurityTab').then((m) => m.AdminSecurityTab),
+  { ssr: false }
+);
+const AdminSupabaseTab = dynamic(
+  () => import('@/components/admin/AdminSupabaseTab').then((m) => m.AdminSupabaseTab),
+  { ssr: false }
+);
+const AdminPushAlertBar = dynamic(
+  () => import('@/components/admin/AdminPushAlertBar').then((m) => m.AdminPushAlertBar),
+  { ssr: false }
+);
 
 /**
  * Normalizes & compresses uploaded product photos onto a uniform 720x720 square white studio canvas
@@ -211,16 +250,11 @@ export function AdminDashboard() {
     toastTimerRef.current = setTimeout(() => setActionToast(null), 2800);
   }, []);
 
-  // Initial load + theme + server-verified session check
+  // Initial theme + server-verified session check (defer heavy catalog/order/settings reads until authenticated)
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
-      setProducts(getStoredProducts());
-      const localOrders = getStoredOrders();
-      setOrders(localOrders);
-      prevOrderCountRef.current = localOrders.length;
-      setSettings(getStoredSettings());
       try {
         if (localStorage.getItem('ayurswift_admin_theme') === 'dark') {
           setDark(true);
@@ -234,10 +268,6 @@ export function AdminDashboard() {
         sessionStorage.removeItem('ayurswift_admin_session');
         sessionStorage.removeItem('ayurswift_admin_email');
       } catch {}
-    });
-
-    fetchLiveSettingsFromServer(true).then((liveSettings) => {
-      if (active && liveSettings) setSettings(liveSettings);
     });
 
     fetch('/api/admin/auth')
@@ -347,14 +377,22 @@ export function AdminDashboard() {
     }
   }, []);
 
-  // Load orders & authoritative products when authenticated + visibility-aware 5s polling
+  // Load orders, settings & authoritative products when authenticated + visibility-aware 5s polling
   useEffect(() => {
     if (!isAuthenticated) return;
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
+      setProducts(getStoredProducts());
+      const localOrders = getStoredOrders();
+      setOrders(localOrders);
+      prevOrderCountRef.current = localOrders.length;
+      setSettings(getStoredSettings());
       void refreshOrders();
       void refreshCatalog();
+      fetchLiveSettingsFromServer(true).then((liveSettings) => {
+        if (active && liveSettings) setSettings(liveSettings);
+      });
     });
     if (!isLiveSync) {
       return () => {
@@ -446,6 +484,7 @@ export function AdminDashboard() {
         return;
       }
 
+      const { runPasskeyAuthentication } = await import('@/lib/webauthnClient');
       const assertion = await runPasskeyAuthentication(optData.options);
 
       const verifyRes = await fetch('/api/admin/passkey', {
@@ -1109,7 +1148,8 @@ export function AdminDashboard() {
     setBillFormat(format);
   };
 
-  const handleQuickThermalPrint = (order: Order) => {
+  const handleQuickThermalPrint = async (order: Order) => {
+    const { printThermalReceipt } = await import('@/lib/thermalPrint');
     printThermalReceipt(order, settings, { compactMode: true, showLogo: true });
   };
 
@@ -1358,50 +1398,56 @@ export function AdminDashboard() {
         </main>
       </div>
 
-      <AdminProductDrawer
-        isOpen={showAddDrawer}
-        editingProductId={editingProductId}
-        newProd={newProd}
-        onChangeProd={setNewProd}
-        existingBrands={Array.from(new Set(products.map((p) => p.brand).filter(Boolean)))}
-        existingCategories={Array.from(new Set(products.map((p) => p.category).filter(Boolean)))}
-        uploadedImages={uploadedImages}
-        imageUrlInput={imageUrlInput}
-        onImageUrlInputChange={setImageUrlInput}
-        fileInputRef={fileInputRef}
-        onMultipleImageFiles={handleMultipleImageFiles}
-        onAddImageUrl={handleAddImageUrl}
-        onSetPrimaryImage={handleSetPrimaryImage}
-        onRemoveImage={handleRemoveImageAtIndex}
-        onSubmit={handleSaveProductSubmit}
-        onClose={() => setShowAddDrawer(false)}
-        isSaving={isSavingProduct}
-        dark={dark}
-      />
+      {showAddDrawer && (
+        <AdminProductDrawer
+          isOpen={showAddDrawer}
+          editingProductId={editingProductId}
+          newProd={newProd}
+          onChangeProd={setNewProd}
+          existingBrands={Array.from(new Set(products.map((p) => p.brand).filter(Boolean)))}
+          existingCategories={Array.from(new Set(products.map((p) => p.category).filter(Boolean)))}
+          uploadedImages={uploadedImages}
+          imageUrlInput={imageUrlInput}
+          onImageUrlInputChange={setImageUrlInput}
+          fileInputRef={fileInputRef}
+          onMultipleImageFiles={handleMultipleImageFiles}
+          onAddImageUrl={handleAddImageUrl}
+          onSetPrimaryImage={handleSetPrimaryImage}
+          onRemoveImage={handleRemoveImageAtIndex}
+          onSubmit={handleSaveProductSubmit}
+          onClose={() => setShowAddDrawer(false)}
+          isSaving={isSavingProduct}
+          dark={dark}
+        />
+      )}
 
-      <InvoiceModal
-        order={selectedBillOrder}
-        isOpen={Boolean(selectedBillOrder)}
-        onClose={() => setSelectedBillOrder(null)}
-        initialFormat={billFormat}
-        settings={settings}
-      />
+      {Boolean(selectedBillOrder) && (
+        <InvoiceModal
+          order={selectedBillOrder}
+          isOpen={Boolean(selectedBillOrder)}
+          onClose={() => setSelectedBillOrder(null)}
+          initialFormat={billFormat}
+          settings={settings}
+        />
+      )}
 
-      <AdminCreateOrderModal
-        isOpen={showCreateOrderModal}
-        onClose={() => setShowCreateOrderModal(false)}
-        products={products}
-        settings={settings}
-        onOrderCreated={(newOrder) => {
-          const updated = [newOrder, ...orders.filter((o) => o.id !== newOrder.id)];
-          setOrders(updated);
-          saveStoredOrders(updated);
-          prevOrderCountRef.current = updated.length;
-          showToast('success', `Phone order ${newOrder.id} added to queue`);
-        }}
-        onPrintBill={(ord) => handleOpenBill(ord, 'THERMAL')}
-        dark={dark}
-      />
+      {showCreateOrderModal && (
+        <AdminCreateOrderModal
+          isOpen={showCreateOrderModal}
+          onClose={() => setShowCreateOrderModal(false)}
+          products={products}
+          settings={settings}
+          onOrderCreated={(newOrder) => {
+            const updated = [newOrder, ...orders.filter((o) => o.id !== newOrder.id)];
+            setOrders(updated);
+            saveStoredOrders(updated);
+            prevOrderCountRef.current = updated.length;
+            showToast('success', `Phone order ${newOrder.id} added to queue`);
+          }}
+          onPrintBill={(ord) => handleOpenBill(ord, 'THERMAL')}
+          dark={dark}
+        />
+      )}
 
       {showStepUpModal && (
         <div

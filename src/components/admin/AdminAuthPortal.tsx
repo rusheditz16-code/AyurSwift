@@ -655,6 +655,7 @@ export function AdminAuthPortal({
         >
           <Link
             href="/"
+            prefetch={false}
             className={`inline-flex items-center gap-1.5 font-bold transition-colors ${
               dark
                 ? 'text-slate-400 hover:text-emerald-400'

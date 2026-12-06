@@ -22,7 +22,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { Product } from '@/types';
-import { broadcastCatalogChange } from '@/lib/store';
+import { broadcastCatalogChange } from '@/lib/storefrontStore';
 import type { SupabaseDiagnosticsPayload } from '@/app/api/admin/supabase/route';
 
 interface AdminSupabaseTabProps {

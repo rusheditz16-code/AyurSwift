@@ -1,17 +1,11 @@
 /* AyurSwift Service Worker — Instant App Shell, Immutable Assets, Offline Fallback & Web Push */
 
 const IMG_CACHE_NAME = 'ayurswift-img-cache-v1';
-const SHELL_CACHE_NAME = 'ayurswift-shell-v2';
+const SHELL_CACHE_NAME = 'ayurswift-shell-v3';
 const MAX_CACHED_IMAGES = 200;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE_NAME)
-      .then((cache) => cache.addAll(['/', '/ayurswift-icon.png', '/ayurswift-logo.png']))
-      .catch(() => {})
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -68,7 +62,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Non-hashed brand icons/logos -> stale-while-revalidate so updates propagate automatically
-  if (reqUrl.pathname === '/ayurswift-icon.png' || reqUrl.pathname === '/ayurswift-logo.png') {
+  if (
+    reqUrl.pathname === '/ayurswift-icon.png' ||
+    reqUrl.pathname === '/ayurswift-icon-96.png' ||
+    reqUrl.pathname === '/ayurswift-logo.png'
+  ) {
     event.respondWith(
       caches.open(SHELL_CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(event.request);

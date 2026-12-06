@@ -24,7 +24,7 @@ import {
   saveStoredOrders,
   lookupOrdersCrossDevice,
   syncOrderStatuses,
-} from '@/lib/store';
+} from '@/lib/storefrontStore';
 import {
   acceptPrivacyConsent,
   checkPrivacyConsentStatus,
@@ -356,7 +356,7 @@ export function AccountModal({
                     <ShieldCheck className="w-4 h-4 text-[#0C831F] shrink-0 mt-0.5" />
                     <span className="text-gray-800 leading-snug">
                       Accept our{' '}
-                      <Link href="/privacy" className="text-[#0C831F] font-bold underline">
+                      <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-bold underline">
                         Privacy Policy
                       </Link>{' '}
                       &amp; essential security cookies to search live orders.
@@ -557,10 +557,10 @@ export function AccountModal({
 
                 <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px]">
                   <div className="flex items-center gap-3 font-semibold">
-                    <Link href="/privacy" onClick={onClose} className="text-[#0C831F] hover:underline">
+                    <Link href="/privacy" prefetch={false} onClick={onClose} className="text-[#0C831F] hover:underline">
                       Privacy Policy
                     </Link>
-                    <Link href="/terms" onClick={onClose} className="text-[#0C831F] hover:underline">
+                    <Link href="/terms" prefetch={false} onClick={onClose} className="text-[#0C831F] hover:underline">
                       Terms &amp; Refunds
                     </Link>
                   </div>

@@ -3,8 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, Minus, ShoppingCart } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
-import { isVerifiedProductImageUrl } from '@/lib/initialData';
-import { MedicinePackVisual } from '@/components/MedicinePackVisual';
+import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
+import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +15,7 @@ interface ProductCardProps {
   onBuyNow?: (product: Product) => void;
   dispatchType?: DeliveryType;
   compact?: boolean;
+  priority?: boolean;
 }
 
 export const ProductCard = React.memo(function ProductCard({
@@ -25,6 +26,7 @@ export const ProductCard = React.memo(function ProductCard({
   onViewDetails,
   onBuyNow,
   compact = false,
+  priority = false,
 }: ProductCardProps) {
   const [imgState, setImgState] = useState<{
     key: string;
@@ -58,7 +60,9 @@ export const ProductCard = React.memo(function ProductCard({
 
   return (
     <article
-      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative [content-visibility:auto] [contain-intrinsic-size:290px] ${
+      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative ${
+        priority ? '' : '[content-visibility:auto] [contain-intrinsic-size:290px]'
+      } ${
         compact ? 'w-[200px] sm:w-[228px] shrink-0 snap-start' : 'w-full'
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
@@ -75,7 +79,7 @@ export const ProductCard = React.memo(function ProductCard({
           type="button"
           onClick={() => onViewDetails(product)}
           aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-          className="w-full h-full flex items-center justify-center p-3.5 sm:p-4 cursor-pointer text-left"
+          className="w-full h-full flex items-center justify-center p-2.5 sm:p-3 cursor-pointer text-left"
         >
           {showPhoto ? (
             <img
@@ -83,7 +87,8 @@ export const ProductCard = React.memo(function ProductCard({
               alt={`${product.name} (${product.packSize}) by ${product.brand}`}
               width={400}
               height={400}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
               decoding="async"
               onError={() =>
                 setImgState((prev) => ({
@@ -92,10 +97,10 @@ export const ProductCard = React.memo(function ProductCard({
                   failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
                 }))
               }
-              className="w-full h-full max-w-full max-h-full object-contain object-center transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+              className="w-full h-full max-w-full max-h-full object-cover object-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <MedicinePackVisual
+            <LazyMedicinePackVisual
               product={product}
               className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />

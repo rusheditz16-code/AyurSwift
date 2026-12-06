@@ -172,7 +172,7 @@ export async function fetchUncachedSettingsFromDb(): Promise<MerchantSettings> {
 export async function getCachedPublicSettings(): Promise<MerchantSettings> {
   'use cache';
   cacheTag(PUBLIC_SETTINGS_TAG);
-  cacheLife({ stale: 30, revalidate: 60, expire: 600 });
+  cacheLife({ stale: 300, revalidate: 60, expire: 600 });
 
   return fetchUncachedSettingsFromDb();
 }

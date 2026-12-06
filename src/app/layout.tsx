@@ -6,8 +6,9 @@ import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: 'variable',
   display: 'swap',
+  preload: true,
   variable: '--font-jakarta',
 });
 
@@ -41,8 +42,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: '/ayurswift-logo.png',
-        width: 1200,
-        height: 630,
+        width: 272,
+        height: 70,
         alt: 'AyurSwift — Tradition Meets Speed',
       },
     ],
@@ -55,7 +56,7 @@ export const metadata: Metadata = {
     images: ['/ayurswift-logo.png'],
   },
   icons: {
-    icon: '/ayurswift-icon.png',
+    icon: '/ayurswift-icon-96.png',
     apple: '/ayurswift-icon.png',
   },
 };

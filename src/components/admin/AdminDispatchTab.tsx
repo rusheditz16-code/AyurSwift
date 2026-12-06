@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Order } from '@/types';
 import { AdminOrderCard } from '@/components/admin/AdminOrderCard';
-import { groupOrdersByDate, getDailyOrderStats, getIstDateKey } from '@/lib/store';
+import { groupOrdersByDate, getDailyOrderStats, getIstDateKey } from '@/lib/adminStore';
 import { DELIVERY_SLOTS } from '@/lib/deliverySlots';
 
 interface AdminDispatchTabProps {

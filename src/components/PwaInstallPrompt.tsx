@@ -107,8 +107,11 @@ export function PwaInstallPrompt() {
       <div className="pointer-events-auto bg-[#0F291E] text-white rounded-2xl shadow-2xl border border-emerald-700/60 p-3 flex flex-col gap-2.5">
         <div className="flex items-center gap-3">
           <img
-            src="/ayurswift-icon.png"
+            src="/ayurswift-icon-96.png"
             alt="AyurSwift"
+            width={40}
+            height={40}
+            decoding="async"
             className="w-10 h-10 rounded-xl bg-white p-0.5 shrink-0 shadow-xs"
           />
           <div className="min-w-0 flex-1">
