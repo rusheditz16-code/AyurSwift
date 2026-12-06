@@ -63,8 +63,8 @@ export const ProductCard = React.memo(function ProductCard({
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
-      {/* Clean Studio Packshot Stage */}
-      <div className="relative w-full h-44 sm:h-48 bg-gradient-to-b from-[#FAF8F4]/80 via-white to-[#FAF8F4]/60 border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
+      {/* Uniform 1:1 Studio Packshot Stage (Zero Cropping, Consistent Size) */}
+      <div className="relative w-full aspect-square bg-white border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
         {discountPercent > 0 && (
           <span className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
             {discountPercent}% OFF
@@ -75,7 +75,7 @@ export const ProductCard = React.memo(function ProductCard({
           type="button"
           onClick={() => onViewDetails(product)}
           aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-          className="w-full h-full flex items-center justify-center p-2.5 sm:p-3 cursor-pointer text-left"
+          className="w-full h-full flex items-center justify-center p-3.5 sm:p-4 cursor-pointer text-left"
         >
           {showPhoto ? (
             <img
@@ -92,7 +92,7 @@ export const ProductCard = React.memo(function ProductCard({
                   failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
                 }))
               }
-              className="w-full h-full object-contain object-center drop-shadow-[0_4px_10px_rgba(27,42,33,0.06)] transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+              className="w-full h-full max-w-full max-h-full object-contain object-center transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             />
           ) : (
             <MedicinePackVisual

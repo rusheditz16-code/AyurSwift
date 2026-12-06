@@ -40,9 +40,8 @@ import {
 } from '@/lib/store';
 
 /**
- * Compresses & resizes uploaded product photos via Canvas (max 720px, WebP 0.68)
- * so phone photos (2-5MB) shrink to ~30-60KB, load instantly on storefront, and
- * keep database & bucket storage lean.
+ * Normalizes & compresses uploaded product photos onto a uniform 720x720 square white studio canvas
+ * (object-contain with 5% padding — zero cropping/cutting, consistent visual size across all SKUs).
  */
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -53,33 +52,31 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const MAX_DIM = 720;
-        let { width, height } = img;
-        if (width > MAX_DIM || height > MAX_DIM) {
-          if (width >= height) {
-            height = Math.round((height * MAX_DIM) / width);
-            width = MAX_DIM;
-          } else {
-            width = Math.round((width * MAX_DIM) / height);
-            height = MAX_DIM;
-          }
-        }
+        const CANVAS_SIZE = 720;
+        const PADDING = 36;
+        const maxDraw = CANVAS_SIZE - PADDING * 2;
+        const scale = Math.min(maxDraw / Math.max(1, img.width), maxDraw / Math.max(1, img.height));
+        const drawW = Math.max(1, Math.round(img.width * scale));
+        const drawH = Math.max(1, Math.round(img.height * scale));
+        const offsetX = Math.round((CANVAS_SIZE - drawW) / 2);
+        const offsetY = Math.round((CANVAS_SIZE - drawH) / 2);
+
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, width);
-        canvas.height = Math.max(1, height);
+        canvas.width = CANVAS_SIZE;
+        canvas.height = CANVAS_SIZE;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve(rawDataUrl);
           return;
         }
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const webp = canvas.toDataURL('image/webp', 0.68);
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        const webp = canvas.toDataURL('image/webp', 0.72);
         if (webp.startsWith('data:image/webp;base64,')) {
           resolve(webp);
         } else {
-          resolve(canvas.toDataURL('image/jpeg', 0.72));
+          resolve(canvas.toDataURL('image/jpeg', 0.76));
         }
       };
       img.src = rawDataUrl;

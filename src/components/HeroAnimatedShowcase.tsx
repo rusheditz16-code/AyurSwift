@@ -101,14 +101,14 @@ export function HeroAnimatedShowcase({
           type="button"
           onClick={() => onSelectProduct(currentDeal)}
           aria-label={`Inspect ${currentDeal.name} (${currentDeal.packSize})`}
-          className="relative w-[88px] h-28 sm:w-28 sm:h-32 rounded-xl bg-white border border-[#EAE2D4] flex items-center justify-center shrink-0 overflow-hidden p-2 cursor-pointer hover:border-[#0C831F]/40 transition-colors"
+          className="relative w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-white border border-[#EAE2D4] flex items-center justify-center shrink-0 overflow-hidden p-2 cursor-pointer hover:border-[#0C831F]/40 transition-colors"
         >
           {showCurrentPhoto ? (
             <img
               src={currentDeal.imageUrl}
               alt={`${currentDeal.name} (${currentDeal.packSize})`}
               width={112}
-              height={128}
+              height={112}
               fetchPriority="high"
               decoding="async"
               className="w-full h-full object-contain object-center"

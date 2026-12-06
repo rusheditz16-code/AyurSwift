@@ -190,8 +190,8 @@ export function MedicineDetailModal({
                   );
                 }
               }}
-              className={`relative bg-white rounded-2xl border border-[#E5DAC6] flex items-center justify-center h-72 sm:h-80 select-none ${
-                isZoomed ? 'overflow-auto p-3' : showVerifiedPhoto ? 'overflow-hidden p-3' : 'overflow-hidden p-5'
+              className={`relative bg-white rounded-2xl border border-[#E5DAC6] flex items-center justify-center w-full aspect-square max-h-80 mx-auto select-none ${
+                isZoomed ? 'overflow-auto p-3' : showVerifiedPhoto ? 'overflow-hidden p-4' : 'overflow-hidden p-5'
               }`}
             >
               {showVerifiedPhoto ? (
