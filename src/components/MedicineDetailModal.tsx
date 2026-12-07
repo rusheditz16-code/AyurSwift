@@ -190,8 +190,8 @@ export function MedicineDetailModal({
                   );
                 }
               }}
-              className={`relative bg-white rounded-2xl border border-[#E5DAC6] flex items-center justify-center w-full aspect-square max-h-80 mx-auto select-none ${
-                isZoomed ? 'overflow-auto p-3' : showVerifiedPhoto ? 'overflow-hidden p-4' : 'overflow-hidden p-5'
+              className={`relative bg-white rounded-2xl border border-[#E5DAC6] flex items-center justify-center w-full max-w-[320px] sm:max-w-[340px] aspect-square mx-auto select-none ${
+                isZoomed ? 'overflow-auto p-3' : showVerifiedPhoto ? 'overflow-hidden p-0' : 'overflow-hidden p-5'
               }`}
             >
               {showVerifiedPhoto ? (
@@ -208,7 +208,7 @@ export function MedicineDetailModal({
                     className={`select-none transition-all duration-300 ${
                       isZoomed
                         ? 'h-auto w-[155%] max-w-none m-auto cursor-zoom-out object-contain'
-                        : 'h-full w-full object-contain cursor-zoom-in'
+                        : 'h-full w-full object-cover cursor-zoom-in'
                     }`}
                   />
                   <button

@@ -79,8 +79,10 @@ const AdminPushAlertBar = dynamic(
 );
 
 /**
- * Normalizes & compresses uploaded product photos onto a uniform 720x720 square white studio canvas
- * (object-contain with 5% padding — zero cropping/cutting, consistent visual size across all SKUs).
+ * Normalizes & compresses uploaded product photos onto a uniform 720x720 1:1 studio canvas:
+ * - Genuine white-background studio cutouts stay centered on clean #FFFFFF without distortion.
+ * - Portrait/landscape lifestyle photos preserve 100% of the product cleanly centered while
+ *   extending left/right (or top/bottom) edges with seamless horizon-aligned studio bokeh wings.
  */
 async function compressImageToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -91,32 +93,242 @@ async function compressImageToDataUrl(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        const CANVAS_SIZE = 720;
-        const PADDING = 36;
-        const maxDraw = CANVAS_SIZE - PADDING * 2;
-        const scale = Math.min(maxDraw / Math.max(1, img.width), maxDraw / Math.max(1, img.height));
-        const drawW = Math.max(1, Math.round(img.width * scale));
-        const drawH = Math.max(1, Math.round(img.height * scale));
-        const offsetX = Math.round((CANVAS_SIZE - drawW) / 2);
-        const offsetY = Math.round((CANVAS_SIZE - drawH) / 2);
+        const SIZE = 720;
+        const w = Math.max(1, img.width);
+        const h = Math.max(1, img.height);
 
         const canvas = document.createElement('canvas');
-        canvas.width = CANVAS_SIZE;
-        canvas.height = CANVAS_SIZE;
+        canvas.width = SIZE;
+        canvas.height = SIZE;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve(rawDataUrl);
           return;
         }
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-        const webp = canvas.toDataURL('image/webp', 0.72);
-        if (webp.startsWith('data:image/webp;base64,')) {
-          resolve(webp);
-        } else {
-          resolve(canvas.toDataURL('image/jpeg', 0.76));
+
+        const encodeCanvas = () => {
+          const webp = canvas.toDataURL('image/webp', 0.8);
+          if (webp.startsWith('data:image/webp;base64,')) {
+            resolve(webp);
+          } else {
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          }
+        };
+
+        // Probe perimeter pixels on a compact offscreen canvas to detect genuine white cutouts
+        const probeW = Math.min(240, w);
+        const probeH = Math.max(1, Math.round((h / w) * probeW));
+        const probeCanvas = document.createElement('canvas');
+        probeCanvas.width = probeW;
+        probeCanvas.height = probeH;
+        const pCtx = probeCanvas.getContext('2d');
+        let isWhiteCutout = false;
+        if (pCtx) {
+          pCtx.drawImage(img, 0, 0, probeW, probeH);
+          const pData = pCtx.getImageData(0, 0, probeW, probeH).data;
+          let total = 0;
+          let white = 0;
+          const border = 3;
+          for (let y = 0; y < probeH; y++) {
+            for (let x = 0; x < probeW; x++) {
+              if (x >= border && x < probeW - border && y >= border && y < probeH - border) continue;
+              total++;
+              const idx = (y * probeW + x) * 4;
+              if (
+                pData[idx + 3] < 30 ||
+                (pData[idx] >= 245 && pData[idx + 1] >= 245 && pData[idx + 2] >= 245)
+              ) {
+                white++;
+              }
+            }
+          }
+          isWhiteCutout = total > 0 && white / total >= 0.92;
         }
+
+        if (isWhiteCutout) {
+          const maxDraw = 656;
+          const scale = Math.min(maxDraw / w, maxDraw / h);
+          const drawW = Math.max(1, Math.round(w * scale));
+          const drawH = Math.max(1, Math.round(h * scale));
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          ctx.drawImage(
+            img,
+            Math.round((SIZE - drawW) / 2),
+            Math.round((SIZE - drawH) / 2),
+            drawW,
+            drawH
+          );
+          encodeCanvas();
+          return;
+        }
+
+        if (Math.abs(w - h) <= 6) {
+          ctx.drawImage(img, 0, 0, SIZE, SIZE);
+          encodeCanvas();
+          return;
+        }
+
+        if (w < h) {
+          const scaleH = w / h < 0.62 ? 780 : SIZE;
+          const scaledW = Math.max(1, Math.round((w / h) * scaleH));
+          if (scaledW >= 714) {
+            const cropTop = Math.floor((scaleH - SIZE) / 2);
+            const srcCropTop = Math.round((cropTop / scaleH) * h);
+            const srcCropH = Math.round((SIZE / scaleH) * h);
+            ctx.drawImage(img, 0, srcCropTop, w, srcCropH, 0, 0, SIZE, SIZE);
+            encodeCanvas();
+            return;
+          }
+
+          const fgCanvas = document.createElement('canvas');
+          fgCanvas.width = scaledW;
+          fgCanvas.height = SIZE;
+          const fgCtx = fgCanvas.getContext('2d');
+          if (!fgCtx) {
+            ctx.drawImage(img, 0, 0, SIZE, SIZE);
+            encodeCanvas();
+            return;
+          }
+          const dy = Math.floor((SIZE - scaleH) / 2);
+          fgCtx.drawImage(img, 0, dy, scaledW, scaleH);
+
+          const leftX = Math.floor((SIZE - scaledW) / 2);
+          const rightX = leftX + scaledW;
+          const rightWing = SIZE - rightX;
+          const stripW = Math.min(scaledW, Math.max(16, Math.min(64, Math.round(scaledW * 0.16))));
+          const featherW = Math.min(
+            Math.floor(scaledW / 2) - 1,
+            Math.max(20, Math.min(44, Math.round(scaledW * 0.11)))
+          );
+
+          // Horizon-aligned mirrored bokeh wings
+          ctx.save();
+          ctx.fillStyle = '#F5F2EC';
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          ctx.filter = 'blur(24px)';
+          ctx.drawImage(fgCanvas, leftX, 0);
+
+          ctx.save();
+          ctx.translate(leftX + featherW, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(fgCanvas, 0, 0, stripW, SIZE, 0, 0, leftX + featherW, SIZE);
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(rightX - featherW + rightWing + featherW, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(
+            fgCanvas,
+            scaledW - stripW,
+            0,
+            stripW,
+            SIZE,
+            0,
+            0,
+            rightWing + featherW,
+            SIZE
+          );
+          ctx.restore();
+          ctx.restore();
+
+          // Cosine-feathered sharp foreground Layer 2
+          const fgImgData = fgCtx.getImageData(0, 0, scaledW, SIZE);
+          const fgData = fgImgData.data;
+          for (let y = 0; y < SIZE; y++) {
+            const rowStart = y * scaledW * 4;
+            for (let x = 0; x < featherW; x++) {
+              const weight = 0.5 * (1 - Math.cos((Math.PI * (x + 0.5)) / featherW));
+              const idxL = rowStart + x * 4 + 3;
+              const idxR = rowStart + (scaledW - 1 - x) * 4 + 3;
+              fgData[idxL] = Math.round(fgData[idxL] * weight);
+              fgData[idxR] = Math.round(fgData[idxR] * weight);
+            }
+          }
+          fgCtx.putImageData(fgImgData, 0, 0);
+          ctx.drawImage(fgCanvas, leftX, 0);
+          encodeCanvas();
+          return;
+        }
+
+        // Landscape (w > h): top/bottom horizon-aligned mirrored bokeh wings
+        const scaleW = h / w < 0.62 ? 780 : SIZE;
+        const scaledH = Math.max(1, Math.round((h / w) * scaleW));
+        if (scaledH >= 714) {
+          const cropLeft = Math.floor((scaleW - SIZE) / 2);
+          const srcCropLeft = Math.round((cropLeft / scaleW) * w);
+          const srcCropW = Math.round((SIZE / scaleW) * w);
+          ctx.drawImage(img, srcCropLeft, 0, srcCropW, h, 0, 0, SIZE, SIZE);
+          encodeCanvas();
+          return;
+        }
+
+        const fgCanvas = document.createElement('canvas');
+        fgCanvas.width = SIZE;
+        fgCanvas.height = scaledH;
+        const fgCtx = fgCanvas.getContext('2d');
+        if (!fgCtx) {
+          ctx.drawImage(img, 0, 0, SIZE, SIZE);
+          encodeCanvas();
+          return;
+        }
+        const dx = Math.floor((SIZE - scaleW) / 2);
+        fgCtx.drawImage(img, dx, 0, scaleW, scaledH);
+
+        const topY = Math.floor((SIZE - scaledH) / 2);
+        const bottomY = topY + scaledH;
+        const bottomWing = SIZE - bottomY;
+        const stripH = Math.min(scaledH, Math.max(16, Math.min(64, Math.round(scaledH * 0.16))));
+        const featherH = Math.min(
+          Math.floor(scaledH / 2) - 1,
+          Math.max(20, Math.min(44, Math.round(scaledH * 0.11)))
+        );
+
+        ctx.save();
+        ctx.fillStyle = '#F5F2EC';
+        ctx.fillRect(0, 0, SIZE, SIZE);
+        ctx.filter = 'blur(24px)';
+        ctx.drawImage(fgCanvas, 0, topY);
+
+        ctx.save();
+        ctx.translate(0, topY + featherH);
+        ctx.scale(1, -1);
+        ctx.drawImage(fgCanvas, 0, 0, SIZE, stripH, 0, 0, SIZE, topY + featherH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(0, bottomY - featherH + bottomWing + featherH);
+        ctx.scale(1, -1);
+        ctx.drawImage(
+          fgCanvas,
+          0,
+          scaledH - stripH,
+          SIZE,
+          stripH,
+          0,
+          0,
+          SIZE,
+          bottomWing + featherH
+        );
+        ctx.restore();
+        ctx.restore();
+
+        const fgImgData = fgCtx.getImageData(0, 0, SIZE, scaledH);
+        const fgData = fgImgData.data;
+        for (let y = 0; y < featherH; y++) {
+          const weight = 0.5 * (1 - Math.cos((Math.PI * (y + 0.5)) / featherH));
+          const topRow = y * SIZE * 4;
+          const botRow = (scaledH - 1 - y) * SIZE * 4;
+          for (let x = 0; x < SIZE; x++) {
+            const idxT = topRow + x * 4 + 3;
+            const idxB = botRow + x * 4 + 3;
+            fgData[idxT] = Math.round(fgData[idxT] * weight);
+            fgData[idxB] = Math.round(fgData[idxB] * weight);
+          }
+        }
+        fgCtx.putImageData(fgImgData, 0, 0);
+        ctx.drawImage(fgCanvas, 0, topY);
+        encodeCanvas();
       };
       img.src = rawDataUrl;
     };

@@ -68,54 +68,58 @@ export const ProductCard = React.memo(function ProductCard({
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
       {/* Uniform 1:1 Studio Packshot Stage (Zero Cropping, Consistent Size) */}
-      <div className="relative w-full aspect-square bg-white border-b border-[#EFEAE0] flex items-center justify-center overflow-hidden">
-        {discountPercent > 0 && (
-          <span className="absolute top-2.5 left-2.5 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
-            {discountPercent}% OFF
-          </span>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onViewDetails(product)}
-          aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-          className="w-full h-full flex items-center justify-center p-2.5 sm:p-3 cursor-pointer text-left"
-        >
-          {showPhoto ? (
-            <img
-              src={activePhotoUrl}
-              alt={`${product.name} (${product.packSize}) by ${product.brand}`}
-              width={400}
-              height={400}
-              loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : undefined}
-              decoding="async"
-              onError={() =>
-                setImgState((prev) => ({
-                  key: galleryKey,
-                  idx: prev.key === galleryKey ? prev.idx : 0,
-                  failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
-                }))
-              }
-              className="w-full h-full max-w-full max-h-full object-cover object-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-            />
-          ) : (
-            <LazyMedicinePackVisual
-              product={product}
-              className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-            />
+      <div className="pt-2.5 px-2.5 sm:pt-3 sm:px-3">
+        <div className="relative w-full aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.04] overflow-hidden">
+          {discountPercent > 0 && (
+            <span className="absolute top-2 left-2 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
+              {discountPercent}% OFF
+            </span>
           )}
-        </button>
 
-        {isLowStock && (
-          <span className="absolute bottom-2 left-2.5 z-10 bg-amber-100/95 border border-amber-300 text-amber-950 text-[9.5px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs pointer-events-none">
-            Only {product.stockQuantity} left
-          </span>
-        )}
+          <button
+            type="button"
+            onClick={() => onViewDetails(product)}
+            aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
+            className="w-full h-full flex items-center justify-center cursor-pointer text-left"
+          >
+            {showPhoto ? (
+              <img
+                src={activePhotoUrl}
+                alt={`${product.name} (${product.packSize}) by ${product.brand}`}
+                width={400}
+                height={400}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : undefined}
+                decoding="async"
+                onError={() =>
+                  setImgState((prev) => ({
+                    key: galleryKey,
+                    idx: prev.key === galleryKey ? prev.idx : 0,
+                    failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
+                  }))
+                }
+                className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+              />
+            ) : (
+              <div className="w-full h-full p-3.5 bg-white flex items-center justify-center">
+                <LazyMedicinePackVisual
+                  product={product}
+                  className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
+            )}
+          </button>
+
+          {isLowStock && (
+            <span className="absolute bottom-2 left-2 z-10 bg-amber-100/95 border border-amber-300 text-amber-950 text-[9.5px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs pointer-events-none">
+              Only {product.stockQuantity} left
+            </span>
+          )}
+        </div>
       </div>
 
       {/* High-Signal 3-Row Product Body with Exact Baseline Alignment */}
-      <div className="p-3 sm:p-3.5 flex flex-col flex-1">
+      <div className="px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-2.5 flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 mb-1 text-[10.5px] sm:text-[11px]">
           <span className="font-bold text-[#0F766E] uppercase tracking-wide truncate">
             {product.brand}
