@@ -16,12 +16,17 @@ import {
   Truck,
   TrendingUp,
   MapPin,
+  LayoutGrid,
+  Snowflake,
+  Flame,
+  Leaf,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
 import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
 import { POPULAR_SYMPTOM_CHIPS, smartSearchProducts } from '@/lib/searchUtils';
+import { getStoreTheme, STORE_THEMES, StoreThemeId } from '@/lib/storeThemes';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeaderProps {
@@ -51,6 +56,8 @@ interface HeaderProps {
   onOpenAccountModal: () => void;
   products: Product[];
   onSelectProduct: (p: Product) => void;
+  activeThemeId?: StoreThemeId;
+  onSelectTheme?: (id: StoreThemeId) => void;
 }
 
 const FALLBACK_PLACEHOLDERS = [
@@ -81,7 +88,11 @@ export function Header({
   onOpenAccountModal,
   products,
   onSelectProduct,
+  activeThemeId = 'all',
+  onSelectTheme,
 }: HeaderProps) {
+  const activeTheme = getStoreTheme(activeThemeId);
+  const isDark = activeTheme.isDarkHeader;
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -185,7 +196,9 @@ export function Header({
     'Search medicines...';
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-b border-[#E5DAC6] shadow-[0_2px_14px_rgba(27,42,33,0.05)] w-full">
+    <header
+      className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-300 ${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`}
+    >
       {/* Top Calm Utility Announcement Bar (Desktop / Tablet) */}
       <div className="hidden sm:block bg-[#1B2A21] text-[#F4EDE1] text-[11px] font-semibold">
         <div className="max-w-7xl mx-auto px-4 sm:px-5 h-7 flex items-center justify-between gap-4">
@@ -221,45 +234,73 @@ export function Header({
               width={136}
               height={35}
               decoding="async"
-              className="h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+              className={`h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] ${
+                isDark ? 'bg-white/95 rounded-lg px-1.5 py-0.5' : ''
+              }`}
             />
           </Link>
 
-          <div className="hidden sm:block h-7 w-px bg-[#DFD3BE] shrink-0" />
+          <div
+            className={`hidden sm:block h-7 w-px shrink-0 ${
+              isDark ? 'bg-emerald-300/25' : 'bg-[#DFD3BE]'
+            }`}
+          />
 
           <button
             type="button"
             onClick={onOpenLocationModal}
-            className="text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 hover:bg-[#F4EDE1]/80 transition-colors min-w-0 flex-1 md:flex-initial md:max-w-[255px]"
+            className={`text-left group cursor-pointer rounded-xl px-1.5 sm:px-2 py-1 transition-colors min-w-0 flex-1 md:flex-initial md:max-w-[255px] ${
+              isDark ? 'hover:bg-white/10' : 'hover:bg-white/60'
+            }`}
             aria-label={`Change delivery location. Currently ${currentLocation.area}, estimated ${isLocalExpress ? nextSlotCountdown?.shortText || DELIVERY_PROMISE.localTimeShort : DELIVERY_PROMISE.courierTimeShort}`}
           >
-            <div className="hidden sm:block text-[9.5px] font-bold uppercase tracking-wider text-[#6B6256] leading-none mb-0.5">
+            <div
+              className={`hidden sm:block text-[9.5px] font-bold uppercase tracking-wider leading-none mb-0.5 ${
+                isDark ? 'text-emerald-200/80' : 'text-[#6B6256]'
+              }`}
+            >
               Delivery Address
             </div>
-            <div className="flex items-center gap-1 text-[11.5px] sm:text-[13px] font-extrabold text-[#181B18] tracking-tight leading-tight">
+            <div
+              className={`flex items-center gap-1 text-[11.5px] sm:text-[13px] font-extrabold tracking-tight leading-tight ${
+                isDark ? 'text-white' : 'text-[#181B18]'
+              }`}
+            >
               {isLocalExpress ? (
                 <>
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
+                  <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                   <span className="truncate">
                     {nextSlotCountdown?.shortText || DELIVERY_PROMISE.localTimeShort}
                   </span>
                 </>
               ) : (
                 <>
-                  <Truck className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
+                  <Truck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span className="truncate">Courier {DELIVERY_PROMISE.courierTimeShort}</span>
                 </>
               )}
             </div>
-            <div className="flex items-center gap-1 text-[11px] text-[#5C5346] font-semibold mt-0.5">
-              <MapPin className="w-3 h-3 text-[#0C831F] shrink-0 hidden sm:inline" />
+            <div
+              className={`flex items-center gap-1 text-[11px] font-semibold mt-0.5 ${
+                isDark ? 'text-emerald-100/85' : 'text-[#5C5346]'
+              }`}
+            >
+              <MapPin
+                className={`w-3 h-3 shrink-0 hidden sm:inline ${
+                  isDark ? 'text-emerald-300' : 'text-[#0C831F]'
+                }`}
+              />
               <span className="truncate">
                 {currentLocation.area}
                 {currentLocation.pincode && currentLocation.pincode !== 'Other'
                   ? ` • ${currentLocation.pincode}`
                   : ''}
               </span>
-              <ChevronDown className="w-3 h-3 text-[#8A8277] group-hover:text-[#181B18] shrink-0" />
+              <ChevronDown
+                className={`w-3 h-3 shrink-0 ${
+                  isDark ? 'text-emerald-200' : 'text-[#8A8277] group-hover:text-[#181B18]'
+                }`}
+              />
             </div>
           </button>
         </div>
@@ -272,7 +313,7 @@ export function Header({
           <label htmlFor="catalog-search-input" className="sr-only">
             Search Ayurvedic medicines, brands, or health concerns
           </label>
-          <div className="w-full relative flex items-center bg-[#F4EDE1]/70 hover:bg-[#F4EDE1] focus-within:bg-white border border-[#DFD3BE] focus-within:border-[#1B2A21] focus-within:ring-2 focus-within:ring-[#1B2A21]/10 rounded-xl transition-all">
+          <div className="w-full relative flex items-center bg-white/95 hover:bg-white focus-within:bg-white border border-black/10 focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-xl shadow-2xs transition-all">
             <Search className="w-4 h-4 text-[#5C5346] ml-3 shrink-0" aria-hidden="true" />
             <div className="relative flex-1 min-w-0">
               <input
@@ -581,10 +622,14 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAccountModal}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[#4A463E] hover:text-[#181B18] hover:bg-[#F4EDE1] text-xs font-bold transition-colors cursor-pointer"
+            className={`hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              isDark
+                ? 'text-emerald-100 hover:text-white hover:bg-white/10'
+                : 'text-[#4A463E] hover:text-[#181B18] hover:bg-white/70'
+            }`}
             aria-label="Track orders and account"
           >
-            <User className="w-4 h-4 text-[#5C5346]" />
+            <User className={`w-4 h-4 ${isDark ? 'text-emerald-200' : 'text-[#5C5346]'}`} />
             <span>Orders</span>
           </button>
 
@@ -618,45 +663,80 @@ export function Header({
         </div>
       </div>
 
-      {/* Category Pill Strip */}
+      {/* Blinkit-Style Interactive Dynamic Theme Icon Tab Strip */}
       <nav
-        aria-label="Medicine Categories"
-        className="border-t border-[#E6DFD3] bg-[#F4EDE1]/65"
+        aria-label="Interactive Wellness Themes"
+        className={`border-t transition-colors duration-300 ${activeTheme.navStripBgClass}`}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-10 flex items-center justify-between gap-3">
-          <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-1">
-            <button
-              type="button"
-              onClick={() => onSelectCategory('ALL')}
-              aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
-              className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                selectedCategory === 'ALL'
-                  ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
-                  : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
-              }`}
-            >
-              All Medicines
-            </button>
-            {navCategories.map((cat) => {
-              const active = selectedCategory === cat;
+        <div className="max-w-7xl mx-auto px-2 sm:px-5 flex items-center justify-between gap-2">
+          <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+            {STORE_THEMES.map((themeItem) => {
+              const isSelected = activeThemeId === themeItem.id;
+              const IconComp =
+                themeItem.id === 'all'
+                  ? LayoutGrid
+                  : themeItem.id === 'winter'
+                  ? Snowflake
+                  : themeItem.id === 'skin'
+                  ? Sparkles
+                  : themeItem.id === 'pain'
+                  ? Flame
+                  : themeItem.id === 'digestion'
+                  ? Leaf
+                  : Tag;
               return (
                 <button
-                  key={cat}
+                  key={themeItem.id}
                   type="button"
-                  title={cat}
-                  onClick={() => onSelectCategory(cat)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`whitespace-nowrap px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                    active
-                      ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs'
-                      : 'text-[#4A463E] hover:bg-white hover:text-[#181B18]'
+                  onClick={() => {
+                    if (onSelectTheme) {
+                      onSelectTheme(themeItem.id);
+                    } else if (themeItem.id === 'all') {
+                      onSelectCategory('ALL');
+                    }
+                  }}
+                  aria-current={isSelected ? 'page' : undefined}
+                  className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                    isSelected ? activeTheme.activeTabTextClass : activeTheme.inactiveTabTextClass
                   }`}
                 >
-                  {formatShortCategoryLabel(cat)}
+                  <IconComp
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                      isSelected ? 'scale-110' : ''
+                    }`}
+                  />
+                  <span>{themeItem.tabLabel}</span>
+                  {isSelected && (
+                    <span
+                      className={`absolute bottom-0 inset-x-2 h-[3px] rounded-t-full ${activeTheme.activeTabBarClass}`}
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
+          {navCategories.length > 0 && activeThemeId === 'all' && (
+            <div className="hidden xl:flex items-center gap-1 shrink-0 pl-2 border-l border-[#E5DAC6]">
+              {navCategories.slice(0, 4).map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    title={cat}
+                    onClick={() => onSelectCategory(cat)}
+                    className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#1B2A21] text-[#FAF8F4]'
+                        : 'text-[#5C5346] hover:bg-white hover:text-[#181B18]'
+                    }`}
+                  >
+                    {formatShortCategoryLabel(cat)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </nav>
     </header>

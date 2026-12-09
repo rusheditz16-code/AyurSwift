@@ -18,6 +18,7 @@ import { CategoryFilter } from '@/components/CategoryFilter';
 import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { HeroAnimatedShowcase } from '@/components/HeroAnimatedShowcase';
+import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 const CartDrawer = dynamic(
@@ -96,6 +97,11 @@ import {
   normalizeCategoryName,
 } from '@/lib/productUtils';
 import { smartSearchProducts } from '@/lib/searchUtils';
+import {
+  filterProductsForTheme,
+  getStoreTheme,
+  StoreThemeId,
+} from '@/lib/storeThemes';
 import {
   ArrowRight,
   PhoneCall,
@@ -370,6 +376,7 @@ export function StorefrontClient({
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [activeThemeId, setActiveThemeId] = useState<StoreThemeId>('all');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
   const [selectedSymptom, setSelectedSymptom] = useState('ALL');
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL');
@@ -716,8 +723,15 @@ export function StorefrontClient({
 
   const activeDispatchType: DeliveryType = currentLocation.dispatchType || 'RAPIDO_CITY';
 
+  const activeTheme = useMemo(() => getStoreTheme(activeThemeId), [activeThemeId]);
+
+  const themeScopedProducts = useMemo(
+    () => filterProductsForTheme(inStockProducts, activeThemeId),
+    [inStockProducts, activeThemeId]
+  );
+
   const filteredProducts = useMemo(() => {
-    const result = inStockProducts.filter((p) => {
+    const result = themeScopedProducts.filter((p) => {
       if (
         selectedCategory !== 'ALL' &&
         p.category.toLowerCase() !== selectedCategory.toLowerCase()
@@ -767,7 +781,7 @@ export function StorefrontClient({
 
     return searched;
   }, [
-    inStockProducts,
+    themeScopedProducts,
     selectedCategory,
     selectedBrand,
     selectedSymptom,
@@ -776,7 +790,7 @@ export function StorefrontClient({
     sortBy,
   ]);
 
-  const filterSignature = `${selectedCategory}|${selectedBrand}|${selectedSymptom}|${selectedPriceRange}|${deferredSearchQuery.trim()}|${sortBy}`;
+  const filterSignature = `${activeThemeId}|${selectedCategory}|${selectedBrand}|${selectedSymptom}|${selectedPriceRange}|${deferredSearchQuery.trim()}|${sortBy}`;
   const visibleProductCount =
     paginationState.signature === filterSignature ? paginationState.limit : 12;
   const displayedProducts = useMemo(
@@ -938,6 +952,7 @@ export function StorefrontClient({
   }, [recentOrders, inStockProducts]);
 
   const handleResetFilters = () => {
+    setActiveThemeId('all');
     setSelectedCategory('ALL');
     setSelectedBrand('ALL');
     setSelectedSymptom('ALL');
@@ -945,6 +960,19 @@ export function StorefrontClient({
     setSearchQuery('');
     setSortBy('FEATURED');
   };
+
+  const handleSelectTheme = useCallback((nextTheme: StoreThemeId) => {
+    setActiveThemeId(nextTheme);
+    setSelectedCategory('ALL');
+    setSelectedBrand('ALL');
+    setSelectedSymptom('ALL');
+    setSelectedPriceRange('ALL');
+    setSearchQuery('');
+    setSortBy(nextTheme === 'deals' ? 'DISCOUNT_DESC' : 'FEATURED');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const scrollToCatalog = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -1120,7 +1148,9 @@ export function StorefrontClient({
       : `+${merchantPhoneClean}`;
 
   return (
-    <div className="min-h-screen bg-[#F8F6F1] text-gray-900 flex flex-col font-sans pb-36 md:pb-12">
+    <div
+      className={`min-h-screen ${activeTheme.pageBgClass} text-gray-900 flex flex-col font-sans pb-36 md:pb-12 transition-colors duration-300`}
+    >
       <Suspense fallback={null}>
         <StorefrontUrlSync
           onApplyFilters={handleApplyUrlFilters}
@@ -1162,6 +1192,8 @@ export function StorefrontClient({
         onOpenAccountModal={() => setIsAccountModalOpen(true)}
         products={products}
         onSelectProduct={handleViewDetails}
+        activeThemeId={activeThemeId}
+        onSelectTheme={handleSelectTheme}
       />
 
       {/* Main Content */}
@@ -1187,8 +1219,20 @@ export function StorefrontClient({
           </div>
         )}
 
-        {/* 2. Clean High-Trust Pharmacy Hero + Deal of the Day Spotlight */}
-        {!isFilterActive && (
+        {/* 2. Dynamic Blinkit-Style Mood Theme Showcase OR Classic High-Trust Pharmacy Hero */}
+        {!isFilterActive && activeThemeId !== 'all' ? (
+          <DynamicThemeShowcase
+            theme={activeTheme}
+            products={themeScopedProducts}
+            cartQuantityById={cartQuantityById}
+            onAddToCart={handleAddToCart}
+            onUpdateQuantity={handleUpdateQuantity}
+            onViewDetails={handleViewDetails}
+            onResetTheme={() => handleSelectTheme('all')}
+            onSwitchTheme={handleSelectTheme}
+            onExploreAll={scrollToCatalog}
+          />
+        ) : !isFilterActive && (
           <section aria-label="AyurSwift pharmacy highlights">
             <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-4 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
               <div className="lg:col-span-6 flex flex-col justify-between gap-4 relative z-10">

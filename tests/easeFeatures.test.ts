@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { smartSearchProducts } from '@/lib/searchUtils';
 import { exportInventoryToCsv, parseInventoryCsvUpdates } from '@/lib/inventoryCsv';
 import { autoSuggestProductMetadata } from '@/lib/productUtils';
+import { filterProductsForTheme, STORE_THEMES } from '@/lib/storeThemes';
 import type { Product } from '@/types';
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -136,4 +137,23 @@ test('autoSuggestProductMetadata infers accurate category, form, actives, and do
   assert.equal(iron.form, 'Syrup');
   assert.match(iron.composition, /Elemental Iron/);
   assert.match(iron.composition, /Vitamin B12/);
+});
+
+test('STORE_THEMES and filterProductsForTheme scope products accurately across mood zones', () => {
+  assert.equal(STORE_THEMES.length, 6);
+
+  const catalog: Product[] = [
+    makeProduct({ id: 'w1', name: 'Kofjit Herbal Cough Syrup', category: 'Immunity & Cold', mrp: 100, sellingPrice: 35 }),
+    makeProduct({ id: 's1', name: 'J Fresh Haldi & Chandan Soap', category: 'Skin & Hair', form: 'Other', mrp: 30, sellingPrice: 20, indications: 'Skin hygiene', composition: 'Haldi, Chandan' }),
+    makeProduct({ id: 'p1', name: 'Solar Pain Balm', category: 'Joint & Muscle Pain', form: 'Balm', mrp: 50, sellingPrice: 25, indications: 'Headache & joint pain', composition: 'Menthol' }),
+    makeProduct({ id: 'd1', name: 'L&T Pudina Capsules', category: 'Digestion & Acidity', form: 'Capsules', mrp: 20, sellingPrice: 10, indications: 'Gas and acidity', composition: 'Pudina' }),
+  ];
+
+  assert.equal(filterProductsForTheme(catalog, 'all').length, 4);
+  assert.equal(filterProductsForTheme(catalog, 'winter')[0].id, 'w1');
+  assert.equal(filterProductsForTheme(catalog, 'skin')[0].id, 's1');
+  assert.equal(filterProductsForTheme(catalog, 'pain')[0].id, 'p1');
+  assert.equal(filterProductsForTheme(catalog, 'digestion')[0].id, 'd1');
+  // Top deals ranks highest % discount first (Kofjit 65% OFF first)
+  assert.equal(filterProductsForTheme(catalog, 'deals')[0].id, 'w1');
 });
