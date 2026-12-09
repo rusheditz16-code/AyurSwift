@@ -824,7 +824,6 @@ export function StorefrontClient({
         updated = [...currentCart, { product, quantity: 1 }];
       }
       saveCart(updated);
-      showToast(`Added ${product.name}`);
     },
     [saveCart, showToast]
   );
@@ -2192,14 +2191,14 @@ export function StorefrontClient({
       {/* Non-blocking Smart DPDP Privacy Policy & Essential Security Cookie Banner */}
       <ConsentBanner />
 
-      {/* Ephemeral Accessible Status Toast */}
+      {/* Standard Accessible Status Notification (only for important notices: stock limit, reorder, location) */}
       {toastText && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-80 bg-gray-950 text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-bold flex items-center gap-2 animate-toast-in pointer-events-none whitespace-nowrap max-w-[90vw]"
+          className="fixed bottom-24 sm:bottom-6 left-1/2 sm:left-auto sm:right-6 -translate-x-1/2 sm:translate-x-0 z-80 bg-white text-[#181B18] border border-[#BBF7D0] px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-950/10 text-xs font-bold flex items-center gap-2 animate-toast-in pointer-events-none whitespace-nowrap max-w-[90vw]"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-[#0C831F] shrink-0" />
           <span className="truncate">{toastText}</span>
         </div>
       )}
