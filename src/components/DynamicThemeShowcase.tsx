@@ -20,64 +20,148 @@ interface DynamicThemeShowcaseProps {
 }
 
 function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
-  if (motif === 'snow') {
-    return (
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-45"
-        viewBox="0 0 800 220"
-        preserveAspectRatio="none"
-      >
-        <g fill="#FFFFFF">
-          <circle cx="70" cy="34" r="4" />
-          <circle cx="145" cy="68" r="2.5" />
-          <circle cx="240" cy="28" r="3.5" />
-          <circle cx="380" cy="48" r="3" />
-          <circle cx="520" cy="24" r="4" />
-          <circle cx="640" cy="62" r="2.5" />
-          <circle cx="730" cy="34" r="4.5" />
-          <circle cx="770" cy="86" r="3" />
-        </g>
-      </svg>
-    );
+  switch (motif) {
+    case 'snow':
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-70"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g fill="#FFFFFF" className="animate-theme-snow">
+            <circle cx="65" cy="30" r="4" />
+            <circle cx="155" cy="64" r="2.5" />
+            <circle cx="265" cy="24" r="3.5" />
+            <circle cx="390" cy="48" r="3" />
+            <circle cx="520" cy="22" r="4.2" />
+            <circle cx="645" cy="58" r="2.8" />
+            <circle cx="745" cy="32" r="4.5" />
+          </g>
+          <g
+            fill="#E0F2FE"
+            className="animate-theme-snow"
+            style={{ animationDelay: '1.6s' }}
+          >
+            <circle cx="110" cy="18" r="3" />
+            <circle cx="320" cy="60" r="2.5" />
+            <circle cx="465" cy="36" r="3.2" />
+            <circle cx="695" cy="20" r="3" />
+          </g>
+        </svg>
+      );
+    case 'blossom':
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-55"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g fill="#FB7185" fillOpacity="0.28" className="animate-theme-petal">
+            <ellipse cx="90" cy="38" rx="10" ry="5" transform="rotate(-24 90 38)" />
+            <ellipse cx="280" cy="26" rx="8" ry="4" transform="rotate(18 280 26)" />
+            <ellipse cx="515" cy="42" rx="11" ry="5" transform="rotate(-15 515 42)" />
+            <ellipse cx="715" cy="32" rx="9" ry="4.5" transform="rotate(28 715 32)" />
+          </g>
+          <g
+            fill="#F43F5E"
+            fillOpacity="0.18"
+            className="animate-theme-petal"
+            style={{ animationDelay: '1.8s' }}
+          >
+            <ellipse cx="185" cy="62" rx="7" ry="3.5" transform="rotate(32 185 62)" />
+            <ellipse cx="620" cy="22" rx="9" ry="4" transform="rotate(-30 620 22)" />
+          </g>
+        </svg>
+      );
+    case 'warmth':
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g className="animate-theme-warmth" style={{ transformOrigin: '680px 40px' }}>
+            <circle cx="680" cy="40" r="95" fill="#F59E0B" fillOpacity="0.18" />
+            <circle cx="680" cy="40" r="55" fill="#FBBF24" fillOpacity="0.24" />
+          </g>
+          <g
+            className="animate-theme-warmth"
+            style={{ transformOrigin: '110px 180px', animationDelay: '1.5s' }}
+          >
+            <circle cx="110" cy="180" r="80" fill="#F59E0B" fillOpacity="0.14" />
+          </g>
+        </svg>
+      );
+    case 'mint':
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-60"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g fill="#10B981" fillOpacity="0.22" className="animate-theme-mint">
+            <circle cx="95" cy="70" r="7" />
+            <circle cx="250" cy="48" r="5" />
+            <circle cx="460" cy="64" r="8" />
+            <circle cx="660" cy="42" r="6" />
+            <circle cx="750" cy="74" r="9" />
+          </g>
+        </svg>
+      );
+    case 'festive':
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g fill="#FACC15" className="animate-theme-sparkle">
+            <circle cx="75" cy="28" r="2.8" />
+            <circle cx="210" cy="48" r="2.2" />
+            <circle cx="365" cy="22" r="2.8" />
+            <circle cx="530" cy="38" r="3" />
+            <circle cx="725" cy="28" r="3.2" />
+          </g>
+          <g
+            fill="#FEF08A"
+            className="animate-theme-sparkle"
+            style={{ animationDelay: '1.2s' }}
+          >
+            <circle cx="145" cy="20" r="2" />
+            <circle cx="445" cy="52" r="2.4" />
+            <circle cx="640" cy="22" r="2.5" />
+          </g>
+          <path
+            d="M0 12 Q 200 36 400 12 T 800 12"
+            fill="none"
+            stroke="#FACC15"
+            strokeOpacity="0.35"
+            strokeWidth="1.4"
+            strokeDasharray="4 6"
+          />
+        </svg>
+      );
+    case 'leaves':
+    default:
+      return (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-40"
+          viewBox="0 0 800 220"
+          preserveAspectRatio="none"
+        >
+          <g fill="#15803D" fillOpacity="0.16" className="animate-theme-leaf">
+            <ellipse cx="710" cy="36" rx="18" ry="8" transform="rotate(-25 710 36)" />
+            <ellipse cx="110" cy="44" rx="14" ry="6" transform="rotate(20 110 44)" />
+          </g>
+        </svg>
+      );
   }
-  if (motif === 'festive') {
-    return (
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
-        viewBox="0 0 800 220"
-        preserveAspectRatio="none"
-      >
-        <g fill="#FACC15">
-          <circle cx="85" cy="30" r="3" />
-          <circle cx="195" cy="52" r="2" />
-          <circle cx="340" cy="24" r="2.5" />
-          <circle cx="490" cy="42" r="3" />
-          <circle cx="635" cy="26" r="2.5" />
-          <circle cx="745" cy="55" r="3.5" />
-        </g>
-        <path
-          d="M0 14 Q 200 44 400 14 T 800 14"
-          fill="none"
-          stroke="#FACC15"
-          strokeWidth="1.5"
-          strokeDasharray="4 6"
-        />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 w-full h-full opacity-30"
-      viewBox="0 0 800 220"
-      preserveAspectRatio="none"
-    >
-      <circle cx="740" cy="30" r="90" fill="currentColor" className="text-white/60" />
-      <circle cx="60" cy="190" r="70" fill="currentColor" className="text-white/50" />
-    </svg>
-  );
 }
 
 export function DynamicThemeShowcase({
@@ -94,61 +178,63 @@ export function DynamicThemeShowcase({
 
   return (
     <section
+      key={theme.id}
       aria-label={`${theme.headline} showcase`}
-      className={`relative overflow-hidden rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-4 sm:p-6 shadow-sm transition-all duration-300`}
+      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-300 animate-fade-in`}
     >
       <ThemeMotifBackdrop motif={theme.motif} />
 
-      <div className="relative z-10 space-y-4">
-        {/* Centered Blinkit-Style Zone Title Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-          <div className="space-y-1">
+      <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
+        {/* Compact Blinkit-Plus Zone Title Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <div
-              className={`inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.14em] ${theme.stageEyebrowClass}`}
+              className={`inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.13em] ${theme.stageEyebrowClass}`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3 h-3" />
               <span>{theme.eyebrow}</span>
+              <span>•</span>
+              <span>{products.length} items</span>
             </div>
             <h1
-              className={`text-xl sm:text-3xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
+              className={`text-lg sm:text-2xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
             >
               {theme.headline}
             </h1>
-            <p className={`text-xs sm:text-sm font-medium ${theme.stageSubtextClass}`}>
-              {theme.subheadline} • {products.length} in-stock{' '}
-              {products.length === 1 ? 'product' : 'products'}
+            <p className={`text-[11px] sm:text-xs font-medium line-clamp-1 ${theme.stageSubtextClass}`}>
+              {theme.subheadline}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onExploreAll}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-xs transition-all active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-all active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
             >
-              <span>Shop All {products.length}</span>
+              <span>See All ({products.length})</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={onResetTheme}
-              className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer ${
                 theme.isDarkHeader
                   ? 'border-emerald-300/35 bg-white/10 text-white hover:bg-white/20'
-                  : 'border-black/10 bg-white/80 text-gray-800 hover:bg-white'
+                  : 'border-black/10 bg-white/85 text-gray-800 hover:bg-white'
               }`}
               title="Return to All Ayurvedic Classic view"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3 h-3" />
               <span>All</span>
             </button>
           </div>
         </div>
 
-        {/* Blinkit-Style 3x2 / 6-Column Visual Showcase Tiles */}
+        {/* Compact Stagger-Animated 2x3 / 6-Column Visual Showcase Tiles */}
         {featuredTiles.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            {featuredTiles.map((product) => {
+          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
+            {featuredTiles.map((product, idx) => {
               const photo =
                 (product.images && product.images.find((u) => isVerifiedProductImageUrl(u))) ||
                 (product.imageUrl && isVerifiedProductImageUrl(product.imageUrl)
@@ -162,18 +248,19 @@ export function DynamicThemeShowcase({
 
               return (
                 <div
-                  key={`zone-tile-${product.id}`}
-                  className={`rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-2.5 flex flex-col justify-between gap-2 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5`}
+                  key={`zone-tile-${theme.id}-${product.id}`}
+                  style={{ animationDelay: `${idx * 35}ms` }}
+                  className={`animate-theme-tile rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5`}
                 >
                   <button
                     type="button"
                     onClick={() => onViewDetails(product)}
-                    className="text-left space-y-2 cursor-pointer group"
+                    className="text-left space-y-1.5 cursor-pointer group"
                   >
-                    <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-white/90 ring-1 ring-black/[0.05]">
+                    <div className="relative w-full aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-white/95 ring-1 ring-black/[0.05]">
                       {discountPct > 0 && (
                         <span
-                          className={`absolute top-1.5 left-1.5 z-10 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md tabular-nums ${theme.accentBadgeClass}`}
+                          className={`absolute top-1 left-1 z-10 text-[8.5px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded tabular-nums ${theme.accentBadgeClass}`}
                         >
                           {discountPct}% OFF
                         </span>
@@ -182,8 +269,8 @@ export function DynamicThemeShowcase({
                         <img
                           src={photo}
                           alt={product.name}
-                          width={240}
-                          height={240}
+                          width={200}
+                          height={200}
                           loading="eager"
                           className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                         />
@@ -195,20 +282,22 @@ export function DynamicThemeShowcase({
                     </div>
 
                     <div
-                      className={`text-[11.5px] sm:text-xs font-extrabold leading-snug line-clamp-2 min-h-[2rem] ${theme.tileTextClass}`}
+                      className={`text-[10.5px] sm:text-[11.5px] font-extrabold leading-tight line-clamp-2 min-h-[1.75rem] ${theme.tileTextClass}`}
                     >
                       {product.name}
                     </div>
                   </button>
 
-                  <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                    <div className="leading-none">
-                      <span className={`text-xs sm:text-sm font-black tabular-nums ${theme.tilePriceClass}`}>
+                  <div className="flex items-center justify-between gap-1 pt-0.5">
+                    <div className="leading-none min-w-0">
+                      <span
+                        className={`text-[11px] sm:text-xs font-black tabular-nums ${theme.tilePriceClass}`}
+                      >
                         ₹{product.sellingPrice}
                       </span>
                       {product.mrp > product.sellingPrice && (
                         <span
-                          className={`block text-[9.5px] line-through tabular-nums mt-0.5 ${
+                          className={`hidden sm:inline ml-1 text-[9.5px] line-through tabular-nums ${
                             theme.isDarkHeader ? 'text-white/60' : 'text-gray-400'
                           }`}
                         >
@@ -221,24 +310,26 @@ export function DynamicThemeShowcase({
                       <button
                         type="button"
                         onClick={() => onAddToCart(product)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-extrabold cursor-pointer transition-all active:scale-95 ${
+                        className={`px-2 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-extrabold cursor-pointer transition-all active:scale-95 shrink-0 ${
                           theme.isDarkHeader
                             ? 'bg-[#FACC15] hover:bg-[#FDE047] text-[#1B2A21]'
-                            : 'bg-[#ECFDF3] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-[#0C831F]/40'
-                        }`}
+                            : theme.addBtnClass
+                        } border`}
                         aria-label={`Add ${product.name} to cart`}
                       >
-                        ADD
+                        +ADD
                       </button>
                     ) : (
-                      <div className="inline-flex items-center gap-1 bg-[#0C831F] text-white rounded-lg px-1 py-0.5 text-[10.5px] font-extrabold">
+                      <div
+                        className={`inline-flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-[9.5px] sm:text-[10px] font-extrabold shrink-0 ${theme.ctaBtnClass}`}
+                      >
                         <button
                           type="button"
                           onClick={() => onUpdateQuantity(product.id, qty - 1)}
                           className="p-0.5 hover:bg-black/15 rounded cursor-pointer"
                           aria-label={`Decrease quantity for ${product.name}`}
                         >
-                          <Minus className="w-3 h-3" />
+                          <Minus className="w-2.5 h-2.5" />
                         </button>
                         <span className="tabular-nums px-0.5">{qty}</span>
                         <button
@@ -248,7 +339,7 @@ export function DynamicThemeShowcase({
                           className="p-0.5 hover:bg-black/15 rounded disabled:opacity-40 cursor-pointer"
                           aria-label={`Increase quantity for ${product.name}`}
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-2.5 h-2.5" />
                         </button>
                       </div>
                     )}

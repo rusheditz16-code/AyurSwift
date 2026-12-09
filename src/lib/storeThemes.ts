@@ -32,6 +32,16 @@ export interface StoreThemeConfig {
   tileTextClass: string;
   tilePriceClass: string;
   accentBadgeClass: string;
+  // Full-page section & card tokens
+  sectionBgClass: string;
+  sectionBorderClass: string;
+  cardAccentClass: string;
+  pillActiveClass: string;
+  ctaBtnClass: string;
+  addBtnClass: string;
+  brandTextClass: string;
+  navBottomBgClass: string;
+  navBottomActiveClass: string;
   motif: 'leaves' | 'snow' | 'blossom' | 'warmth' | 'mint' | 'festive';
 }
 
@@ -60,6 +70,15 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     tileTextClass: 'text-[#181B18]',
     tilePriceClass: 'text-[#0C831F]',
     accentBadgeClass: 'bg-[#0C831F] text-white',
+    sectionBgClass: 'bg-gradient-to-r from-[#ECFDF3] via-white to-[#F8F6F1]',
+    sectionBorderClass: 'border-[#E5DAC6]',
+    cardAccentClass: 'border-[#E5DAC6] hover:border-[#1B2A21]/45',
+    pillActiveClass: 'bg-[#ECFDF3] border-[#0C831F] ring-2 ring-[#0C831F]/20 text-[#0A5C16]',
+    ctaBtnClass: 'bg-[#0C831F] hover:bg-[#096B19] text-white border-[#096B19]',
+    addBtnClass: 'bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border-[#0C831F]/45 hover:border-[#0C831F]',
+    brandTextClass: 'text-[#0F766E]',
+    navBottomBgClass: 'bg-[#FAF8F4]/95 border-[#E5DAC6]',
+    navBottomActiveClass: 'text-[#0C831F]',
     motif: 'leaves',
   },
   {
@@ -75,17 +94,26 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     activeTabBarClass: 'bg-[#0369A1]',
     activeTabTextClass: 'text-[#0C4A6E]',
     inactiveTabTextClass: 'text-[#1E5678] hover:text-[#0C4A6E]',
-    pageBgClass: 'bg-gradient-to-b from-[#EFF8FF] via-[#FAF8F4] to-[#FAF8F4]',
-    stageBgClass: 'bg-gradient-to-b from-[#C7E8FE] via-[#E1F3FF] to-[#F3FAFF]',
+    pageBgClass: 'bg-gradient-to-b from-[#E6F4FE] via-[#F4FAFF] to-[#FAF8F4]',
+    stageBgClass: 'bg-gradient-to-b from-[#C4E6FE] via-[#DFF2FF] to-[#F2FAFF]',
     stageBorderClass: 'border-[#9AD3F8]',
     stageTitleClass: 'text-[#0C4A6E]',
     stageEyebrowClass: 'text-[#0369A1]',
     stageSubtextClass: 'text-[#1E5678]',
-    tileBgClass: 'bg-white/90 backdrop-blur-xs',
+    tileBgClass: 'bg-white/92 backdrop-blur-xs',
     tileBorderClass: 'border-[#BAE6FD]',
     tileTextClass: 'text-[#0F2940]',
     tilePriceClass: 'text-[#0369A1]',
     accentBadgeClass: 'bg-[#0284C7] text-white',
+    sectionBgClass: 'bg-gradient-to-r from-[#E0F2FE] via-white to-[#F0F9FF]',
+    sectionBorderClass: 'border-[#BAE6FD]',
+    cardAccentClass: 'border-[#BAE6FD] hover:border-[#0284C7]/60',
+    pillActiveClass: 'bg-[#E0F2FE] border-[#0284C7] ring-2 ring-[#0284C7]/20 text-[#0C4A6E]',
+    ctaBtnClass: 'bg-[#0284C7] hover:bg-[#0369A1] text-white border-[#0369A1]',
+    addBtnClass: 'bg-[#F0F9FF] hover:bg-[#0284C7] text-[#0369A1] hover:text-white border-[#0284C7]/45 hover:border-[#0284C7]',
+    brandTextClass: 'text-[#0369A1]',
+    navBottomBgClass: 'bg-[#F0F9FF]/95 border-[#BAE6FD]',
+    navBottomActiveClass: 'text-[#0284C7]',
     motif: 'snow',
   },
   {
@@ -101,8 +129,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     activeTabBarClass: 'bg-[#BE185D]',
     activeTabTextClass: 'text-[#831843]',
     inactiveTabTextClass: 'text-[#9D174D]/80 hover:text-[#831843]',
-    pageBgClass: 'bg-gradient-to-b from-[#FFF5F8] via-[#FAF8F4] to-[#FAF8F4]',
-    stageBgClass: 'bg-gradient-to-b from-[#FFE0EA] via-[#FFF0F5] to-[#FFF9FB]',
+    pageBgClass: 'bg-gradient-to-b from-[#FFEFF4] via-[#FFF8FA] to-[#FAF8F4]',
+    stageBgClass: 'bg-gradient-to-b from-[#FFDCE8] via-[#FFEFF5] to-[#FFF9FB]',
     stageBorderClass: 'border-[#FBCFE8]',
     stageTitleClass: 'text-[#831843]',
     stageEyebrowClass: 'text-[#BE185D]',
@@ -112,6 +140,15 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     tileTextClass: 'text-[#3F1225]',
     tilePriceClass: 'text-[#BE185D]',
     accentBadgeClass: 'bg-[#BE185D] text-white',
+    sectionBgClass: 'bg-gradient-to-r from-[#FCE7F3] via-white to-[#FFF1F2]',
+    sectionBorderClass: 'border-[#FBCFE8]',
+    cardAccentClass: 'border-[#FBCFE8] hover:border-[#BE185D]/55',
+    pillActiveClass: 'bg-[#FCE7F3] border-[#BE185D] ring-2 ring-[#BE185D]/20 text-[#831843]',
+    ctaBtnClass: 'bg-[#BE185D] hover:bg-[#9D174D] text-white border-[#9D174D]',
+    addBtnClass: 'bg-[#FFF1F2] hover:bg-[#BE185D] text-[#BE185D] hover:text-white border-[#BE185D]/40 hover:border-[#BE185D]',
+    brandTextClass: 'text-[#BE185D]',
+    navBottomBgClass: 'bg-[#FFF5F8]/95 border-[#FBCFE8]',
+    navBottomActiveClass: 'text-[#BE185D]',
     motif: 'blossom',
   },
   {
@@ -127,8 +164,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     activeTabBarClass: 'bg-[#B45309]',
     activeTabTextClass: 'text-[#78350F]',
     inactiveTabTextClass: 'text-[#92400E]/80 hover:text-[#78350F]',
-    pageBgClass: 'bg-gradient-to-b from-[#FFFBEB] via-[#FAF8F4] to-[#FAF8F4]',
-    stageBgClass: 'bg-gradient-to-b from-[#FDE7A2] via-[#FEF4D1] to-[#FFFDF5]',
+    pageBgClass: 'bg-gradient-to-b from-[#FEF6DB] via-[#FFFDF2] to-[#FAF8F4]',
+    stageBgClass: 'bg-gradient-to-b from-[#FDE69E] via-[#FEF4CE] to-[#FFFDF5]',
     stageBorderClass: 'border-[#FCD34D]',
     stageTitleClass: 'text-[#78350F]',
     stageEyebrowClass: 'text-[#B45309]',
@@ -138,6 +175,15 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     tileTextClass: 'text-[#451A03]',
     tilePriceClass: 'text-[#B45309]',
     accentBadgeClass: 'bg-[#B45309] text-white',
+    sectionBgClass: 'bg-gradient-to-r from-[#FEF3C7] via-white to-[#FFFBEB]',
+    sectionBorderClass: 'border-[#FDE68A]',
+    cardAccentClass: 'border-[#FDE68A] hover:border-[#B45309]/55',
+    pillActiveClass: 'bg-[#FEF3C7] border-[#B45309] ring-2 ring-[#B45309]/20 text-[#78350F]',
+    ctaBtnClass: 'bg-[#B45309] hover:bg-[#92400E] text-white border-[#92400E]',
+    addBtnClass: 'bg-[#FFFBEB] hover:bg-[#B45309] text-[#B45309] hover:text-white border-[#B45309]/45 hover:border-[#B45309]',
+    brandTextClass: 'text-[#B45309]',
+    navBottomBgClass: 'bg-[#FFFBEB]/95 border-[#FDE68A]',
+    navBottomActiveClass: 'text-[#B45309]',
     motif: 'warmth',
   },
   {
@@ -153,8 +199,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     activeTabBarClass: 'bg-[#0C831F]',
     activeTabTextClass: 'text-[#064E3B]',
     inactiveTabTextClass: 'text-[#065F46]/80 hover:text-[#064E3B]',
-    pageBgClass: 'bg-gradient-to-b from-[#F0FDF4] via-[#FAF8F4] to-[#FAF8F4]',
-    stageBgClass: 'bg-gradient-to-b from-[#C4F6D6] via-[#E2FCEB] to-[#F4FFF8]',
+    pageBgClass: 'bg-gradient-to-b from-[#E6FCEF] via-[#F5FFF9] to-[#FAF8F4]',
+    stageBgClass: 'bg-gradient-to-b from-[#C1F5D4] via-[#E1FCEB] to-[#F4FFF8]',
     stageBorderClass: 'border-[#86EFAC]',
     stageTitleClass: 'text-[#064E3B]',
     stageEyebrowClass: 'text-[#0C831F]',
@@ -163,7 +209,16 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     tileBorderClass: 'border-[#BBF7D0]',
     tileTextClass: 'text-[#052E16]',
     tilePriceClass: 'text-[#0C831F]',
-    accentBadgeClass: 'bg-[#0C831F] text-white',
+    accentBadgeClass: 'bg-[#059669] text-white',
+    sectionBgClass: 'bg-gradient-to-r from-[#DCFCE7] via-white to-[#F0FDF4]',
+    sectionBorderClass: 'border-[#86EFAC]',
+    cardAccentClass: 'border-[#BBF7D0] hover:border-[#059669]/60',
+    pillActiveClass: 'bg-[#DCFCE7] border-[#059669] ring-2 ring-[#059669]/20 text-[#064E3B]',
+    ctaBtnClass: 'bg-[#059669] hover:bg-[#047857] text-white border-[#047857]',
+    addBtnClass: 'bg-[#ECFDF5] hover:bg-[#059669] text-[#059669] hover:text-white border-[#059669]/45 hover:border-[#059669]',
+    brandTextClass: 'text-[#059669]',
+    navBottomBgClass: 'bg-[#F0FDF4]/95 border-[#BBF7D0]',
+    navBottomActiveClass: 'text-[#059669]',
     motif: 'mint',
   },
   {
@@ -179,7 +234,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     activeTabBarClass: 'bg-[#FACC15]',
     activeTabTextClass: 'text-[#FEF08A]',
     inactiveTabTextClass: 'text-emerald-100/80 hover:text-white',
-    pageBgClass: 'bg-[#FAF8F4]',
+    pageBgClass: 'bg-gradient-to-b from-[#E8F3EC] via-[#F7F5EE] to-[#FAF8F4]',
     stageBgClass: 'bg-gradient-to-b from-[#0B3221] via-[#11422C] to-[#175137]',
     stageBorderClass: 'border-[#1F6444]',
     stageTitleClass: 'text-[#FEF08A]',
@@ -190,6 +245,15 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     tileTextClass: 'text-white',
     tilePriceClass: 'text-[#FEF08A]',
     accentBadgeClass: 'bg-[#FACC15] text-[#1B2A21]',
+    sectionBgClass: 'bg-gradient-to-r from-[#FEF9C3]/70 via-white to-[#ECFDF3]',
+    sectionBorderClass: 'border-[#D4AF37]/45',
+    cardAccentClass: 'border-[#D4AF37]/40 hover:border-[#14532D]/60',
+    pillActiveClass: 'bg-[#14532D] border-[#14532D] ring-2 ring-[#FACC15]/35 text-[#FEF08A]',
+    ctaBtnClass: 'bg-[#14532D] hover:bg-[#0F3F22] text-[#FEF08A] border-[#0F3F22]',
+    addBtnClass: 'bg-[#FEFCE8] hover:bg-[#14532D] text-[#14532D] hover:text-[#FEF08A] border-[#14532D]/45 hover:border-[#14532D]',
+    brandTextClass: 'text-[#991B1B]',
+    navBottomBgClass: 'bg-[#0D3523]/95 border-[#1E5E40] text-emerald-100',
+    navBottomActiveClass: 'text-[#FACC15]',
     motif: 'festive',
   },
 ];
@@ -235,8 +299,8 @@ export function filterProductsForTheme(products: Product[], themeId: StoreThemeI
         return (
           p.category.toLowerCase().includes('pain') ||
           p.category.toLowerCase().includes('joint') ||
-          /\b(balm|pain|diclo|spray|oil|headache|joint|muscle)\b/.test(text) &&
-            !/\b(body\s*spray|deo|deodorant)\b/.test(text)
+          (/\b(balm|pain|diclo|spray|oil|headache|joint|muscle)\b/.test(text) &&
+            !/\b(body\s*spray|deo|deodorant)\b/.test(text))
         );
       case 'digestion':
         return (

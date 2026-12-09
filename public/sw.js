@@ -1,7 +1,7 @@
 /* AyurSwift Service Worker — Instant App Shell, Immutable Assets, Offline Fallback & Web Push */
 
 const IMG_CACHE_NAME = 'ayurswift-img-cache-v2';
-const SHELL_CACHE_NAME = 'ayurswift-shell-v9';
+const SHELL_CACHE_NAME = 'ayurswift-shell-v10';
 const MAX_CACHED_IMAGES = 200;
 
 self.addEventListener('install', (event) => {

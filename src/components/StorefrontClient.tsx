@@ -1197,7 +1197,7 @@ export function StorefrontClient({
       />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 flex-1 w-full space-y-7 sm:space-y-9">
+      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 flex-1 w-full space-y-5 sm:space-y-7">
         {/* Catalog Sync Error Banner (if server sync failed) */}
         {catalogError && (
           <div
@@ -1412,14 +1412,14 @@ export function StorefrontClient({
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="text-xs font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className={`text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${activeTheme.stageEyebrowClass}`}
               >
                 <span>View All</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:overflow-visible">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:overflow-visible">
               {visibleCategoryCards.map((cat) => {
                 const Icon = cat.icon;
                 const count = categoryCounts[cat.id] || 0;
@@ -1434,10 +1434,10 @@ export function StorefrontClient({
                       scrollToCatalog();
                     }}
                     aria-pressed={isSelected}
-                    className={`group min-w-[168px] sm:min-w-0 shrink-0 p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                    className={`group min-w-[162px] sm:min-w-0 shrink-0 p-2.5 sm:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center gap-2.5 ${
                       isSelected
-                        ? 'bg-[#ECFDF3] border-[#0C831F] ring-2 ring-[#0C831F]/25 shadow-sm'
-                        : 'bg-white border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm'
+                        ? `${activeTheme.pillActiveClass} shadow-sm`
+                        : `bg-white ${activeTheme.cardAccentClass} hover:shadow-sm`
                     }`}
                   >
                     <div
@@ -1470,11 +1470,13 @@ export function StorefrontClient({
         {!isFilterActive && latestOrder && reorderableProducts.length > 0 && (
           <section
             aria-labelledby="order-again-heading"
-            className="rounded-2xl bg-gradient-to-r from-[#ECFDF3] via-white to-[#F8F6F1] border border-[#BBF7D0] p-4 sm:p-5 space-y-3.5 shadow-2xs"
+            className={`rounded-2xl ${activeTheme.sectionBgClass} border ${activeTheme.sectionBorderClass} p-3.5 sm:p-4 space-y-3 shadow-2xs transition-colors duration-300`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#0C831F]">
+                <div
+                  className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${activeTheme.stageEyebrowClass}`}
+                >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Welcome Back • 1-Tap Reorder</span>
                 </div>
@@ -1495,14 +1497,14 @@ export function StorefrontClient({
                     }))
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs shadow-xs transition-all active:scale-95 cursor-pointer"
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs transition-all duration-300 active:scale-95 cursor-pointer ${activeTheme.ctaBtnClass}`}
               >
                 <span>Reorder Last Order ({latestOrder.items.length} items)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
               {reorderableProducts.map((product) => {
                 const qty = cartQuantityById.get(product.id) ?? 0;
                 return (
@@ -1516,6 +1518,7 @@ export function StorefrontClient({
                     onBuyNow={handleBuyNow}
                     dispatchType={activeDispatchType}
                     compact
+                    theme={activeTheme}
                   />
                 );
               })}
@@ -1525,12 +1528,12 @@ export function StorefrontClient({
 
         {/* 5. Apollo-Style Horizontal Scrollable "Value Deals & Hot Sellers" Shelf */}
         {!isFilterActive && featuredSavingsPicks.length > 0 && (
-          <section aria-labelledby="featured-savings-heading" className="space-y-3.5">
+          <section aria-labelledby="featured-savings-heading" className="space-y-3">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2
                   id="featured-savings-heading"
-                  className="font-extrabold text-lg sm:text-xl text-[#181B18] tracking-tight"
+                  className="font-extrabold text-base sm:text-xl text-[#181B18] tracking-tight"
                 >
                   Value Deals &amp; Top Discounts
                 </h2>
@@ -1561,7 +1564,7 @@ export function StorefrontClient({
                     setSortBy('DISCOUNT_DESC');
                     scrollToCatalog();
                   }}
-                  className="text-xs sm:text-sm font-bold text-[#0C831F] hover:underline inline-flex items-center gap-1 cursor-pointer ml-1"
+                  className={`text-xs sm:text-sm font-bold hover:underline inline-flex items-center gap-1 cursor-pointer ml-1 transition-colors ${activeTheme.stageEyebrowClass}`}
                 >
                   <span>View All Deals</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1571,7 +1574,7 @@ export function StorefrontClient({
 
             <div
               ref={dealShelfRef}
-              className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-2"
+              className="flex gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-1.5"
             >
               {featuredSavingsPicks.map((product, idx) => {
                 const qty = cartQuantityById.get(product.id) ?? 0;
@@ -1587,6 +1590,7 @@ export function StorefrontClient({
                     dispatchType={activeDispatchType}
                     compact
                     priority={idx < 4}
+                    theme={activeTheme}
                   />
                 );
               })}
@@ -1781,8 +1785,8 @@ export function StorefrontClient({
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {displayedProducts.map((product, idx) => {
                   const qty = cartQuantityById.get(product.id) ?? 0;
                   return (
@@ -1796,6 +1800,7 @@ export function StorefrontClient({
                       onBuyNow={handleBuyNow}
                       dispatchType={activeDispatchType}
                       priority={idx < 4}
+                      theme={activeTheme}
                     />
                   );
                 })}
@@ -1811,7 +1816,7 @@ export function StorefrontClient({
                         limit: (prev.signature === filterSignature ? prev.limit : 12) + 16,
                       }))
                     }
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white hover:bg-[#F2FBF4] text-[#0C831F] border border-[#0C831F]/35 hover:border-[#0C831F] font-extrabold text-xs sm:text-sm shadow-2xs transition-colors cursor-pointer"
+                    className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl border font-extrabold text-xs sm:text-sm shadow-2xs transition-colors duration-300 cursor-pointer ${activeTheme.addBtnClass}`}
                   >
                     <span>
                       Load More Remedies ({filteredProducts.length - visibleProductCount} more)
@@ -1827,7 +1832,7 @@ export function StorefrontClient({
         {/* 7. WhatsApp & Call Ordering Desk */}
         <section
           aria-labelledby="whatsapp-assist-heading"
-          className="bg-white border border-[#E5DAC6] rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+          className={`bg-white border ${activeTheme.sectionBorderClass} rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 transition-colors duration-300`}
         >
           <div className="flex items-start sm:items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
@@ -1889,7 +1894,7 @@ export function StorefrontClient({
               </div>
               <button
                 type="submit"
-                className="w-full sm:w-auto bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer text-center"
+                className={`w-full sm:w-auto font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all duration-300 shadow-sm shrink-0 active:scale-95 cursor-pointer text-center ${activeTheme.ctaBtnClass}`}
               >
                 {callbackSent ? 'Opening WhatsApp...' : 'Order on WhatsApp'}
               </button>
@@ -1905,12 +1910,12 @@ export function StorefrontClient({
 
       {/* 8. Compact Single-Row Floating Quick-Commerce Cart Pill */}
       {cartCount > 0 && (
-        <div className="fixed bottom-[calc(3.85rem+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
+        <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px)+0.45rem)] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
           <div className="max-w-md mx-auto pointer-events-auto">
             <button
               type="button"
               onClick={() => openCart(amountToMinOrder === 0)}
-              className="w-full h-13 rounded-2xl bg-[#0C831F] hover:bg-[#096B19] text-white px-3.5 flex items-center justify-between gap-3 shadow-xl shadow-[#1B2A21]/25 border border-[#096B19] transition-all active:scale-[0.99] cursor-pointer"
+              className={`w-full h-12.5 rounded-2xl px-3.5 flex items-center justify-between gap-3 shadow-xl shadow-black/20 border transition-all duration-300 active:scale-[0.99] cursor-pointer ${activeTheme.ctaBtnClass}`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex items-center -space-x-2 shrink-0">
@@ -1966,7 +1971,7 @@ export function StorefrontClient({
       {/* 9. Mobile Fixed Bottom Navigation */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E5DAC6] pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))] px-2 flex justify-around items-center md:hidden shadow-[0_-4px_16px_rgba(27,42,33,0.07)]"
+        className={`fixed bottom-0 inset-x-0 z-50 backdrop-blur-md border-t pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom,0px))] px-2 flex justify-around items-center md:hidden shadow-[0_-4px_16px_rgba(27,42,33,0.07)] transition-colors duration-300 ${activeTheme.navBottomBgClass}`}
       >
         <button
           type="button"
@@ -1974,11 +1979,15 @@ export function StorefrontClient({
             handleResetFilters();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            !isFilterActive ? 'text-[#0C831F]' : 'text-[#5C5346]'
+          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            !isFilterActive
+              ? activeTheme.navBottomActiveClass
+              : activeTheme.isDarkHeader
+              ? 'text-emerald-100/75'
+              : 'text-[#5C5346]'
           }`}
         >
-          <Home className="w-5 h-5 mb-0.5" />
+          <Home className="w-4.5 h-4.5 mb-0.5" />
           <span>Home</span>
         </button>
 
@@ -1988,13 +1997,19 @@ export function StorefrontClient({
             scrollToCatalog();
             setIsMobileFilterOpen(true);
           }}
-          className={`relative flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            isFilterActive ? 'text-[#0C831F]' : 'text-[#5C5346]'
+          className={`relative flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            isFilterActive
+              ? activeTheme.navBottomActiveClass
+              : activeTheme.isDarkHeader
+              ? 'text-emerald-100/75'
+              : 'text-[#5C5346]'
           }`}
         >
-          <LayoutGrid className="w-5 h-5 mb-0.5" />
+          <LayoutGrid className="w-4.5 h-4.5 mb-0.5" />
           {activeFilterCount > 0 && (
-            <span className="absolute top-0.5 right-2 bg-[#0C831F] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
+            <span
+              className={`absolute top-0.5 right-2 text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+            >
               {activeFilterCount}
             </span>
           )}
@@ -2004,13 +2019,19 @@ export function StorefrontClient({
         <button
           type="button"
           onClick={() => openCart()}
-          className={`relative flex flex-col items-center justify-center text-[10.5px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            cartCount > 0 ? 'text-[#0C831F]' : 'text-[#5C5346]'
+          className={`relative flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            cartCount > 0
+              ? activeTheme.navBottomActiveClass
+              : activeTheme.isDarkHeader
+              ? 'text-emerald-100/75'
+              : 'text-[#5C5346]'
           }`}
         >
-          <ShoppingCart className="w-5 h-5 mb-0.5" />
+          <ShoppingCart className="w-4.5 h-4.5 mb-0.5" />
           {cartCount > 0 && (
-            <span className="absolute top-0.5 right-2 bg-[#0C831F] text-white text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums">
+            <span
+              className={`absolute top-0.5 right-2 text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+            >
               {cartCount}
             </span>
           )}
@@ -2020,18 +2041,26 @@ export function StorefrontClient({
         <button
           type="button"
           onClick={() => setIsOrderTrackingOpen(true)}
-          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-[#5C5346] hover:text-[#0C831F] min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer"
+          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            activeTheme.isDarkHeader
+              ? 'text-emerald-100/75 hover:text-white'
+              : 'text-[#5C5346] hover:text-[#181B18]'
+          }`}
         >
-          <Package className="w-5 h-5 mb-0.5" />
+          <Package className="w-4.5 h-4.5 mb-0.5" />
           <span>Orders</span>
         </button>
 
         <button
           type="button"
           onClick={() => setIsAccountModalOpen(true)}
-          className="flex flex-col items-center justify-center text-[10.5px] font-bold text-[#5C5346] hover:text-[#0C831F] min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer"
+          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
+            activeTheme.isDarkHeader
+              ? 'text-emerald-100/75 hover:text-white'
+              : 'text-[#5C5346] hover:text-[#181B18]'
+          }`}
         >
-          <User className="w-5 h-5 mb-0.5" />
+          <User className="w-4.5 h-4.5 mb-0.5" />
           <span>Account</span>
         </button>
       </nav>

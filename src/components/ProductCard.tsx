@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Minus, ShoppingCart } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
+import type { StoreThemeConfig } from '@/lib/storeThemes';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface ProductCardProps {
@@ -16,6 +17,7 @@ interface ProductCardProps {
   dispatchType?: DeliveryType;
   compact?: boolean;
   priority?: boolean;
+  theme?: StoreThemeConfig;
 }
 
 export const ProductCard = React.memo(function ProductCard({
@@ -27,6 +29,7 @@ export const ProductCard = React.memo(function ProductCard({
   onBuyNow,
   compact = false,
   priority = false,
+  theme,
 }: ProductCardProps) {
   const [imgState, setImgState] = useState<{
     key: string;
@@ -58,20 +61,30 @@ export const ProductCard = React.memo(function ProductCard({
       : 0;
   const isLowStock = product.stockQuantity > 0 && product.stockQuantity <= 5;
 
+  const cardBorderCls = theme?.cardAccentClass || 'border-[#E5DAC6] hover:border-[#1B2A21]/45';
+  const badgeCls = theme?.accentBadgeClass || 'bg-[#0C831F] text-white';
+  const brandCls = theme?.brandTextClass || 'text-[#0F766E]';
+  const addBtnCls =
+    theme?.addBtnClass ||
+    'bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border-[#0C831F]/45 hover:border-[#0C831F]';
+  const ctaBtnCls = theme?.ctaBtnClass || 'bg-[#0C831F] hover:bg-[#096B19] text-white';
+
   return (
     <article
-      className={`h-full flex flex-col bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/45 hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-200 overflow-hidden group relative ${
+      className={`h-full flex flex-col bg-white rounded-2xl border ${cardBorderCls} hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-300 overflow-hidden group relative ${
         priority ? '' : '[content-visibility:auto] [contain-intrinsic-size:290px]'
       } ${
-        compact ? 'w-[200px] sm:w-[228px] shrink-0 snap-start' : 'w-full'
+        compact ? 'w-[184px] sm:w-[216px] shrink-0 snap-start' : 'w-full'
       }`}
       aria-label={`${product.name} (${product.packSize}) by ${product.brand}`}
     >
       {/* Uniform 1:1 Studio Packshot Stage (Zero Cropping, Consistent Size) */}
-      <div className="pt-2.5 px-2.5 sm:pt-3 sm:px-3">
+      <div className="pt-2 px-2 sm:pt-2.5 sm:px-2.5">
         <div className="relative w-full aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.04] overflow-hidden">
           {discountPercent > 0 && (
-            <span className="absolute top-2 left-2 z-10 bg-[#0C831F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs">
+            <span
+              className={`absolute top-2 left-2 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs transition-colors duration-300 ${badgeCls}`}
+            >
               {discountPercent}% OFF
             </span>
           )}
@@ -119,9 +132,9 @@ export const ProductCard = React.memo(function ProductCard({
       </div>
 
       {/* High-Signal 3-Row Product Body with Exact Baseline Alignment */}
-      <div className="px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-2.5 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-1 text-[10.5px] sm:text-[11px]">
-          <span className="font-bold text-[#0F766E] uppercase tracking-wide truncate">
+      <div className="px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-0.5 text-[10px] sm:text-[10.5px]">
+          <span className={`font-bold uppercase tracking-wide truncate transition-colors duration-300 ${brandCls}`}>
             {product.brand}
           </span>
           <span className="font-semibold text-[#5C5346] shrink-0 truncate max-w-[48%]">
@@ -129,24 +142,24 @@ export const ProductCard = React.memo(function ProductCard({
           </span>
         </div>
 
-        <h3 className="font-bold text-[13px] sm:text-[14px] text-[#181B18] leading-[1.35] min-h-[2.45rem] mb-2">
+        <h3 className="font-bold text-[12.5px] sm:text-[13.5px] text-[#181B18] leading-[1.32] min-h-[2.25rem] mb-1.5">
           <button
             type="button"
             onClick={() => onViewDetails(product)}
-            className="block w-full text-left hover:text-[#0C831F] transition-colors cursor-pointer rounded"
+            className="block w-full text-left hover:opacity-80 transition-opacity cursor-pointer rounded"
           >
             <span className="line-clamp-2">{product.name}</span>
           </button>
         </h3>
 
         {/* Pinned Baseline Footer */}
-        <div className="pt-2.5 mt-auto border-t border-[#EFEAE0] flex flex-col gap-2">
+        <div className="pt-2 mt-auto border-t border-[#EFEAE0] flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-tight">
-            <span className="font-extrabold text-[15px] sm:text-base text-[#181B18] tabular-nums">
+            <span className="font-extrabold text-[14.5px] sm:text-[15.5px] text-[#181B18] tabular-nums">
               ₹{product.sellingPrice}
             </span>
             {product.mrp > product.sellingPrice && (
-              <span className="text-[11px] text-[#8A8277] line-through tabular-nums">
+              <span className="text-[10.5px] text-[#8A8277] line-through tabular-nums">
                 MRP ₹{product.mrp}
               </span>
             )}
@@ -157,7 +170,7 @@ export const ProductCard = React.memo(function ProductCard({
               <button
                 type="button"
                 onClick={() => onAddToCart(product)}
-                className="h-9 rounded-xl bg-[#F2FBF4] hover:bg-[#0C831F] text-[#0C831F] hover:text-white border border-[#0C831F]/45 hover:border-[#0C831F] font-extrabold text-xs tracking-wide transition-colors active:scale-95 flex items-center justify-center gap-1 cursor-pointer"
+                className={`h-8.5 rounded-xl border font-extrabold text-[11.5px] tracking-wide transition-colors duration-200 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${addBtnCls}`}
                 aria-label={`Add ${product.name} to cart`}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -166,7 +179,7 @@ export const ProductCard = React.memo(function ProductCard({
               <button
                 type="button"
                 onClick={() => (onBuyNow ? onBuyNow(product) : onAddToCart(product))}
-                className="h-9 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs tracking-wide shadow-xs shadow-[#0C831F]/20 transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                className={`h-8.5 rounded-xl font-extrabold text-[11.5px] tracking-wide shadow-2xs transition-all duration-200 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${ctaBtnCls}`}
                 aria-label={`Buy ${product.name} now`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -175,20 +188,20 @@ export const ProductCard = React.memo(function ProductCard({
             </div>
           ) : (
             <div
-              className="w-full h-9 flex items-center justify-between px-1 bg-[#0C831F] text-white rounded-xl shadow-xs shadow-[#0C831F]/25 overflow-hidden animate-badge-pop"
+              className={`w-full h-8.5 flex items-center justify-between px-1 rounded-xl shadow-2xs overflow-hidden animate-badge-pop transition-colors duration-200 ${ctaBtnCls}`}
               role="group"
               aria-label={`Quantity in cart for ${product.name}`}
             >
               <button
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart - 1)}
-                className="w-9 h-7 rounded-lg hover:bg-[#096B19] transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-8 h-7 rounded-lg hover:bg-black/15 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Decrease quantity for ${product.name}`}
               >
                 <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
               <span
-                className="text-xs font-extrabold tabular-nums"
+                className="text-[11.5px] font-extrabold tabular-nums"
                 aria-live="polite"
               >
                 {quantityInCart} in Cart
@@ -197,7 +210,7 @@ export const ProductCard = React.memo(function ProductCard({
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart + 1)}
                 disabled={quantityInCart >= product.stockQuantity}
-                className="w-9 h-7 rounded-lg hover:bg-[#096B19] disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-8 h-7 rounded-lg hover:bg-black/15 disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Increase quantity for ${product.name}`}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />

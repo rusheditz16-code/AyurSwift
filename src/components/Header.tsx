@@ -663,13 +663,13 @@ export function Header({
         </div>
       </div>
 
-      {/* Blinkit-Style Interactive Dynamic Theme Icon Tab Strip */}
+      {/* Blinkit-Style Ultra-Compact Animated Dynamic Theme Strip */}
       <nav
         aria-label="Interactive Wellness Themes"
         className={`border-t transition-colors duration-300 ${activeTheme.navStripBgClass}`}
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-5 flex items-center justify-between gap-2">
-          <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar">
             {STORE_THEMES.map((themeItem) => {
               const isSelected = activeThemeId === themeItem.id;
               const IconComp =
@@ -696,19 +696,20 @@ export function Header({
                     }
                   }}
                   aria-current={isSelected ? 'page' : undefined}
-                  className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  className={`relative flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-[11.5px] font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 rounded-t-lg ${
                     isSelected ? activeTheme.activeTabTextClass : activeTheme.inactiveTabTextClass
                   }`}
                 >
                   <IconComp
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isSelected ? 'scale-110' : ''
+                    key={`${themeItem.id}-${isSelected ? 'active' : 'idle'}`}
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
+                      isSelected ? 'animate-theme-tab-bounce' : ''
                     }`}
                   />
                   <span>{themeItem.tabLabel}</span>
                   {isSelected && (
                     <span
-                      className={`absolute bottom-0 inset-x-2 h-[3px] rounded-t-full ${activeTheme.activeTabBarClass}`}
+                      className={`absolute bottom-0 inset-x-1.5 h-[2.5px] rounded-t-full animate-theme-underline ${activeTheme.activeTabBarClass}`}
                     />
                   )}
                 </button>
@@ -725,7 +726,7 @@ export function Header({
                     type="button"
                     title={cat}
                     onClick={() => onSelectCategory(cat)}
-                    className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`whitespace-nowrap px-2 py-0.5 rounded-md text-[10.5px] font-bold transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#1B2A21] text-[#FAF8F4]'
                         : 'text-[#5C5346] hover:bg-white hover:text-[#181B18]'
