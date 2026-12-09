@@ -125,6 +125,19 @@ export function CartDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
+  const [addressLabel, setAddressLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
+  const [savedAddresses, setSavedAddresses] = useState<
+    {
+      id: string;
+      label: 'Home' | 'Work' | 'Other';
+      customerName: string;
+      customerPhone: string;
+      deliveryAddress: string;
+      landmark: string;
+      city: string;
+      pincode: string;
+    }[]
+  >([]);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState('');
   const [hasServerConsent, setHasServerConsent] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -335,6 +348,30 @@ export function CartDrawer({
           setPincode((prev) => parsed.pincode || prev || '364001');
           if (parsed.customerName || parsed.deliveryAddress) {
             setHasSavedProfile(true);
+          }
+        }
+        const savedBookRaw = localStorage.getItem('ayurswift_saved_addresses_v1');
+        if (savedBookRaw) {
+          const parsedBook = JSON.parse(savedBookRaw);
+          if (Array.isArray(parsedBook) && parsedBook.length > 0) {
+            setSavedAddresses(parsedBook.slice(0, 4));
+          }
+        } else if (savedProfile) {
+          const parsed = JSON.parse(savedProfile);
+          if (parsed.deliveryAddress && parsed.pincode) {
+            const migrated = [
+              {
+                id: 'addr-default',
+                label: 'Home' as const,
+                customerName: parsed.customerName || '',
+                customerPhone: parsed.customerPhone || '',
+                deliveryAddress: parsed.deliveryAddress || '',
+                landmark: parsed.landmark || '',
+                city: parsed.city || 'Bhavnagar',
+                pincode: parsed.pincode || '364001',
+              },
+            ];
+            setSavedAddresses(migrated);
           }
         }
       } catch {}
@@ -548,6 +585,29 @@ export function CartDrawer({
         guardSolution: guard.guardSolution,
         website: honeypot,
       });
+
+      // Save to multi-address book (Home / Work / Other) for 1-tap future checkout
+      try {
+        const entry = {
+          id: `addr-${Date.now()}`,
+          label: addressLabel,
+          customerName: customerName.trim(),
+          customerPhone: cleanPhone,
+          deliveryAddress: deliveryAddress.trim(),
+          landmark: landmark.trim(),
+          city: city.trim(),
+          pincode: pincode.trim(),
+        };
+        const normKey = `${entry.deliveryAddress.toLowerCase()}|${entry.pincode}`;
+        const nextBook = [
+          entry,
+          ...savedAddresses.filter(
+            (a) => `${a.deliveryAddress.toLowerCase()}|${a.pincode}` !== normKey
+          ),
+        ].slice(0, 4);
+        setSavedAddresses(nextBook);
+        localStorage.setItem('ayurswift_saved_addresses_v1', JSON.stringify(nextBook));
+      } catch {}
 
       // Consume and prime a fresh token for future orders
       solvedGuardRef.current = null;
@@ -1059,6 +1119,87 @@ export function CartDrawer({
                       Saved address loaded
                     </span>
                   )}
+                </div>
+
+                {/* 1-Tap Saved Addresses Book (Home / Work / Other) */}
+                {savedAddresses.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      Tap a Saved Address
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {savedAddresses.map((addr) => {
+                        const isActive =
+                          addr.deliveryAddress.trim().toLowerCase() ===
+                            deliveryAddress.trim().toLowerCase() &&
+                          addr.pincode.trim() === pincode.trim();
+                        return (
+                          <div
+                            key={addr.id}
+                            className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-bold transition-colors ${
+                              isActive
+                                ? 'bg-[#ECFDF3] border-[#0C831F] text-[#0A5C16]'
+                                : 'bg-gray-50 border-gray-200 text-gray-700 hover:border-[#0C831F]/60'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAddressLabel(addr.label);
+                                setCustomerName(addr.customerName);
+                                setCustomerPhone(addr.customerPhone);
+                                setDeliveryAddress(addr.deliveryAddress);
+                                setLandmark(addr.landmark);
+                                setCity(addr.city);
+                                setPincode(addr.pincode);
+                                setHasSavedProfile(true);
+                              }}
+                              className="cursor-pointer text-left truncate max-w-[170px]"
+                              title={`${addr.label}: ${addr.deliveryAddress}, ${addr.city} ${addr.pincode}`}
+                            >
+                              {addr.label} • {addr.pincode}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove saved ${addr.label} address`}
+                              onClick={() => {
+                                const next = savedAddresses.filter((a) => a.id !== addr.id);
+                                setSavedAddresses(next);
+                                try {
+                                  localStorage.setItem(
+                                    'ayurswift_saved_addresses_v1',
+                                    JSON.stringify(next)
+                                  );
+                                } catch {}
+                              }}
+                              className="text-gray-400 hover:text-red-500 cursor-pointer ml-0.5"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Save Label Selector */}
+                <div className="flex items-center gap-1.5 text-[10.5px]">
+                  <span className="font-bold text-gray-500">Save as:</span>
+                  {(['Home', 'Work', 'Other'] as const).map((lbl) => (
+                    <button
+                      key={lbl}
+                      type="button"
+                      onClick={() => setAddressLabel(lbl)}
+                      className={`px-2 py-0.5 rounded-lg border font-bold cursor-pointer transition-colors ${
+                        addressLabel === lbl
+                          ? 'bg-[#1B2A21] text-white border-[#1B2A21]'
+                          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

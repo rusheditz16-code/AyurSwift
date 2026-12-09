@@ -70,6 +70,7 @@ import {
   saveStoredProducts,
   getStoredSettings,
   saveStoredSettings,
+  getStoredOrders,
   placeOrderOnServer,
   fetchLiveCatalogFromServer,
   fetchLiveSettingsFromServer,
@@ -94,6 +95,7 @@ import {
   isBrandFilterable,
   normalizeCategoryName,
 } from '@/lib/productUtils';
+import { smartSearchProducts } from '@/lib/searchUtils';
 import {
   ArrowRight,
   PhoneCall,
@@ -344,6 +346,7 @@ export function StorefrontClient({
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [selectedMedicineDetails, setSelectedMedicineDetails] = useState<Product | null>(null);
   const [currentLocation, setCurrentLocation] = useState<LocationInfo>(DEFAULT_LOCATION);
   const [toastText, setToastText] = useState<string | null>(null);
@@ -733,47 +736,36 @@ export function StorefrontClient({
         return false;
       }
       if (selectedPriceRange === 'ABOVE_200' && p.sellingPrice <= 200) return false;
-
-      if (deferredSearchQuery.trim()) {
-        const q = deferredSearchQuery.toLowerCase().trim();
-        const matches =
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.indications.toLowerCase().includes(q) ||
-          (p.composition && p.composition.toLowerCase().includes(q)) ||
-          (p.manufacturer && p.manufacturer.toLowerCase().includes(q)) ||
-          (p.packSize && p.packSize.toLowerCase().includes(q)) ||
-          (p.form && p.form.toLowerCase().includes(q)) ||
-          (p.badgeText && p.badgeText.toLowerCase().includes(q));
-        if (!matches) return false;
-      }
       return true;
     });
 
+    const searched = deferredSearchQuery.trim()
+      ? smartSearchProducts(result, deferredSearchQuery)
+      : result;
+
     switch (sortBy) {
       case 'PRICE_ASC':
-        result.sort((a, b) => a.sellingPrice - b.sellingPrice);
+        searched.sort((a, b) => a.sellingPrice - b.sellingPrice);
         break;
       case 'PRICE_DESC':
-        result.sort((a, b) => b.sellingPrice - a.sellingPrice);
+        searched.sort((a, b) => b.sellingPrice - a.sellingPrice);
         break;
       case 'DISCOUNT_DESC':
-        result.sort((a, b) => {
+        searched.sort((a, b) => {
           const discA = a.mrp > 0 ? (a.mrp - a.sellingPrice) / a.mrp : 0;
           const discB = b.mrp > 0 ? (b.mrp - b.sellingPrice) / b.mrp : 0;
           return discB - discA;
         });
         break;
       case 'NAME_ASC':
-        result.sort((a, b) => a.name.localeCompare(b.name));
+        searched.sort((a, b) => a.name.localeCompare(b.name));
         break;
       case 'FEATURED':
       default:
         break;
     }
 
-    return result;
+    return searched;
   }, [
     inStockProducts,
     selectedCategory,
@@ -908,6 +900,43 @@ export function StorefrontClient({
   };
 
   const handleClearCart = () => saveCart([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const stored = getStoredOrders();
+        if (Array.isArray(stored) && stored.length > 0) {
+          setRecentOrders(stored.slice(0, 10));
+        }
+      } catch {}
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const { latestOrder, reorderableProducts } = useMemo(() => {
+    if (recentOrders.length === 0 || inStockProducts.length === 0) {
+      return { latestOrder: null as Order | null, reorderableProducts: [] as Product[] };
+    }
+    const inStockMap = new Map(inStockProducts.map((p) => [p.id, p]));
+    const seen = new Set<string>();
+    const list: Product[] = [];
+    for (const ord of recentOrders) {
+      for (const item of ord.items || []) {
+        const prod = inStockMap.get(item.productId);
+        if (prod && !seen.has(prod.id)) {
+          seen.add(prod.id);
+          list.push(prod);
+          if (list.length >= 6) break;
+        }
+      }
+      if (list.length >= 6) break;
+    }
+    return { latestOrder: recentOrders[0] || null, reorderableProducts: list };
+  }, [recentOrders, inStockProducts]);
 
   const handleResetFilters = () => {
     setSelectedCategory('ALL');
@@ -1054,6 +1083,7 @@ export function StorefrontClient({
 
     setIsCartOpen(false);
     setActiveOrder(order);
+    setRecentOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 10));
     handleClearCart();
     syncLiveCatalog(true, true);
     void syncExistingPushForOrders([order.id], 'PLACED');
@@ -1390,6 +1420,94 @@ export function StorefrontClient({
                 );
               })}
             </div>
+          </section>
+        )}
+
+        {/* 4b. 1-Tap Repeat Last Order ("Order Again") for Returning Customers */}
+        {!isFilterActive && latestOrder && reorderableProducts.length > 0 && (
+          <section
+            aria-labelledby="order-again-heading"
+            className="rounded-2xl bg-gradient-to-r from-[#ECFDF3] via-white to-[#F8F6F1] border border-[#BBF7D0] p-4 sm:p-5 space-y-3.5 shadow-2xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#0C831F]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Welcome Back • 1-Tap Reorder</span>
+                </div>
+                <h2
+                  id="order-again-heading"
+                  className="font-extrabold text-base sm:text-lg text-[#181B18] tracking-tight"
+                >
+                  Order Again from Your Recent Purchase
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  handleReorder(
+                    latestOrder.items.map((i) => ({
+                      productId: i.productId,
+                      quantity: i.quantity,
+                    }))
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs shadow-xs transition-all active:scale-95 cursor-pointer"
+              >
+                <span>Reorder Last Order ({latestOrder.items.length} items)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+              {reorderableProducts.map((product) => {
+                const qty = cartQuantityById.get(product.id) ?? 0;
+                return (
+                  <ProductCard
+                    key={`reorder-${product.id}`}
+                    product={product}
+                    quantityInCart={qty}
+                    onAddToCart={handleAddToCart}
+                    onUpdateQuantity={handleUpdateQuantity}
+                    onViewDetails={handleViewDetails}
+                    onBuyNow={handleBuyNow}
+                    dispatchType={activeDispatchType}
+                    compact
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 4c. Instant WhatsApp Prescription / Medicine List Strip */}
+        {!isFilterActive && (
+          <section
+            aria-label="Order via WhatsApp Prescription"
+            className="rounded-2xl bg-[#1B2A21] text-white px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-300">
+                No Need to Search • 10-Second Ordering
+              </div>
+              <p className="text-sm sm:text-[15px] font-extrabold text-white leading-snug">
+                Have a Prescription or Medicine List? Snap a Photo &amp; Send on WhatsApp
+              </p>
+              <p className="text-[11.5px] text-emerald-100/80">
+                Our Bhavnagar pharmacist desk verifies items, shares your exact discounted bill, and dispatches fast.
+              </p>
+            </div>
+            <a
+              href={`https://wa.me/${merchantPhoneClean}?text=${encodeURIComponent(
+                'Hello AyurSwift! I want to share my prescription / medicine list photo for quick delivery.'
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-[#0B2214] font-extrabold text-xs sm:text-sm shrink-0 transition-all active:scale-95 shadow-sm"
+            >
+              <span>Send Prescription on WhatsApp</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
           </section>
         )}
 

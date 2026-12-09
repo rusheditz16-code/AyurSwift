@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { Product, Order, MerchantSettings } from '@/types';
+import type { InventoryCsvUpdateItem } from '@/lib/inventoryCsv';
 import { DEFAULT_SETTINGS } from '@/lib/storeConfig';
 import { AdminAuthPortal } from '@/components/admin/AdminAuthPortal';
 import type { AdminTab } from '@/components/admin/AdminSidebar';
@@ -1296,8 +1297,53 @@ export function AdminDashboard() {
     );
   };
 
-  const handleWhatsAppCustomer = (order: Order) => {
-    window.open(generateSmartAdminWhatsAppUrl(order), '_blank');
+  const handleWhatsAppCustomer = (order: Order, stageOverride?: Order['orderStatus']) => {
+    window.open(generateSmartAdminWhatsAppUrl(order, stageOverride), '_blank');
+  };
+
+  const handleBulkUpdateProducts = async (
+    updates: InventoryCsvUpdateItem[],
+    onProgress?: (done: number, total: number) => void
+  ): Promise<{ updated: number; failed: number }> => {
+    let updated = 0;
+    let failed = 0;
+    const total = updates.length;
+    const confirmedMap = new Map<string, Partial<Product>>();
+
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+      const slice = updates.slice(i, i + BATCH_SIZE);
+      await Promise.all(
+        slice.map(async (item) => {
+          const res = await patchProductOnServer(item.productId, item.patch);
+          if (res.ok) {
+            updated++;
+            confirmedMap.set(item.productId, {
+              ...item.patch,
+              ...(res.stockQuantity !== undefined ? { stockQuantity: res.stockQuantity } : {}),
+              ...(res.isLive !== undefined ? { isLive: res.isLive } : {}),
+            });
+          } else {
+            failed++;
+          }
+        })
+      );
+      if (onProgress) onProgress(Math.min(total, i + slice.length), total);
+    }
+
+    if (confirmedMap.size > 0) {
+      setProducts((prev) => {
+        const next = prev.map((p) => {
+          const patch = confirmedMap.get(p.id);
+          return patch ? { ...p, ...patch } : p;
+        });
+        saveStoredProducts(next);
+        return next;
+      });
+      broadcastCatalogChange();
+    }
+
+    return { updated, failed };
   };
 
   const handleDeleteOrder = async (orderId: string) => {
@@ -1559,6 +1605,7 @@ export function AdminDashboard() {
               onCategoryFilterChange={setCategoryFilter}
               onStockChange={handleStockChange}
               onToggleLive={handleToggleLive}
+              onBulkUpdateProducts={handleBulkUpdateProducts}
               pendingProductIds={pendingProductIds}
               onOpenAdd={handleOpenAddDrawer}
               onOpenEdit={handleOpenEditDrawer}

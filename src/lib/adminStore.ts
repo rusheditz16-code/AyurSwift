@@ -68,14 +68,18 @@ export function resetToInitialProducts(): Product[] {
 }
 
 // Stage-aware smart WhatsApp notification link for Admin -> Customer
-export function generateSmartAdminWhatsAppUrl(order: Order): string {
+export function generateSmartAdminWhatsAppUrl(
+  order: Order,
+  stageOverride?: Order['orderStatus']
+): string {
   const phoneDigits = order.customerPhone.replace(/\D/g, '');
   const cleanPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
 
   const trackUrl = `https://ayurswift.in/?track=${encodeURIComponent(order.id)}`;
   let msg = '';
   const slotLine = order.deliverySlot ? `\n*Delivery Slot:* ${order.deliverySlot}` : '';
-  if (order.orderStatus === 'DISPATCHED') {
+  const effectiveStatus = stageOverride || order.orderStatus;
+  if (effectiveStatus === 'DISPATCHED') {
     msg =
       `Hi ${order.customerName}! 🌿 Your AyurSwift order *${order.id}* is *Out for Delivery* via ${
         order.deliveryType === 'RAPIDO_CITY' ? 'Bhavnagar Local Delivery ⚡' : 'Express Courier 📦'
@@ -83,11 +87,11 @@ export function generateSmartAdminWhatsAppUrl(order: Order): string {
       slotLine +
       (order.courierTracking ? `\n\n*Rider / Tracking:* ${order.courierTracking}` : '') +
       `\nTrack live anytime: ${trackUrl}`;
-  } else if (order.orderStatus === 'DELIVERED') {
+  } else if (effectiveStatus === 'DELIVERED') {
     msg = `Hi ${order.customerName}! 🌿 Your AyurSwift order *${order.id}* (₹${order.totalAmount}) has been *Delivered*. Thank you for choosing genuine Ayurveda! View bill anytime: ${trackUrl}`;
-  } else if (order.orderStatus === 'CANCELLED') {
+  } else if (effectiveStatus === 'CANCELLED') {
     msg = `Hi ${order.customerName}, your AyurSwift order *${order.id}* has been *Cancelled* as requested. Any prepaid UPI amount will be refunded promptly. Helpline: +91 96247 66242.`;
-  } else if (order.orderStatus === 'PACKED') {
+  } else if (effectiveStatus === 'PACKED') {
     msg =
       `Hi ${order.customerName}! 🌿 Your AyurSwift order *${order.id}*` +
       (order.paymentStatus === 'VERIFIED' ? ' (UPI Payment Verified ✓)' : '') +

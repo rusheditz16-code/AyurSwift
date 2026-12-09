@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Search,
   RotateCcw,
@@ -10,9 +10,19 @@ import {
   Edit2,
   Trash2,
   Loader2,
+  Download,
+  Upload,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/initialData';
+import {
+  exportInventoryToCsv,
+  InventoryCsvParseResult,
+  InventoryCsvUpdateItem,
+  parseInventoryCsvUpdates,
+} from '@/lib/inventoryCsv';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
 
 interface AdminInventoryTabProps {
@@ -23,6 +33,10 @@ interface AdminInventoryTabProps {
   onCategoryFilterChange: (c: string) => void;
   onStockChange: (productId: string, delta: number) => void;
   onToggleLive: (productId: string) => void;
+  onBulkUpdateProducts?: (
+    updates: InventoryCsvUpdateItem[],
+    onProgress?: (done: number, total: number) => void
+  ) => Promise<{ updated: number; failed: number }>;
   pendingProductIds?: Record<string, boolean>;
   onOpenAdd?: () => void;
   onOpenEdit: (product: Product) => void;
@@ -42,6 +56,7 @@ export function AdminInventoryTab({
   onCategoryFilterChange,
   onStockChange,
   onToggleLive,
+  onBulkUpdateProducts,
   pendingProductIds = {},
   onOpenAdd,
   onOpenEdit,
@@ -51,6 +66,52 @@ export function AdminInventoryTab({
   dark,
 }: AdminInventoryTabProps) {
   const [stockFilter, setStockFilter] = useState<StockQuickFilter>('ALL');
+  const csvInputRef = useRef<HTMLInputElement>(null);
+  const [csvPreview, setCsvPreview] = useState<InventoryCsvParseResult | null>(null);
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvProgress, setCsvProgress] = useState<{ done: number; total: number } | null>(null);
+  const [csvBanner, setCsvBanner] = useState<string | null>(null);
+
+  const handleDownloadInventoryCsv = () => {
+    const csv = exportInventoryToCsv(products);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ayurswift_inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSelectCsvFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseInventoryCsvUpdates(text, products);
+    setCsvPreview(parsed);
+  };
+
+  const handleApplyCsvUpdates = async () => {
+    if (!csvPreview || csvPreview.updates.length === 0 || !onBulkUpdateProducts) return;
+    setCsvBusy(true);
+    setCsvProgress({ done: 0, total: csvPreview.updates.length });
+    try {
+      const res = await onBulkUpdateProducts(csvPreview.updates, (done, total) => {
+        setCsvProgress({ done, total });
+      });
+      setCsvPreview(null);
+      setCsvBanner(
+        res.failed === 0
+          ? `Bulk CSV update applied: ${res.updated} SKU${res.updated === 1 ? '' : 's'} updated live.`
+          : `Updated ${res.updated} SKUs (${res.failed} failed — please retry failed rows).`
+      );
+      setTimeout(() => setCsvBanner(null), 6000);
+    } finally {
+      setCsvBusy(false);
+      setCsvProgress(null);
+    }
+  };
 
   const totalUnits = products.reduce((a, p) => a + p.stockQuantity, 0);
   const totalCostVal = products.reduce((a, p) => a + p.agencyCostPrice * p.stockQuantity, 0);
@@ -136,6 +197,62 @@ export function AdminInventoryTab({
         ))}
       </div>
 
+      {/* Low-Stock & Out-of-Stock Alert Banner */}
+      {(lowCount > 0 || outCount > 0) && (
+        <div
+          className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 ${
+            outCount > 0
+              ? dark
+                ? 'bg-rose-950/35 border-rose-800/60 text-rose-200'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+              : dark
+              ? 'bg-amber-950/35 border-amber-800/60 text-amber-200'
+              : 'bg-amber-50 border-amber-200 text-amber-950'
+          }`}
+        >
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              {outCount > 0 ? `${outCount} Out of Stock` : ''}
+              {outCount > 0 && lowCount > 0 ? ' • ' : ''}
+              {lowCount > 0 ? `${lowCount} Low Stock (≤5 units)` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {lowCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setStockFilter('LOW')}
+                className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer transition-colors"
+              >
+                View Low Stock ({lowCount})
+              </button>
+            )}
+            {outCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setStockFilter('OUT')}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer transition-colors"
+              >
+                View Out of Stock ({outCount})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {csvBanner && (
+        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <Check className="w-4 h-4 shrink-0" />
+            <span>{csvBanner}</span>
+          </span>
+          <button type="button" onClick={() => setCsvBanner(null)} className="cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Filters Toolbar */}
       <div className={`rounded-2xl border p-3.5 space-y-3 ${cardBg}`}>
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -158,18 +275,51 @@ export function AdminInventoryTab({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={onResetCatalog}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${
-              dark
-                ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Catalog</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleSelectCsvFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={handleDownloadInventoryCsv}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                dark
+                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+              title="Export all SKUs to CSV for bulk price & stock edits in Excel or Google Sheets"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+            {onBulkUpdateProducts && (
+              <button
+                type="button"
+                onClick={() => csvInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0C831F] hover:bg-[#096B19] text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Upload edited inventory CSV to update prices & stock in bulk"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Bulk CSV Update</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onResetCatalog}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                dark
+                  ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Catalog</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-500/10">
@@ -344,6 +494,17 @@ export function AdminInventoryTab({
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
+                    {(isZero || isLow) && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => onStockChange(product.id, 10)}
+                        className="px-2 py-1.5 text-[10px] font-extrabold text-[#0C831F] bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-40 transition-colors cursor-pointer"
+                        title="Quick restock +10 units"
+                      >
+                        +10
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -585,6 +746,17 @@ export function AdminInventoryTab({
                         >
                           <Plus className="w-3 h-3" />
                         </button>
+                        {(isZero || isLow) && (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => onStockChange(product.id, 10)}
+                            className="px-1.5 py-1 text-[10px] font-extrabold text-[#0C831F] bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-40 transition-colors cursor-pointer"
+                            title="Quick restock +10 units"
+                          >
+                            +10
+                          </button>
+                        )}
                       </div>
                     </td>
 
@@ -653,6 +825,113 @@ export function AdminInventoryTab({
           </table>
         </div>
       </div>
+
+      {/* Bulk CSV Price & Stock Diff Preview Modal */}
+      {csvPreview && (
+        <div
+          className="fixed inset-0 z-70 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => !csvBusy && setCsvPreview(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bulk CSV Update Preview"
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-2xl max-h-[82vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
+              dark
+                ? 'bg-[#111827] border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="px-5 py-4 border-b border-slate-500/15 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-base">Bulk CSV Price &amp; Stock Preview</h3>
+                <p className={`text-xs ${muted}`}>
+                  {csvPreview.updates.length} SKU{csvPreview.updates.length === 1 ? '' : 's'} to update
+                  {csvPreview.unchangedCount > 0 ? ` • ${csvPreview.unchangedCount} unchanged` : ''}
+                  {csvPreview.errors.length > 0 ? ` • ${csvPreview.errors.length} warning(s)` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={csvBusy}
+                onClick={() => setCsvPreview(null)}
+                aria-label="Close CSV preview"
+                className="w-8 h-8 rounded-full bg-slate-500/15 hover:bg-slate-500/25 flex items-center justify-center cursor-pointer disabled:opacity-40"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3 thin-scrollbar">
+              {csvPreview.errors.length > 0 && (
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/35 p-3 space-y-1 text-xs text-amber-700 dark:text-amber-300">
+                  <div className="font-extrabold">Skipped Rows / Warnings:</div>
+                  {csvPreview.errors.slice(0, 8).map((err, i) => (
+                    <div key={i}>• {err}</div>
+                  ))}
+                  {csvPreview.errors.length > 8 && (
+                    <div>...and {csvPreview.errors.length - 8} more.</div>
+                  )}
+                </div>
+              )}
+
+              {csvPreview.updates.length === 0 ? (
+                <div className={`text-center py-8 text-xs font-semibold ${muted}`}>
+                  No valid price or stock changes detected in this CSV file.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {csvPreview.updates.map((u) => (
+                    <div
+                      key={u.productId}
+                      className={`rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        dark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="font-bold text-xs truncate">{u.productName}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {u.changes.map((c) => (
+                          <span
+                            key={c.field}
+                            className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-extrabold tabular-nums"
+                          >
+                            {c.label}: {String(c.before)} → {String(c.after)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-500/15 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={csvBusy}
+                onClick={() => setCsvPreview(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-500/25 cursor-pointer disabled:opacity-40"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={csvBusy || csvPreview.updates.length === 0}
+                onClick={handleApplyCsvUpdates}
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0C831F] hover:bg-[#096B19] text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+              >
+                {csvBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {csvBusy && csvProgress
+                    ? `Updating ${csvProgress.done}/${csvProgress.total}...`
+                    : `Apply ${csvPreview.updates.length} Update${csvPreview.updates.length === 1 ? '' : 's'}`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
 import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
+import { POPULAR_SYMPTOM_CHIPS, smartSearchProducts } from '@/lib/searchUtils';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeaderProps {
@@ -165,20 +166,7 @@ export function Header({
       return { matchedProducts: [], matchedCategories: [], matchedBrands: [] };
     }
 
-    const prods = inStock
-      .filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.indications.toLowerCase().includes(q) ||
-          (p.composition && p.composition.toLowerCase().includes(q)) ||
-          (p.manufacturer && p.manufacturer.toLowerCase().includes(q)) ||
-          (p.packSize && p.packSize.toLowerCase().includes(q)) ||
-          (p.form && p.form.toLowerCase().includes(q)) ||
-          (p.badgeText && p.badgeText.toLowerCase().includes(q))
-      )
-      .slice(0, 6);
+    const prods = smartSearchProducts(inStock, searchQuery).slice(0, 6);
 
     const categories = navCategories.filter((c) => c.toLowerCase().includes(q));
     const brands = Array.from(new Set(inStock.map((p) => p.brand))).filter(
@@ -347,6 +335,28 @@ export function Header({
               {!isTyping ? (
                 <div className="p-3.5 space-y-3">
                   <div className="space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5C5346] uppercase tracking-wider">
+                      <Sparkles className="w-3.5 h-3.5 text-[#0C831F]" />
+                      <span>Quick Symptoms &amp; Needs</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {POPULAR_SYMPTOM_CHIPS.map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => {
+                            onSearchChange(chip.query);
+                            setShowSuggestions(false);
+                          }}
+                          className="px-3 py-1.5 rounded-full bg-[#ECFDF3] hover:bg-[#0C831F] hover:text-white border border-[#BBF7D0] text-xs font-bold text-[#0A5C16] transition-colors cursor-pointer"
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2.5 border-t border-[#EFEAE0]">
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5C5346] uppercase tracking-wider">
                       <TrendingUp className="w-3.5 h-3.5 text-[#0C831F]" />
                       <span>Popular In-Stock Searches</span>

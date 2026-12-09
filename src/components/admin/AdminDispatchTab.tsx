@@ -42,7 +42,7 @@ interface AdminDispatchTabProps {
     adminNote: string
   ) => Promise<boolean>;
   onOpenCreateOrder: () => void;
-  onWhatsAppCustomer: (order: Order) => void;
+  onWhatsAppCustomer: (order: Order, stageOverride?: Order['orderStatus']) => void;
   onOpenBill: (order: Order, format?: 'A4' | 'THERMAL') => void;
   onQuickThermalPrint?: (order: Order) => void;
   onDeleteOrder: (orderId: string) => void;

@@ -33,7 +33,7 @@ interface AdminOrderCardProps {
     courierTracking: string,
     adminNote: string
   ) => Promise<boolean>;
-  onWhatsAppCustomer: (order: Order) => void;
+  onWhatsAppCustomer: (order: Order, stageOverride?: Order['orderStatus']) => void;
   onOpenBill: (order: Order, format?: 'A4' | 'THERMAL') => void;
   onQuickThermalPrint?: (order: Order) => void;
   onDeleteOrder: (orderId: string) => void;
@@ -473,6 +473,30 @@ export function AdminOrderCard({
               <MessageCircle className="w-3 h-3" />
               <span>WhatsApp</span>
             </button>
+
+            <div className="hidden sm:inline-flex items-center rounded-lg border border-emerald-500/25 overflow-hidden">
+              {(
+                [
+                  { label: 'Confirm', stage: 'PACKED' as const },
+                  { label: 'Out', stage: 'DISPATCHED' as const },
+                  { label: 'Done', stage: 'DELIVERED' as const },
+                ]
+              ).map((q) => (
+                <button
+                  key={q.stage}
+                  type="button"
+                  onClick={() => onWhatsAppCustomer(order, q.stage)}
+                  title={`Send "${q.label}" WhatsApp status message to ${order.customerName}`}
+                  className={`px-1.5 py-1 text-[9.5px] font-extrabold cursor-pointer transition-colors ${
+                    dark
+                      ? 'bg-slate-900 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
 
             <button
               type="button"

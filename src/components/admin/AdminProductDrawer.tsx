@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { X, Upload, Plus, TrendingUp, Loader2, Eye, EyeOff } from 'lucide-react';
-import { inferAccurateProductForm } from '@/lib/productUtils';
+import { X, Upload, Plus, TrendingUp, Loader2, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { autoSuggestProductMetadata, inferAccurateProductForm } from '@/lib/productUtils';
 import { Product } from '@/types';
 
 const PRESET_BRANDS = [
@@ -82,6 +82,7 @@ export function AdminProductDrawer({
     brand?: boolean;
     category?: boolean;
   }>({ key: '' });
+  const [autoFillToast, setAutoFillToast] = useState<string | null>(null);
   const customBrandInputRef = useRef<HTMLInputElement>(null);
   const customCategoryInputRef = useRef<HTMLInputElement>(null);
 
@@ -352,9 +353,51 @@ export function AdminProductDrawer({
           {/* Core Identity */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="admin-sku-name" className="block text-[11px] font-bold mb-1">
-                Medicine Name *
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label htmlFor="admin-sku-name" className="block text-[11px] font-bold">
+                  Medicine Name *
+                </label>
+                <button
+                  type="button"
+                  disabled={!(newProd.name || '').trim()}
+                  onClick={() => {
+                    const nameVal = (newProd.name || '').trim();
+                    if (!nameVal) return;
+                    const suggested = autoSuggestProductMetadata(
+                      nameVal,
+                      newProd.brand || '',
+                      newProd.packSize || ''
+                    );
+                    onChangeProd({
+                      ...newProd,
+                      category: suggested.category,
+                      form: suggested.form,
+                      composition: (newProd.composition || '').trim()
+                        ? newProd.composition
+                        : suggested.composition,
+                      indications: (newProd.indications || '').trim()
+                        ? newProd.indications
+                        : suggested.indications,
+                      dosage: (newProd.dosage || '').trim()
+                        ? newProd.dosage
+                        : suggested.dosage,
+                    });
+                    setUseCustomCategory(false);
+                    setAutoFillToast(`Auto-filled ${suggested.category} • ${suggested.form}`);
+                    setTimeout(() => setAutoFillToast(null), 3000);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-40 text-[#0C831F] dark:text-emerald-300 text-[10px] font-extrabold cursor-pointer transition-colors"
+                  title="Auto-fill Category, Form, Composition, Indications & Dosage from Medicine Name"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Auto-Fill Details</span>
+                </button>
+              </div>
+              {autoFillToast && (
+                <div className="mb-1.5 text-[10.5px] font-bold text-[#0C831F] bg-[#ECFDF3] border border-[#BBF7D0] rounded-lg px-2 py-1">
+                  {autoFillToast}
+                </div>
+              )}
               <input
                 id="admin-sku-name"
                 type="text"

@@ -220,3 +220,131 @@ export function deduplicatePublicCatalog(products: Product[]): Product[] {
 
   return deduped;
 }
+
+export interface AutoSuggestedProductMetadata {
+  category: string;
+  form: Product['form'];
+  composition: string;
+  indications: string;
+  dosage: string;
+}
+
+const KNOWN_HERB_ACTIVES: { regex: RegExp; label: string }[] = [
+  { regex: /\b(haldi|turmeric)\b/i, label: 'Haldi (Turmeric)' },
+  { regex: /\b(chandan|sandal)\b/i, label: 'Chandan (Sandalwood)' },
+  { regex: /\bneem\b/i, label: 'Neem Extract' },
+  { regex: /\b(aloevera|aloe\s*vera|aloe)\b/i, label: 'Aloe Vera' },
+  { regex: /\bshikakai\b/i, label: 'Shikakai' },
+  { regex: /\bamla\b/i, label: 'Amla' },
+  { regex: /\baritha\b/i, label: 'Aritha (Reetha)' },
+  { regex: /\btulsi\b/i, label: 'Tulsi' },
+  { regex: /\bhoney\b/i, label: 'Natural Honey' },
+  { regex: /\bvasaka\b/i, label: 'Vasaka' },
+  { regex: /\bsitopaladi\b/i, label: 'Sitopaladi' },
+  { regex: /\b(pudina|mint|peppermint)\b/i, label: 'Pudina (Mint)' },
+  { regex: /\b(nimboo|lemon|lime)\b/i, label: 'Natural Lime Extract' },
+  { regex: /\b(isabgol|psyllium)\b/i, label: 'Natural Psyllium Husk (Isabgol)' },
+  { regex: /\b(charcoal)\b/i, label: 'Activated Charcoal' },
+  { regex: /\b(ubtan)\b/i, label: 'Traditional Ubtan & Saffron' },
+  { regex: /\b(rose\s*water|gulab)\b/i, label: 'Pure Rose Water (Gulab Jal)' },
+  { regex: /\b(vitamin[\s-]*c|orange)\b/i, label: 'Vitamin C & Citrus Extract' },
+  { regex: /\b(iron|haematinic)\b/i, label: 'Elemental Iron' },
+  { regex: /\b(b12|vitamin[\s-]*b12)\b/i, label: 'Vitamin B12' },
+  { regex: /\bfolic\s*acid\b/i, label: 'Folic Acid' },
+  { regex: /\bcalcium\b/i, label: 'Natural Calcium' },
+  { regex: /\bbrahmi\b/i, label: 'Brahmi' },
+  { regex: /\bshankhpushpi\b/i, label: 'Shankhpushpi' },
+  { regex: /\b(diclo|diclofenac)\b/i, label: 'Diclofenac & Methyl Salicylate' },
+  { regex: /\bclotrimazole\b/i, label: 'Clotrimazole Antifungal 1% w/w' },
+  { regex: /\b(glucose|glucolade|dextrose)\b/i, label: 'Instant Glucose, Vitamin C & Minerals' },
+];
+
+/**
+ * Infers Category, Dosage Form, Composition, Indications, and Usage Dosage from a product's name
+ * so Admin can fill a new SKU card accurately in 1 click.
+ */
+export function autoSuggestProductMetadata(
+  name: string,
+  brand = '',
+  packSize = ''
+): AutoSuggestedProductMetadata {
+  const combined = `${name} ${brand} ${packSize}`.trim();
+  const form = inferAccurateProductForm(name, packSize, 'Tablets');
+
+  let category = 'Daily Wellness';
+  let indications = 'Daily Ayurvedic wellness and family care';
+
+  if (/\b(cough|kof|ardusa|tulsi|cold|inhaler|inhelar|sudocoff|throat)\b/i.test(combined)) {
+    category = 'Immunity & Cold';
+    indications = 'Relieves cough, sore throat, nasal congestion, and seasonal cold';
+  } else if (/\b(balm|pain|diclo|ortho|moov|joint|muscle|spray)\b/i.test(combined) && !/\b(body\s*spray|deo|deodorant)\b/i.test(combined)) {
+    category = 'Joint & Muscle Pain';
+    indications = 'Fast relief from headache, body ache, joint stiffness, and muscle sprains';
+  } else if (/\b(isabgol|pudina|soda|acidity|gas|digestion|constipation|churna|triphala|hing)\b/i.test(combined)) {
+    category = 'Digestion & Acidity';
+    indications = 'Supports smooth digestion and relieves acidity, gas, bloating, and indigestion';
+  } else if (/\b(soap|face\s*wash|scrub|shampoo|lotion|rose\s*water|aloe|aloevera|antifungal|clocip|leezole|deo|deodorant|body\s*spray|oil)\b/i.test(combined)) {
+    category = 'Skin & Hair';
+    if (/\bshampoo\b/i.test(combined)) {
+      indications = 'Cleanses scalp gently, strengthens roots, and promotes healthy lustrous hair';
+    } else if (/\b(face\s*wash|scrub)\b/i.test(combined)) {
+      indications = 'Deeply cleanses pores, removes dirt & excess oil, and keeps skin fresh';
+    } else if (/\b(antifungal|clocip|leezole)\b/i.test(combined)) {
+      indications = 'Protects against fungal skin infections, sweat rash, itching, and irritation';
+    } else if (/\b(deo|deodorant|body\s*spray)\b/i.test(combined)) {
+      indications = 'Long-lasting all-day freshness and body odour protection';
+    } else {
+      indications = 'Nourishes, cleanses, and protects skin naturally for daily hygiene';
+    }
+  } else if (/\b(iron|haematinic|calcium|vitamin|glucose|glucolade|vitalux|brahmi|shankhpushpi|tonic|energy)\b/i.test(combined)) {
+    category = 'Vitamins & Supplements';
+    if (/\b(glucose|glucolade|vitalux|energy)\b/i.test(combined)) {
+      indications = 'Instant energy replenishment, hydration, and fatigue recovery';
+    } else if (/\b(brahmi|shankhpushpi)\b/i.test(combined)) {
+      indications = 'Supports memory, focus, mental calmness, and restful sleep';
+    } else {
+      indications = 'Supports daily vitality, haemoglobin, bone strength, and nutritional wellness';
+    }
+  } else if (/\b(liver|liv|detox)\b/i.test(combined)) {
+    category = 'Liver & Detox';
+    indications = 'Supports healthy liver function, metabolism, and natural detoxification';
+  } else if (/\b(toothpaste|toothbrush|dentist|dental|swabs|cotton)\b/i.test(combined)) {
+    category = 'Daily Wellness';
+    indications = 'Complete daily oral & personal hygiene care for the whole family';
+  }
+
+  const matchedActives = KNOWN_HERB_ACTIVES.filter((h) => h.regex.test(combined)).map(
+    (h) => h.label
+  );
+  const composition =
+    matchedActives.length > 0
+      ? matchedActives.join(', ')
+      : `Authentic ${brand.trim() || 'Ayurvedic'} herbal formulation`;
+
+  let dosage = 'Use as directed on the pack or advised by a healthcare professional';
+  if (form === 'Syrup') {
+    dosage = 'Adults: 1–2 teaspoons (5–10 ml) twice daily after meals, or as directed by physician';
+  } else if (form === 'Powder') {
+    dosage = 'Mix 1–2 teaspoons in a glass of water and consume as directed on the pack';
+  } else if (form === 'Capsules' || form === 'Tablets') {
+    dosage = '1–2 units daily with lukewarm water after meals, or as advised by physician';
+  } else if (form === 'Balm') {
+    dosage = 'Apply a small amount gently on forehead or affected area 2–3 times daily';
+  } else if (form === 'Spray') {
+    dosage = 'Spray gently from 10–15 cm distance on the target area; avoid eyes & open wounds';
+  } else if (form === 'Gel' || form === 'Oil') {
+    dosage = 'Apply gently onto clean skin or scalp and massage softly until absorbed';
+  } else if (form === 'Paste') {
+    dosage = 'Brush thoroughly twice daily using a pea-sized amount';
+  } else if (/\b(soap|face\s*wash|scrub|shampoo)\b/i.test(combined)) {
+    dosage = 'Apply onto wet skin/hair, lather gently for 30 seconds, and rinse thoroughly';
+  }
+
+  return {
+    category,
+    form,
+    composition,
+    indications,
+    dosage,
+  };
+}
