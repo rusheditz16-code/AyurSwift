@@ -74,7 +74,7 @@ export function HeroAnimatedShowcase({
 
   return (
     <article
-      className="relative z-10 w-full rounded-2xl bg-white/96 backdrop-blur-md border border-white/40 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.42)] overflow-hidden"
+      className="relative z-10 w-full rounded-2xl bg-white/96 backdrop-blur-md border border-white/40 p-2.5 sm:p-4 flex flex-col justify-between gap-2 sm:gap-2.5 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.4)] overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -105,12 +105,12 @@ export function HeroAnimatedShowcase({
       </div>
 
       {/* Main Full-Bleed 1:1 Studio Packshot + Price CTA */}
-      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-3 sm:gap-3.5">
+      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => onSelectProduct(currentDeal)}
           aria-label={`Inspect ${currentDeal.name} (${currentDeal.packSize})`}
-          className="tap-spring relative w-22 h-22 sm:w-26 sm:h-26 aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.06] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer group"
+          className="tap-spring relative w-16 h-16 sm:w-24 sm:h-24 aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.06] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer group"
         >
           {showCurrentPhoto ? (
             <img
@@ -148,7 +148,7 @@ export function HeroAnimatedShowcase({
             </button>
           </h3>
 
-          <p className="text-[11px] text-[#5C574F] line-clamp-1">
+          <p className="hidden sm:block text-[11px] text-[#5C574F] line-clamp-1">
             {currentDeal.indications}
           </p>
 
@@ -192,7 +192,7 @@ export function HeroAnimatedShowcase({
 
       {/* Interactive Mini Thumbnail Switcher Dock */}
       {spotlightPool.length > 1 && (
-        <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#EFEAE0]">
+        <div className="flex items-center justify-between gap-1.5 pt-1.5 sm:pt-2 border-t border-[#EFEAE0]">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {spotlightPool.map((item, idx) => {
               const active = idx === safeIdx;
@@ -203,7 +203,7 @@ export function HeroAnimatedShowcase({
                   type="button"
                   onClick={() => setActiveIdx(idx)}
                   aria-label={`Show deal ${idx + 1}: ${item.name}`}
-                  className={`tap-spring relative w-9 h-9 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                  className={`tap-spring relative w-7 h-7 sm:w-9 sm:h-9 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
                     active
                       ? 'border-[#0C831F] ring-2 ring-[#0C831F]/25 scale-105'
                       : 'border-[#E5DAC6] opacity-70 hover:opacity-100'

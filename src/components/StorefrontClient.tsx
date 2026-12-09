@@ -1256,14 +1256,14 @@ export function StorefrontClient({
                 <ellipse cx="78" cy="44" rx="18" ry="7" transform="rotate(18 78 44)" />
               </svg>
 
-              <div className="relative z-10 p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center">
-                <div className="lg:col-span-6 flex flex-col justify-between gap-3.5">
-                  <div className="space-y-2.5">
-                    {/* Live Dispatch Pulse Pill */}
+              <div className="relative z-10 p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-center">
+                <div className="lg:col-span-6 flex flex-col justify-between gap-2.5 sm:gap-3.5">
+                  <div className="space-y-1.5 sm:space-y-2.5">
+                    {/* Compact Single-Line Live Dispatch Pulse Pill */}
                     <button
                       type="button"
                       onClick={() => setIsLocationModalOpen(true)}
-                      className="tap-spring inline-flex items-center flex-wrap gap-1.5 bg-white/10 hover:bg-white/15 backdrop-blur-xs border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-emerald-50 cursor-pointer text-left"
+                      className="tap-spring inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/15 backdrop-blur-xs border border-white/20 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold text-emerald-50 cursor-pointer max-w-full"
                     >
                       {isLocal ? (
                         <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
@@ -1271,16 +1271,16 @@ export function StorefrontClient({
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
                         </span>
                       ) : (
-                        <Truck className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                        <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
                       )}
-                      <span>
+                      <span className="truncate">
                         {isLocal
-                          ? `Next Slot: ${nextSlotCountdown.shortText} • ${currentLocation.area}`
-                          : `All-India Tracked Courier (${DELIVERY_PROMISE.courierTimeShort})`}
+                          ? `${nextSlotCountdown.shortText} • ${currentLocation.area}`
+                          : `All-India Courier (${DELIVERY_PROMISE.courierTimeShort})`}
                       </span>
                       {isLocal && (
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
+                          className={`px-1.5 py-0.5 rounded text-[9px] sm:text-[9.5px] font-extrabold shrink-0 ${
                             nextSlotCountdown.isUrgent
                               ? 'bg-[#FACC15] text-[#1B2A21]'
                               : 'bg-emerald-400/20 text-emerald-200'
@@ -1291,22 +1291,18 @@ export function StorefrontClient({
                       )}
                     </button>
 
-                    <h1 className="font-black text-[22px] sm:text-3xl lg:text-[34px] text-white tracking-[-0.025em] leading-[1.16]">
+                    <h1 className="font-black text-[18px] sm:text-3xl lg:text-[34px] text-white tracking-[-0.025em] leading-[1.18]">
                       Authentic Ayurvedic Care,{' '}
-                      <span className="text-[#FDE047] block sm:inline">
+                      <span className="text-[#FDE047]">
                         {isLocal
                           ? 'delivered at modern speed.'
                           : `delivered in ${DELIVERY_PROMISE.courierTimeShort}.`}
                       </span>
                     </h1>
-
-                    <p className="text-xs sm:text-[13px] text-emerald-100/85 font-medium max-w-lg leading-relaxed">
-                      100% sealed genuine packs • Up to 80% verified MRP savings • Direct Bhavnagar wellness dispatch.
-                    </p>
                   </div>
 
-                  {/* Interactive Mood Zone Explorer Chips right inside the Entrance Fold */}
-                  <div className="space-y-1.5">
+                  {/* Interactive Mood Zone Explorer Chips (Desktop/Tablet — mobile already has top icon strip) */}
+                  <div className="hidden sm:block space-y-1.5">
                     <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-300/90">
                       Tap an Interactive Wellness Zone
                     </div>
@@ -1336,22 +1332,22 @@ export function StorefrontClient({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={scrollToCatalog}
-                      className="tap-spring animate-shimmer-sweep bg-[#22C55E] hover:bg-[#16A34A] text-[#052E16] font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md shadow-black/20 cursor-pointer"
+                      className="tap-spring animate-shimmer-sweep bg-[#22C55E] hover:bg-[#16A34A] text-[#052E16] font-black text-[11.5px] sm:text-sm px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-black/20 cursor-pointer"
                     >
-                      <span>Shop All Remedies</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                      <span>Shop Remedies</span>
+                      <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsQuickBuyModalOpen(true)}
-                      className="tap-spring bg-white/12 hover:bg-white/20 text-white border border-white/25 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5 backdrop-blur-xs cursor-pointer"
+                      className="tap-spring bg-white/12 hover:bg-white/20 text-white border border-white/25 font-bold text-[11.5px] sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl flex items-center justify-center gap-1.5 backdrop-blur-xs cursor-pointer"
                     >
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
-                      <span>Quick Order List</span>
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Quick Order</span>
                     </button>
                   </div>
                 </div>
