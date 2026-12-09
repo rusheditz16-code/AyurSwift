@@ -83,7 +83,9 @@ export const ProductCard = React.memo(function ProductCard({
         <div className="relative w-full aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.04] overflow-hidden">
           {discountPercent > 0 && (
             <span
-              className={`absolute top-2 left-2 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs transition-colors duration-300 ${badgeCls}`}
+              className={`absolute top-2 left-2 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs transition-colors duration-300 ${
+                discountPercent >= 50 ? 'animate-shimmer-sweep' : ''
+              } ${badgeCls}`}
             >
               {discountPercent}% OFF
             </span>

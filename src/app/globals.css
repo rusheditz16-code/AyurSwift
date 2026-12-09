@@ -384,6 +384,73 @@ textarea:focus-visible,
   animation: themeTileStagger 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes auraDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.08);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  }
+  45%, 100% {
+    transform: translate3d(230%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes dealTimerProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-aura-drift {
+  animation: auraDrift 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-shimmer-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmerSweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.animate-deal-timer {
+  transform-origin: left center;
+  animation: dealTimerProgress 3.6s linear forwards;
+  will-change: transform;
+}
+
+.tap-spring {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+
+.tap-spring:active {
+  transform: scale(0.965);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-modal-pop,
@@ -404,7 +471,10 @@ textarea:focus-visible,
   .animate-theme-leaf,
   .animate-theme-tab-bounce,
   .animate-theme-underline,
-  .animate-theme-tile {
+  .animate-theme-tile,
+  .animate-aura-drift,
+  .animate-deal-timer,
+  .animate-shimmer-sweep::after {
     animation: none !important;
     opacity: 1 !important;
   }

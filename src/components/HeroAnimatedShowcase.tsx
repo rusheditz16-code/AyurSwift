@@ -1,12 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Plus,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { Plus, Check, Sparkles } from 'lucide-react';
 import { Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
@@ -27,7 +22,7 @@ export function HeroAnimatedShowcase({
     [products]
   );
 
-  // Cycle top verified-discount products from distinct categories
+  // Cycle top verified-discount products across distinct wellness categories
   const spotlightPool = useMemo(() => {
     const sorted = [...liveProducts].sort((a, b) => {
       const discA = a.mrp > 0 ? (a.mrp - a.sellingPrice) / a.mrp : 0;
@@ -62,7 +57,8 @@ export function HeroAnimatedShowcase({
 
   if (spotlightPool.length === 0) return null;
 
-  const currentDeal = spotlightPool[activeIdx % spotlightPool.length];
+  const safeIdx = activeIdx % spotlightPool.length;
+  const currentDeal = spotlightPool[safeIdx];
   const discountPct =
     currentDeal.mrp > currentDeal.sellingPrice
       ? Math.round(((currentDeal.mrp - currentDeal.sellingPrice) / currentDeal.mrp) * 100)
@@ -78,32 +74,43 @@ export function HeroAnimatedShowcase({
 
   return (
     <article
-      className="relative z-10 w-full bg-white border border-[#E2D8C6] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-[0_8px_24px_-10px_rgba(27,42,33,0.12)]"
+      className="relative z-10 w-full rounded-2xl bg-white/96 backdrop-blur-md border border-white/40 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.42)] overflow-hidden"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
-      aria-label={`Deal of the Day: ${currentDeal.name}, ₹${currentDeal.sellingPrice}`}
+      aria-label={`Spotlight Deal: ${currentDeal.name}, ₹${currentDeal.sellingPrice}`}
     >
+      {/* Live Auto-Cycle Progress Hairline */}
+      {spotlightPool.length > 1 && !isPaused && (
+        <div className="absolute top-0 inset-x-0 h-[3px] bg-emerald-100/80 overflow-hidden">
+          <div
+            key={`timer-${currentDeal.id}-${safeIdx}`}
+            className="h-full w-full bg-gradient-to-r from-[#0C831F] via-[#10B981] to-[#F59E0B] animate-deal-timer"
+          />
+        </div>
+      )}
+
       {/* Top Deal Header */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#0C831F] min-w-0 truncate">
-          Deal of the Day • {currentDeal.category}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-[#0C831F] min-w-0 truncate">
+          <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
+          <span className="truncate">Spotlight • {currentDeal.category}</span>
         </span>
         {discountPct > 0 && (
-          <span className="text-[10.5px] font-extrabold bg-[#0C831F] text-white px-2.5 py-0.5 rounded-md tracking-wide tabular-nums shrink-0">
+          <span className="animate-shimmer-sweep text-[10px] font-black bg-gradient-to-r from-[#0C831F] to-[#15803D] text-white px-2.5 py-0.5 rounded-full tracking-wide tabular-nums shrink-0 shadow-2xs">
             SAVE {discountPct}%
           </span>
         )}
       </div>
 
-      {/* Main Packshot & Price CTA (Separate Native Buttons — Zero Nested Interactive Elements) */}
-      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-3 sm:gap-4">
+      {/* Main Full-Bleed 1:1 Studio Packshot + Price CTA */}
+      <div key={currentDeal.id} className="animate-deal-swap flex items-center gap-3 sm:gap-3.5">
         <button
           type="button"
           onClick={() => onSelectProduct(currentDeal)}
           aria-label={`Inspect ${currentDeal.name} (${currentDeal.packSize})`}
-          className="relative w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-white border border-[#EAE2D4] flex items-center justify-center shrink-0 overflow-hidden p-2 cursor-pointer hover:border-[#0C831F]/40 transition-colors"
+          className="tap-spring relative w-22 h-22 sm:w-26 sm:h-26 aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.06] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer group"
         >
           {showCurrentPhoto ? (
             <img
@@ -117,19 +124,21 @@ export function HeroAnimatedShowcase({
               onError={() =>
                 setFailedImages((prev) => ({ ...prev, [currentDeal.id]: true }))
               }
-              className="w-full h-full object-contain object-center"
+              className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <LazyMedicinePackVisual product={currentDeal} className="w-full h-full" />
+            <div className="w-full h-full p-2.5 bg-white flex items-center justify-center">
+              <LazyMedicinePackVisual product={currentDeal} className="w-full h-full" />
+            </div>
           )}
         </button>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E] truncate">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#0F766E] truncate">
             {currentDeal.brand} • {currentDeal.packSize}
           </div>
 
-          <h3 className="text-sm sm:text-base font-extrabold text-[#181B18] leading-snug">
+          <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-[#181B18] leading-snug">
             <button
               type="button"
               onClick={() => onSelectProduct(currentDeal)}
@@ -139,18 +148,18 @@ export function HeroAnimatedShowcase({
             </button>
           </h3>
 
-          <p className="text-[11.5px] text-[#5C574F] line-clamp-1">
+          <p className="text-[11px] text-[#5C574F] line-clamp-1">
             {currentDeal.indications}
           </p>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5 tabular-nums min-w-0 leading-tight">
-              <span className="text-lg sm:text-xl font-extrabold text-[#181B18] whitespace-nowrap leading-none">
+            <div className="flex items-baseline gap-1.5 tabular-nums min-w-0 leading-none">
+              <span className="text-lg sm:text-xl font-black text-[#181B18] whitespace-nowrap">
                 ₹{currentDeal.sellingPrice}
               </span>
               {currentDeal.mrp > currentDeal.sellingPrice && (
-                <span className="text-[11px] sm:text-xs font-medium text-[#7A7267] line-through whitespace-nowrap mt-0.5 sm:mt-0">
-                  MRP ₹{currentDeal.mrp}
+                <span className="text-[11px] font-semibold text-[#8A8277] line-through whitespace-nowrap">
+                  ₹{currentDeal.mrp}
                 </span>
               )}
             </div>
@@ -158,12 +167,12 @@ export function HeroAnimatedShowcase({
             <button
               type="button"
               onClick={() => handleQuickAdd(currentDeal)}
-              aria-label={`Add ${currentDeal.name} to cart`}
-              className={`px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs flex items-center gap-1 transition-all cursor-pointer shrink-0 active:scale-95 ${
+              className={`tap-spring h-8.5 px-3.5 rounded-xl font-extrabold text-xs flex items-center gap-1 shrink-0 cursor-pointer shadow-xs ${
                 justAddedId === currentDeal.id
-                  ? 'bg-[#0C831F] text-white'
-                  : 'bg-[#1B2A21] text-white hover:bg-[#0C831F]'
+                  ? 'bg-[#181B18] text-white'
+                  : 'bg-[#0C831F] hover:bg-[#096B19] text-white'
               }`}
+              aria-label={`Add ${currentDeal.name} to cart`}
             >
               {justAddedId === currentDeal.id ? (
                 <>
@@ -172,7 +181,7 @@ export function HeroAnimatedShowcase({
                 </>
               ) : (
                 <>
-                  <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>ADD</span>
                 </>
               )}
@@ -181,58 +190,49 @@ export function HeroAnimatedShowcase({
         </div>
       </div>
 
-      {/* Footer: Spotlight Slide Switcher */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFEAE0]">
-        <div className="flex items-center gap-2">
-          {spotlightPool.length > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveIdx((prev) => (prev > 0 ? prev - 1 : spotlightPool.length - 1))
-                }
-                aria-label="Previous featured product"
-                className="w-7 h-7 rounded-full bg-[#F4EDE1] hover:bg-[#1B2A21] text-[#181B18] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveIdx((prev) => (prev + 1) % spotlightPool.length)}
-                aria-label="Next featured product"
-                className="w-7 h-7 rounded-full bg-[#F4EDE1] hover:bg-[#1B2A21] text-[#181B18] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1.5">
-            {spotlightPool.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveIdx(idx)}
-                aria-label={`Show spotlight ${idx + 1}: ${item.name}`}
-                aria-current={idx === activeIdx % spotlightPool.length ? 'true' : undefined}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === activeIdx % spotlightPool.length
-                    ? 'w-5 bg-[#0C831F]'
-                    : 'w-1.5 bg-[#D5CBB9] hover:bg-[#A69B89]'
-                }`}
-              />
-            ))}
+      {/* Interactive Mini Thumbnail Switcher Dock */}
+      {spotlightPool.length > 1 && (
+        <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#EFEAE0]">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {spotlightPool.map((item, idx) => {
+              const active = idx === safeIdx;
+              const thumbOk = isVerifiedProductImageUrl(item.imageUrl) && !failedImages[item.id];
+              return (
+                <button
+                  key={`thumb-${item.id}`}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  aria-label={`Show deal ${idx + 1}: ${item.name}`}
+                  className={`tap-spring relative w-9 h-9 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                    active
+                      ? 'border-[#0C831F] ring-2 ring-[#0C831F]/25 scale-105'
+                      : 'border-[#E5DAC6] opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  {thumbOk ? (
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      width={36}
+                      height={36}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full p-1 bg-white">
+                      <LazyMedicinePackVisual product={item} compact className="w-full h-full" />
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
+          <span className="text-[10px] font-bold text-[#6B6256] tabular-nums shrink-0">
+            {safeIdx + 1}/{spotlightPool.length} Top Picks
+          </span>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onSelectProduct(currentDeal)}
-          className="text-[11px] font-bold text-[#0C831F] hover:underline cursor-pointer"
-        >
-          View Pack Details
-        </button>
-      </div>
+      )}
     </article>
   );
 }

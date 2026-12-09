@@ -100,6 +100,7 @@ import { smartSearchProducts } from '@/lib/searchUtils';
 import {
   filterProductsForTheme,
   getStoreTheme,
+  STORE_THEMES,
   StoreThemeId,
 } from '@/lib/storeThemes';
 import {
@@ -1219,7 +1220,7 @@ export function StorefrontClient({
           </div>
         )}
 
-        {/* 2. Dynamic Blinkit-Style Mood Theme Showcase OR Classic High-Trust Pharmacy Hero */}
+        {/* 2. Dynamic Mood Theme Showcase OR Signature Royal Botanical Entrance Stage */}
         {!isFilterActive && activeThemeId !== 'all' ? (
           <DynamicThemeShowcase
             theme={activeTheme}
@@ -1233,163 +1234,186 @@ export function StorefrontClient({
             onExploreAll={scrollToCatalog}
           />
         ) : !isFilterActive && (
-          <section aria-label="AyurSwift pharmacy highlights">
-            <div className="relative overflow-hidden rounded-2xl bg-[#F4EDE1] border border-[#E5DAC6] text-[#181B18] p-4 sm:p-7 lg:p-8 shadow-[0_1px_2px_rgba(24,24,20,0.04)] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
-              <div className="lg:col-span-6 flex flex-col justify-between gap-4 relative z-10">
-                <div className="space-y-2.5 sm:space-y-3">
-                  <div className="inline-flex items-center flex-wrap gap-1.5 bg-white border border-[#DFD3BE] px-3 py-1 rounded-full text-[11px] font-bold text-[#1F2421] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                    {isLocal ? (
-                      <span className="w-2 h-2 rounded-full bg-[#15803D] shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Truck className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-                    )}
-                    <span>
-                      {isLocal
-                        ? `Next Slot: ${nextSlotCountdown.shortText} • ${currentLocation.area}`
-                        : `All-India Tracked Courier (${DELIVERY_PROMISE.courierTimeShort})`}
-                    </span>
-                    {isLocal && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
-                          nextSlotCountdown.isUrgent
-                            ? 'bg-[#15803D] text-white'
-                            : 'bg-[#ECFDF3] text-[#0C831F]'
-                        }`}
-                      >
-                        {nextSlotCountdown.countdownText}
+          <section aria-label="AyurSwift signature botanical highlights">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#092418] via-[#103826] to-[#185137] border border-[#256947] text-[#FAF8F4] shadow-[0_18px_42px_-16px_rgba(9,36,24,0.48)]">
+              {/* GPU-Only Ambient Botanical Gold & Emerald Aura Mesh */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -left-12 w-64 h-64 rounded-full bg-emerald-400/15 blur-3xl animate-aura-drift"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-20 right-10 w-72 h-72 rounded-full bg-amber-300/15 blur-3xl animate-aura-drift"
+                style={{ animationDelay: '2.4s' }}
+              />
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute top-3 right-4 w-36 h-20 opacity-20 text-emerald-200 animate-theme-leaf"
+                viewBox="0 0 160 80"
+                fill="currentColor"
+              >
+                <ellipse cx="120" cy="26" rx="26" ry="10" transform="rotate(-24 120 26)" />
+                <ellipse cx="78" cy="44" rx="18" ry="7" transform="rotate(18 78 44)" />
+              </svg>
+
+              <div className="relative z-10 p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center">
+                <div className="lg:col-span-6 flex flex-col justify-between gap-3.5">
+                  <div className="space-y-2.5">
+                    {/* Live Dispatch Pulse Pill */}
+                    <button
+                      type="button"
+                      onClick={() => setIsLocationModalOpen(true)}
+                      className="tap-spring inline-flex items-center flex-wrap gap-1.5 bg-white/10 hover:bg-white/15 backdrop-blur-xs border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-emerald-50 cursor-pointer text-left"
+                    >
+                      {isLocal ? (
+                        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                        </span>
+                      ) : (
+                        <Truck className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isLocal
+                          ? `Next Slot: ${nextSlotCountdown.shortText} • ${currentLocation.area}`
+                          : `All-India Tracked Courier (${DELIVERY_PROMISE.courierTimeShort})`}
                       </span>
-                    )}
+                      {isLocal && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
+                            nextSlotCountdown.isUrgent
+                              ? 'bg-[#FACC15] text-[#1B2A21]'
+                              : 'bg-emerald-400/20 text-emerald-200'
+                          }`}
+                        >
+                          {nextSlotCountdown.countdownText}
+                        </span>
+                      )}
+                    </button>
+
+                    <h1 className="font-black text-[22px] sm:text-3xl lg:text-[34px] text-white tracking-[-0.025em] leading-[1.16]">
+                      Authentic Ayurvedic Care,{' '}
+                      <span className="text-[#FDE047] block sm:inline">
+                        {isLocal
+                          ? 'delivered at modern speed.'
+                          : `delivered in ${DELIVERY_PROMISE.courierTimeShort}.`}
+                      </span>
+                    </h1>
+
+                    <p className="text-xs sm:text-[13px] text-emerald-100/85 font-medium max-w-lg leading-relaxed">
+                      100% sealed genuine packs • Up to 80% verified MRP savings • Direct Bhavnagar wellness dispatch.
+                    </p>
                   </div>
 
-                  <h1 className="font-extrabold text-2xl sm:text-3xl lg:text-[34px] text-[#181B18] tracking-[-0.025em] leading-[1.2]">
-                    Authentic Ayurvedic Care,{' '}
-                    <span className="text-[#0C831F] block sm:inline">
-                      {isLocal
-                        ? 'delivered to your door.'
-                        : `delivered in ${DELIVERY_PROMISE.courierTimeShort}.`}
-                    </span>
-                  </h1>
+                  {/* Interactive Mood Zone Explorer Chips right inside the Entrance Fold */}
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-300/90">
+                      Tap an Interactive Wellness Zone
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      {STORE_THEMES.filter((t) => t.id !== 'all').map((zone) => {
+                        const chipTone =
+                          zone.id === 'winter'
+                            ? 'bg-[#E0F2FE]/95 text-[#0C4A6E] border-[#7DD3FC]'
+                            : zone.id === 'skin'
+                            ? 'bg-[#FFE4EC]/95 text-[#831843] border-[#F9A8D4]'
+                            : zone.id === 'pain'
+                            ? 'bg-[#FEF3C7]/95 text-[#78350F] border-[#FCD34D]'
+                            : zone.id === 'digestion'
+                            ? 'bg-[#DCFCE7]/95 text-[#064E3B] border-[#86EFAC]'
+                            : 'bg-gradient-to-r from-[#FACC15] to-[#FDE047] text-[#1B2A21] border-[#FEF08A]';
+                        return (
+                          <button
+                            key={`hero-zone-${zone.id}`}
+                            type="button"
+                            onClick={() => handleSelectTheme(zone.id)}
+                            className={`tap-spring px-3 py-1.5 rounded-xl border text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer shadow-2xs hover:brightness-105 ${chipTone}`}
+                          >
+                            {zone.tabLabel} →
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={scrollToCatalog}
+                      className="tap-spring animate-shimmer-sweep bg-[#22C55E] hover:bg-[#16A34A] text-[#052E16] font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md shadow-black/20 cursor-pointer"
+                    >
+                      <span>Shop All Remedies</span>
+                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickBuyModalOpen(true)}
+                      className="tap-spring bg-white/12 hover:bg-white/20 text-white border border-white/25 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5 backdrop-blur-xs cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                      <span>Quick Order List</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 relative z-10">
-                  <button
-                    type="button"
-                    onClick={scrollToCatalog}
-                    className="bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
-                  >
-                    <span>Browse Medicines</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickBuyModalOpen(true)}
-                    className="bg-white hover:bg-[#FAF7F0] text-[#181B18] border border-[#D8CCB7] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#0C831F]" aria-hidden="true" />
-                    <span>WhatsApp Medicine List</span>
-                  </button>
+                <div className="lg:col-span-6 relative z-10 min-w-0">
+                  <HeroAnimatedShowcase
+                    products={products}
+                    onAddToCart={handleAddToCart}
+                    onSelectProduct={handleViewDetails}
+                  />
                 </div>
               </div>
 
-              <div className="lg:col-span-6 relative z-10 min-w-0">
-                <HeroAnimatedShowcase
-                  products={products}
-                  onAddToCart={handleAddToCart}
-                  onSelectProduct={handleViewDetails}
-                />
+              {/* Integrated Compact Glass Utility Strip (Replaces Bulky 4-Card Row for Faster First-Fold) */}
+              <div className="relative z-10 bg-black/20 border-t border-white/12 px-3 sm:px-6 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectTheme('deals')}
+                  className="tap-spring flex items-center gap-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#FDE047] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold text-white truncate">Mega Deals</div>
+                    <div className="text-[10px] text-emerald-200/85 truncate">Up to 80% OFF</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsQuickBuyModalOpen(true)}
+                  className="tap-spring flex items-center gap-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold text-white truncate">WhatsApp Desk</div>
+                    <div className="text-[10px] text-emerald-200/85 truncate">Direct assistance</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsOrderTrackingOpen(true)}
+                  className="tap-spring flex items-center gap-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                >
+                  <Receipt className="w-4 h-4 text-amber-200 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold text-white truncate">Track &amp; Bill</div>
+                    <div className="text-[10px] text-emerald-200/85 truncate">Live status &amp; PDF</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsLocationModalOpen(true)}
+                  className="tap-spring flex items-center gap-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                >
+                  <Clock className="w-4 h-4 text-sky-300 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold text-white truncate">Delivery Slots</div>
+                    <div className="text-[10px] text-emerald-200/85 truncate">
+                      {isLocal ? nextSlotCountdown.shortText : `₹${settings.courierDeliveryFee} Courier`}
+                    </div>
+                  </div>
+                </button>
               </div>
-            </div>
-          </section>
-        )}
-
-        {/* 3. Quick Pharmacy Actions */}
-        {!isFilterActive && (
-          <section aria-label="Quick pharmacy actions">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={scrollToCatalog}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
-              >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Value Deals
-                  </div>
-                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    {(() => {
-                      const maxDisc = inStockProducts.reduce((best, p) => {
-                        if (p.mrp > p.sellingPrice && p.mrp > 0) {
-                          const d = Math.round(((p.mrp - p.sellingPrice) / p.mrp) * 100);
-                          return d > best ? d : best;
-                        }
-                        return best;
-                      }, 0);
-                      return maxDisc >= 5
-                        ? `Up to ${Math.min(maxDisc, 80)}% off MRP`
-                        : 'Authentic MRP & Everyday Value';
-                    })()}
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsQuickBuyModalOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
-              >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    WhatsApp Order
-                  </div>
-                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Send medicine list
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsOrderTrackingOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#1B2A21]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
-              >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4EDE1] border border-[#DFD3BE] text-[#1B2A21] flex items-center justify-center shrink-0">
-                  <Receipt className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Track &amp; Bill
-                  </div>
-                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    Live status &amp; invoice
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsLocationModalOpen(true)}
-                className="bg-white rounded-2xl border border-[#E5DAC6] hover:border-[#0C831F]/50 hover:shadow-sm p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 text-left transition-all cursor-pointer"
-              >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center shrink-0">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-extrabold text-[#181B18] leading-tight truncate">
-                    Delivery Slots
-                  </div>
-                  <p className="text-[10.5px] sm:text-[11px] text-[#5C5346] mt-0.5 line-clamp-1">
-                    {isLocal
-                      ? `${nextSlotCountdown.shortText}`
-                      : `Flat ₹${settings.courierDeliveryFee} Pan-India`}
-                  </p>
-                </div>
-              </button>
             </div>
           </section>
         )}
@@ -1424,6 +1448,24 @@ export function StorefrontClient({
                 const Icon = cat.icon;
                 const count = categoryCounts[cat.id] || 0;
                 const isSelected = selectedCategory === cat.id;
+                const catProducts = inStockProducts.filter(
+                  (p) => p.category.toLowerCase() === cat.id.toLowerCase()
+                );
+                const catPhotos = catProducts
+                  .map((p) =>
+                    isVerifiedProductImageUrl(p.imageUrl)
+                      ? p.imageUrl
+                      : (p.images || []).find((u) => isVerifiedProductImageUrl(u)) || ''
+                  )
+                  .filter(Boolean)
+                  .slice(0, 2);
+                const catMaxDisc = catProducts.reduce((best, p) => {
+                  if (p.mrp > p.sellingPrice && p.mrp > 0) {
+                    const d = Math.round(((p.mrp - p.sellingPrice) / p.mrp) * 100);
+                    return d > best ? d : best;
+                  }
+                  return best;
+                }, 0);
 
                 return (
                   <button
@@ -1434,28 +1476,68 @@ export function StorefrontClient({
                       scrollToCatalog();
                     }}
                     aria-pressed={isSelected}
-                    className={`group min-w-[162px] sm:min-w-0 shrink-0 p-2.5 sm:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center gap-2.5 ${
+                    className={`tap-spring group min-w-[172px] sm:min-w-0 shrink-0 p-2.5 sm:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer flex items-center gap-3 ${
                       isSelected
                         ? `${activeTheme.pillActiveClass} shadow-sm`
-                        : `bg-white ${activeTheme.cardAccentClass} hover:shadow-sm`
+                        : `bg-white ${activeTheme.cardAccentClass} hover:shadow-md`
                     }`}
                   >
-                    <div
-                      className={`w-10 h-10 rounded-xl ${cat.bg} border ${cat.border} ${cat.iconColor} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
+                    {/* Fanned 2-Product Real Packshot Collage (Fallback to Botanical Icon) */}
+                    {catPhotos.length > 0 ? (
+                      <div
+                        className={`relative w-12 h-12 sm:w-13 sm:h-13 rounded-xl ${cat.bg} border ${cat.border} flex items-center justify-center shrink-0 overflow-visible`}
+                      >
+                        {catPhotos.length > 1 && (
+                          <img
+                            src={catPhotos[1]}
+                            alt=""
+                            width={36}
+                            height={36}
+                            loading="lazy"
+                            decoding="async"
+                            className="absolute w-8 h-8 rounded-lg object-cover shadow-xs ring-1 ring-black/10 -rotate-8 -translate-x-1.5 translate-y-0.5 transition-transform duration-300 group-hover:-rotate-12 group-hover:-translate-x-2"
+                          />
+                        )}
+                        <img
+                          src={catPhotos[0]}
+                          alt=""
+                          width={40}
+                          height={40}
+                          loading="lazy"
+                          decoding="async"
+                          className={`relative z-10 w-9 h-9 sm:w-9.5 sm:h-9.5 rounded-lg object-cover shadow-sm ring-1 ring-black/10 transition-transform duration-300 ${
+                            catPhotos.length > 1
+                              ? 'rotate-4 translate-x-1 group-hover:rotate-0 group-hover:-translate-y-0.5'
+                              : 'group-hover:scale-105'
+                          }`}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className={`w-11 h-11 rounded-xl ${cat.bg} border ${cat.border} ${cat.iconColor} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                    )}
+
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-xs sm:text-[13px] text-[#181B18] leading-tight line-clamp-2">
                         {cat.title}
                       </div>
-                      <div className="mt-1 flex items-center gap-1">
+                      <div className="mt-1 flex items-center gap-1 flex-wrap">
                         {isSelected ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
                         ) : (
-                          <span className="text-[10px] font-bold text-[#5C5346] bg-[#FAF8F4] border border-[#E5DAC6] px-1.5 py-0.5 rounded tabular-nums">
-                            {count} {count === 1 ? 'item' : 'items'}
-                          </span>
+                          <>
+                            <span className="text-[10px] font-bold text-[#5C5346] bg-[#FAF8F4] border border-[#E5DAC6] px-1.5 py-0.5 rounded tabular-nums">
+                              {count} {count === 1 ? 'item' : 'items'}
+                            </span>
+                            {catMaxDisc >= 20 && (
+                              <span className="text-[9.5px] font-extrabold text-[#0C831F] bg-[#ECFDF3] px-1.5 py-0.5 rounded tabular-nums">
+                                Up to {catMaxDisc}% OFF
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -1908,15 +1990,46 @@ export function StorefrontClient({
         </section>
       </main>
 
-      {/* 8. Compact Single-Row Floating Quick-Commerce Cart Pill */}
+      {/* 8. Signature Glass Quick-Commerce Cart Dock with Live Progress Hairline */}
       {cartCount > 0 && (
         <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px)+0.45rem)] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
           <div className="max-w-md mx-auto pointer-events-auto">
             <button
               type="button"
               onClick={() => openCart(amountToMinOrder === 0)}
-              className={`w-full h-12.5 rounded-2xl px-3.5 flex items-center justify-between gap-3 shadow-xl shadow-black/20 border transition-all duration-300 active:scale-[0.99] cursor-pointer ${activeTheme.ctaBtnClass}`}
+              className={`tap-spring relative overflow-hidden w-full h-13 rounded-2xl px-3.5 flex items-center justify-between gap-3 shadow-2xl shadow-black/25 border transition-all duration-300 cursor-pointer ${
+                amountToMinOrder === 0 && (!isLocal || amountToFreeDelivery === 0)
+                  ? 'animate-shimmer-sweep'
+                  : ''
+              } ${activeTheme.ctaBtnClass}`}
             >
+              {/* Live Min-Order / Free-Delivery Progress Fill Bar */}
+              <span
+                aria-hidden="true"
+                className="absolute top-0 left-0 right-0 h-[3px] bg-black/20"
+              >
+                <span
+                  className="block h-full bg-[#FDE047] transition-all duration-500 ease-out"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(
+                        12,
+                        Math.round(
+                          (cartSubtotal /
+                            Math.max(
+                              1,
+                              isLocal && settings.cityFreeDeliveryAbove > minOrderValue
+                                ? settings.cityFreeDeliveryAbove
+                                : minOrderValue
+                            )) *
+                            100
+                        )
+                      )
+                    )}%`,
+                  }}
+                />
+              </span>
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex items-center -space-x-2 shrink-0">
                   {cart.slice(0, 2).map((item) => (
