@@ -185,28 +185,9 @@ export function PaymentModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [order, showInvoice, onClose]);
 
-  const [upiAppLaunched, setUpiAppLaunched] = useState<string | null>(null);
-
-  const upiIntentParams = useMemo(() => {
-    const cleanId = settings.merchantUpiId.trim();
-    const cleanName = (settings.merchantUpiName || 'AyurSwift Pharmacy').trim();
-    const cleanAmt = Number(order?.totalAmount || 0).toFixed(2);
-    const cleanNote = `AyurSwift Order ${order?.id || ''}`.trim();
-    if (!cleanId || !order) return '';
-    return `pa=${encodeURIComponent(cleanId)}&pn=${encodeURIComponent(cleanName)}&am=${encodeURIComponent(cleanAmt)}&cu=INR&tn=${encodeURIComponent(cleanNote)}`;
-  }, [settings.merchantUpiId, settings.merchantUpiName, order]);
-
   if (!order) return null;
 
   const baseWhatsAppUrl = generateWhatsAppOrderUrl(order, settings.merchantWhatsApp);
-
-  const handleOpenUpiApp = (appName: string) => {
-    try {
-      navigator.clipboard?.writeText(settings.merchantUpiId);
-    } catch {}
-    setUpiAppLaunched(appName);
-    setTimeout(() => setUpiAppLaunched(null), 5000);
-  };
 
   const handleCopyUpi = () => {
     navigator.clipboard.writeText(settings.merchantUpiId);
@@ -380,50 +361,6 @@ export function PaymentModal({
                 <QrCode className="w-4 h-4 text-[#0C831F]" />
                 <span>Pay Exact ₹{order.totalAmount} via Any UPI App (₹0 Fee)</span>
               </div>
-
-              {/* Direct 1-Tap UPI App Intent Buttons (Mobile Instant Pay + Auto-Copy Fallback) */}
-              {upiIntentParams && (
-                <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {[
-                      {
-                        name: 'GPay',
-                        href: `tez://upi/pay?${upiIntentParams}`,
-                        cls: 'bg-[#F0F7FF] hover:bg-[#E0EFFF] text-[#1A56DB] border-[#BFDBFE]',
-                      },
-                      {
-                        name: 'PhonePe',
-                        href: `phonepe://pay?${upiIntentParams}`,
-                        cls: 'bg-[#F5F3FF] hover:bg-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE]',
-                      },
-                      {
-                        name: 'Paytm',
-                        href: `paytmmp://pay?${upiIntentParams}`,
-                        cls: 'bg-[#ECFEFF] hover:bg-[#CFFAFE] text-[#0E7490] border-[#A5F3FC]',
-                      },
-                      {
-                        name: 'Any UPI App',
-                        href: `upi://pay?${upiIntentParams}`,
-                        cls: 'bg-[#ECFDF3] hover:bg-[#DCFCE7] text-[#0A5C16] border-[#BBF7D0]',
-                      },
-                    ].map((app) => (
-                      <a
-                        key={app.name}
-                        href={app.href}
-                        onClick={() => handleOpenUpiApp(app.name)}
-                        className={`px-2.5 py-2 rounded-xl border text-[11px] font-extrabold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 ${app.cls}`}
-                      >
-                        <span>{app.name}</span>
-                      </a>
-                    ))}
-                  </div>
-                  {upiAppLaunched && (
-                    <div className="text-[10.5px] font-bold text-[#0A5C16] bg-[#ECFDF3] border border-[#BBF7D0] rounded-lg px-2.5 py-1">
-                      Opening {upiAppLaunched} for ₹{order.totalAmount} (UPI ID also copied to clipboard).
-                    </div>
-                  )}
-                </div>
-              )}
 
               {/* Copy-First Flow (works on GPay, PhonePe, Paytm, FamPay & BHIM without deep-link limits) */}
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 text-left">
