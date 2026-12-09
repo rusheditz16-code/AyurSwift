@@ -1479,37 +1479,6 @@ export function StorefrontClient({
           </section>
         )}
 
-        {/* 4c. Instant WhatsApp Prescription / Medicine List Strip */}
-        {!isFilterActive && (
-          <section
-            aria-label="Order via WhatsApp Prescription"
-            className="rounded-2xl bg-[#1B2A21] text-white px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
-          >
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-300">
-                No Need to Search • 10-Second Ordering
-              </div>
-              <p className="text-sm sm:text-[15px] font-extrabold text-white leading-snug">
-                Have a Prescription or Medicine List? Snap a Photo &amp; Send on WhatsApp
-              </p>
-              <p className="text-[11.5px] text-emerald-100/80">
-                Our Bhavnagar pharmacist desk verifies items, shares your exact discounted bill, and dispatches fast.
-              </p>
-            </div>
-            <a
-              href={`https://wa.me/${merchantPhoneClean}?text=${encodeURIComponent(
-                'Hello AyurSwift! I want to share my prescription / medicine list photo for quick delivery.'
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-[#0B2214] font-extrabold text-xs sm:text-sm shrink-0 transition-all active:scale-95 shadow-sm"
-            >
-              <span>Send Prescription on WhatsApp</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </section>
-        )}
-
         {/* 5. Apollo-Style Horizontal Scrollable "Value Deals & Hot Sellers" Shelf */}
         {!isFilterActive && featuredSavingsPicks.length > 0 && (
           <section aria-labelledby="featured-savings-heading" className="space-y-3.5">
