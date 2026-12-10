@@ -113,7 +113,7 @@ export const ProductCard = React.memo(function ProductCard({
                     failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
                   }))
                 }
-                className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-300 ease-out group-hover:scale-[1.12]"
+                className="w-full h-full object-cover object-center scale-[1.22] transition-transform duration-300 ease-out group-hover:scale-[1.26]"
               />
             ) : (
               <div className="w-full h-full p-3.5 bg-white flex items-center justify-center">
