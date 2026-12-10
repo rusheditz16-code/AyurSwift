@@ -275,6 +275,8 @@ export function Header({
               alt="AyurSwift — Tradition Meets Speed"
               width={136}
               height={35}
+              loading="eager"
+              fetchPriority="high"
               decoding="async"
               className={`h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] ${
                 isDark ? 'bg-white/95 rounded-lg px-1.5 py-0.5' : ''

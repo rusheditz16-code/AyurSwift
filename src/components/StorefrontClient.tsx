@@ -247,6 +247,15 @@ const VALID_SORT_KEYS = new Set<SortKey>([
 ]);
 const VALID_SYMPTOM_IDS = new Set(SYMPTOM_RELIEF_PILLS.map((p) => p.id));
 
+function computeCatalogFingerprint(list: Product[]): string {
+  return list
+    .map(
+      (p) =>
+        `${p.id}:${p.sellingPrice}:${p.mrp}:${p.stockQuantity}:${p.isLive ? 1 : 0}:${p.imageUrl}:${p.category}:${p.badgeText || ''}`
+    )
+    .join('|');
+}
+
 interface StorefrontUrlSyncProps {
   onApplyFilters: (next: {
     q: string;
@@ -440,6 +449,51 @@ export function StorefrontClient({
     productsRef.current = products;
   }, [products]);
 
+  // Preload highest-frequency interactive modal/drawer chunks & next-fold images during browser idle
+  // so tapping Cart, BUY, or any Product/Category responds instantaneously (<16ms) on mobile 4G.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const navConn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (navConn?.saveData === true) return;
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    const warmUp = () => {
+      void import('@/components/CartDrawer');
+      void import('@/components/MedicineDetailModal');
+      const nextUrls = productsRef.current
+        .filter((p) => p.isLive && p.stockQuantity > 0)
+        .slice(6, 16)
+        .map((p) =>
+          isVerifiedProductImageUrl(p.imageUrl)
+            ? p.imageUrl || ''
+            : (p.images || []).find((u) => isVerifiedProductImageUrl(u)) || ''
+        )
+        .filter((u): u is string => Boolean(u));
+      for (const url of nextUrls) {
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = url;
+      }
+    };
+
+    const timerId = window.setTimeout(() => {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(warmUp, { timeout: 3000 });
+      } else {
+        warmUp();
+      }
+    }, 1600);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId !== null) win.cancelIdleCallback?.(idleId);
+    };
+  }, []);
+
   // WhatsApp callback form
   const [callbackPhone, setCallbackPhone] = useState('');
   const [callbackError, setCallbackError] = useState<string | null>(null);
@@ -457,7 +511,7 @@ export function StorefrontClient({
 
   const syncLiveCatalog = useCallback(async (silent = false, forceFresh = false) => {
     const now = Date.now();
-    if (silent && !forceFresh && now - lastCatalogSyncRef.current < 10_000) {
+    if (silent && !forceFresh && now - lastCatalogSyncRef.current < 20_000) {
       return;
     }
     lastCatalogSyncRef.current = now;
@@ -466,25 +520,29 @@ export function StorefrontClient({
     try {
       const liveProds = await fetchLiveCatalogFromServer(false, forceFresh);
       if (liveProds !== null) {
-        setProducts(liveProds);
-        const liveMap = new Map(liveProds.map((p) => [p.id, p]));
-        setCart((prev) => {
-          if (prev.length === 0) return prev;
-          const refreshed = prev
-            .map((item) => {
-              const fresh = liveMap.get(item.product.id);
-              if (!fresh || !fresh.isLive || fresh.stockQuantity <= 0) return null;
-              return {
-                product: fresh,
-                quantity: Math.min(item.quantity, fresh.stockQuantity),
-              };
-            })
-            .filter((x): x is CartItem => x !== null);
-          try {
-            sessionStorage.setItem('ayurswift_cart', JSON.stringify(refreshed));
-          } catch {}
-          return refreshed;
-        });
+        const nextFp = computeCatalogFingerprint(liveProds);
+        const currFp = computeCatalogFingerprint(productsRef.current);
+        if (nextFp !== currFp) {
+          setProducts(liveProds);
+          const liveMap = new Map(liveProds.map((p) => [p.id, p]));
+          setCart((prev) => {
+            if (prev.length === 0) return prev;
+            const refreshed = prev
+              .map((item) => {
+                const fresh = liveMap.get(item.product.id);
+                if (!fresh || !fresh.isLive || fresh.stockQuantity <= 0) return null;
+                return {
+                  product: fresh,
+                  quantity: Math.min(item.quantity, fresh.stockQuantity),
+                };
+              })
+              .filter((x): x is CartItem => x !== null);
+            try {
+              sessionStorage.setItem('ayurswift_cart', JSON.stringify(refreshed));
+            } catch {}
+            return refreshed;
+          });
+        }
       } else if (!silent) {
         setCatalogError('Live inventory could not refresh right now. Please tap Retry.');
       }
@@ -518,7 +576,7 @@ export function StorefrontClient({
       } catch {}
 
       if (hasServerPropsRef.current) {
-        // Hydrated from SSR server props: mirror to localStorage & defer background sync until idle
+        // Hydrated from SSR server props: mirror to localStorage & defer silent check past first-fold interaction
         saveStoredProducts(initialProductsRef.current);
         saveStoredSettings(initialSettingsRef.current);
 
@@ -526,14 +584,21 @@ export function StorefrontClient({
           if (!active) return;
           void syncLiveCatalog(true, false);
           fetchLiveSettingsFromServer(false).then((liveSettings) => {
-            if (active && liveSettings) setSettings(liveSettings);
+            if (active && liveSettings) {
+              setSettings((prev) =>
+                JSON.stringify(prev) === JSON.stringify(liveSettings) ? prev : liveSettings
+              );
+            }
           });
         };
-        if (typeof win.requestIdleCallback === 'function') {
-          bgIdleId = win.requestIdleCallback(runDeferredSync, { timeout: 5000 });
-        } else {
-          bgTimerId = setTimeout(runDeferredSync, 4000);
-        }
+        bgTimerId = setTimeout(() => {
+          if (!active) return;
+          if (typeof win.requestIdleCallback === 'function') {
+            bgIdleId = win.requestIdleCallback(runDeferredSync, { timeout: 5000 });
+          } else {
+            runDeferredSync();
+          }
+        }, 25_000);
       } else {
         const cached = getStoredProducts();
         if (cached.length > 0) {
@@ -542,7 +607,11 @@ export function StorefrontClient({
         setSettings(getStoredSettings());
         void syncLiveCatalog(false, false);
         fetchLiveSettingsFromServer(false).then((liveSettings) => {
-          if (active && liveSettings) setSettings(liveSettings);
+          if (active && liveSettings) {
+            setSettings((prev) =>
+              JSON.stringify(prev) === JSON.stringify(liveSettings) ? prev : liveSettings
+            );
+          }
         });
       }
     });
@@ -557,7 +626,11 @@ export function StorefrontClient({
         bc.onmessage = () => {
           syncLiveCatalog(true, true);
           fetchLiveSettingsFromServer(true).then((liveSettings) => {
-            if (liveSettings) setSettings(liveSettings);
+            if (liveSettings) {
+              setSettings((prev) =>
+                JSON.stringify(prev) === JSON.stringify(liveSettings) ? prev : liveSettings
+              );
+            }
           });
         };
       }
@@ -566,7 +639,11 @@ export function StorefrontClient({
     const onFocus = () => {
       syncLiveCatalog(true, false);
       fetchLiveSettingsFromServer(false).then((liveSettings) => {
-        if (liveSettings) setSettings(liveSettings);
+        if (liveSettings) {
+          setSettings((prev) =>
+            JSON.stringify(prev) === JSON.stringify(liveSettings) ? prev : liveSettings
+          );
+        }
       });
     };
     const onVisibility = () => {
@@ -578,7 +655,11 @@ export function StorefrontClient({
       }
       if (e.key === 'ayurswift_catalog_ping' || e.key === 'ayurswift_settings_v2') {
         fetchLiveSettingsFromServer(true).then((liveSettings) => {
-          if (liveSettings) setSettings(liveSettings);
+          if (liveSettings) {
+            setSettings((prev) =>
+              JSON.stringify(prev) === JSON.stringify(liveSettings) ? prev : liveSettings
+            );
+          }
         });
       }
     };
@@ -1796,7 +1877,7 @@ export function StorefrontClient({
                       onViewDetails={handleViewDetails}
                       onBuyNow={handleBuyNow}
                       dispatchType={activeDispatchType}
-                      priority={idx < (categoryTransition.nonce > 0 ? 8 : 4)}
+                      priority={idx < (categoryTransition.nonce > 0 ? 8 : 6)}
                       theme={activeTheme}
                     />
                   );

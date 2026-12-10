@@ -574,51 +574,87 @@ _Please confirm dispatch time!_`;
 }
 
 // Fetch live product catalog:
-// - Normal customer browsing: hits Vercel Edge CDN-cached /api/catalog (absorbs 1k-2k+ concurrent users with 1 automatic retry)
+// - Normal customer browsing: hits Vercel Edge CDN-cached /api/catalog with ETag 304 & in-flight deduplication
 // - Same-browser Admin->Storefront instant sync (forceFresh=true): hits uncached /api/admin/products?public=1
 // - Admin hub (isAdmin=true): hits uncached /api/admin/products with full stock & wholesale cost
+let inFlightPublicCatalogPromise: Promise<Product[] | null> | null = null;
+let lastCatalogEtag: string | null = null;
+let lastCatalogProducts: Product[] | null = null;
+
 export async function fetchLiveCatalogFromServer(
   isAdmin = false,
   forceFresh = false
 ): Promise<Product[] | null> {
-  const url = isAdmin
-    ? `/api/admin/products?_t=${Date.now()}`
-    : forceFresh
-    ? `/api/admin/products?public=1&_t=${Date.now()}`
-    : '/api/catalog';
-
-  const fetchOpts: RequestInit = isAdmin || forceFresh ? { cache: 'no-store' } : {};
-  const maxAttempts = isAdmin ? 1 : 2;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 9000) : null;
-    try {
-      const res = await fetch(
-        url,
-        controller ? { ...fetchOpts, signal: controller.signal } : fetchOpts
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.success && Array.isArray(data.products)) {
-          const normalized = (data.products as Product[]).map(normalizeProductMetadata);
-          const finalProds = isAdmin ? normalized : deduplicatePublicCatalog(normalized);
-          if (typeof window !== 'undefined') {
-            saveStoredProducts(finalProds);
-          }
-          return finalProds;
-        }
-      }
-      if (res.status < 500) return null;
-    } catch {
-      // Transient network hiccup or 9s timeout — retry once for shoppers
-    } finally {
-      if (timeoutId) clearTimeout(timeoutId);
-    }
-
-    if (attempt < maxAttempts) {
-      await new Promise((r) => setTimeout(r, 400));
-    }
+  if (!isAdmin && !forceFresh && inFlightPublicCatalogPromise) {
+    return inFlightPublicCatalogPromise;
   }
-  return null;
+
+  const runFetch = async (): Promise<Product[] | null> => {
+    const url = isAdmin
+      ? `/api/admin/products?_t=${Date.now()}`
+      : forceFresh
+      ? `/api/admin/products?public=1&_t=${Date.now()}`
+      : '/api/catalog';
+
+    const fetchOpts: RequestInit = isAdmin || forceFresh
+      ? { cache: 'no-store' }
+      : lastCatalogEtag
+      ? { headers: { 'If-None-Match': lastCatalogEtag } }
+      : {};
+    const maxAttempts = isAdmin ? 1 : 2;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 9000) : null;
+      try {
+        const res = await fetch(
+          url,
+          controller ? { ...fetchOpts, signal: controller.signal } : fetchOpts
+        );
+        if (!isAdmin && !forceFresh && res.status === 304 && lastCatalogProducts) {
+          return lastCatalogProducts;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.success && Array.isArray(data.products)) {
+            const nextEtag =
+              res.headers.get('etag') ||
+              (typeof data.version === 'string' && data.version ? `"${data.version}"` : null);
+            if (!isAdmin && !forceFresh && nextEtag && nextEtag === lastCatalogEtag && lastCatalogProducts) {
+              return lastCatalogProducts;
+            }
+            const normalized = (data.products as Product[]).map(normalizeProductMetadata);
+            const finalProds = isAdmin ? normalized : deduplicatePublicCatalog(normalized);
+            if (!isAdmin) {
+              lastCatalogEtag = forceFresh ? null : nextEtag;
+              lastCatalogProducts = finalProds;
+            }
+            if (typeof window !== 'undefined') {
+              saveStoredProducts(finalProds);
+            }
+            return finalProds;
+          }
+        }
+        if (res.status < 500) return null;
+      } catch {
+        // Transient network hiccup or 9s timeout — retry once for shoppers
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+    return null;
+  };
+
+  if (isAdmin || forceFresh) {
+    return runFetch();
+  }
+
+  inFlightPublicCatalogPromise = runFetch().finally(() => {
+    inFlightPublicCatalogPromise = null;
+  });
+  return inFlightPublicCatalogPromise;
 }

@@ -19,6 +19,8 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  compress: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -29,6 +31,15 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/ayurswift-:slug(logo|icon|icon-96).png",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [

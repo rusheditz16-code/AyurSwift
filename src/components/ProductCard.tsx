@@ -71,7 +71,7 @@ export const ProductCard = React.memo(function ProductCard({
 
   return (
     <article
-      className={`h-full flex flex-col bg-white rounded-2xl border ${cardBorderCls} hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-all duration-300 overflow-hidden group relative ${
+      className={`h-full flex flex-col bg-white rounded-2xl border ${cardBorderCls} hover:shadow-[0_12px_28px_-12px_rgba(27,42,33,0.16)] transition-[border-color,box-shadow] duration-200 overflow-hidden group relative ${
         priority ? '' : '[content-visibility:auto] [contain-intrinsic-size:290px]'
       } ${
         compact ? 'w-[184px] sm:w-[216px] shrink-0 snap-start' : 'w-full'
@@ -181,7 +181,7 @@ export const ProductCard = React.memo(function ProductCard({
               <button
                 type="button"
                 onClick={() => (onBuyNow ? onBuyNow(product) : onAddToCart(product))}
-                className={`h-8.5 rounded-xl font-extrabold text-[11.5px] tracking-wide shadow-2xs transition-all duration-200 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${ctaBtnCls}`}
+                className={`h-8.5 rounded-xl font-extrabold text-[11.5px] tracking-wide shadow-2xs transition-[transform,background-color,box-shadow] duration-150 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${ctaBtnCls}`}
                 aria-label={`Buy ${product.name} now`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />

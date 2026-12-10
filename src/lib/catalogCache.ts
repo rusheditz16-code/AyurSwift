@@ -99,7 +99,7 @@ function computeCatalogVersion(rows: Array<Record<string, unknown>>): string {
 export async function getCachedPublicCatalog(): Promise<CachedPublicCatalogResult> {
   'use cache';
   cacheTag(PUBLIC_CATALOG_TAG);
-  cacheLife({ stale: 300, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 600, revalidate: 120, expire: 86400 });
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {

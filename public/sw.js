@@ -1,29 +1,43 @@
 /* AyurSwift Service Worker — Instant App Shell, Immutable Assets, Offline Fallback & Web Push */
 
 const IMG_CACHE_NAME = 'ayurswift-img-cache-v2';
-const SHELL_CACHE_NAME = 'ayurswift-shell-v12';
+const SHELL_CACHE_NAME = 'ayurswift-shell-v13';
 const MAX_CACHED_IMAGES = 200;
+const PREWARM_BRAND_ASSETS = [
+  '/ayurswift-logo.png',
+  '/ayurswift-icon-96.png',
+  '/ayurswift-icon.png',
+];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE_NAME)
+      .then((cache) => cache.addAll(PREWARM_BRAND_ASSETS).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter(
-              (k) =>
-                (k.startsWith('ayurswift-img-cache-') && k !== IMG_CACHE_NAME) ||
-                (k.startsWith('ayurswift-shell-') && k !== SHELL_CACHE_NAME)
-            )
-            .map((k) => caches.delete(k))
-        )
-      )
-      .then(() => self.clients.claim())
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter(
+                (k) =>
+                  (k.startsWith('ayurswift-img-cache-') && k !== IMG_CACHE_NAME) ||
+                  (k.startsWith('ayurswift-shell-') && k !== SHELL_CACHE_NAME)
+              )
+              .map((k) => caches.delete(k))
+          )
+        ),
+      self.registration.navigationPreload
+        ? self.registration.navigationPreload.enable().catch(() => {})
+        : Promise.resolve(),
+    ]).then(() => self.clients.claim())
   );
 });
 
@@ -88,15 +102,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // '/' navigation: network-first (with 2.5s timeout fallback to cache) so lazy chunks never mismatch deploys
+  // '/' navigation: network-first (1.2s race when cached, 2.5s cold) with Navigation Preload
   if (event.request.mode === 'navigate' && reqUrl.pathname === '/') {
     event.respondWith(
       caches.open(SHELL_CACHE_NAME).then(async (cache) => {
         const cached = await cache.match('/');
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2500);
+        const timeoutMs = cached ? 1200 : 2500;
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const net = await fetch(event.request, { signal: controller.signal });
+          const preloadRes = await event.preloadResponse;
+          const net = preloadRes || (await fetch(event.request, { signal: controller.signal }));
           clearTimeout(timeoutId);
           if (net && net.status === 200) {
             event.waitUntil(cache.put('/', net.clone()).catch(() => {}));

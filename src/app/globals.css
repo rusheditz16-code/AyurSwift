@@ -49,6 +49,16 @@ li {
   font-variant-numeric: tabular-nums;
 }
 
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Accessible visible focus rings for keyboard navigation */
 a:focus-visible,
 button:focus-visible,
