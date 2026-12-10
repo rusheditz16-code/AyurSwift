@@ -302,6 +302,8 @@ export interface PlaceOrderPayload {
   guardToken?: string;
   guardSolution?: string;
   website?: string; // honeypot field
+  useCoins?: boolean;
+  couponCode?: string;
 }
 
 /**

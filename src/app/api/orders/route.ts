@@ -14,6 +14,7 @@ import {
   validateDeliverySlotSelection,
 } from '@/lib/deliverySlots';
 import { doesSenderMatchCustomerName } from '@/lib/upiNotificationParser';
+import { consumeCheckoutRewards, evaluateCheckoutRewards } from '@/lib/loyaltyStore';
 import { notifyAdminsNewOrderPush, notifyOrderStatusPush } from '@/lib/webPushServer';
 import {
   checkMemoryRateLimit,
@@ -1041,14 +1042,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const deliveryFee =
+    const baseDeliveryFee =
       deliveryType === 'RAPIDO_CITY'
         ? subtotal >= liveSettings.cityFreeDeliveryAbove
           ? 0
           : liveSettings.cityDeliveryFee
         : liveSettings.courierDeliveryFee;
 
-    const totalAmount = Number((subtotal + deliveryFee).toFixed(2));
+    const rewards = isAdmin
+      ? {
+          freeDeliveryApplied: false,
+          effectiveDeliveryFee: baseDeliveryFee,
+          coinsUsed: 0,
+          coinDiscountRs: 0,
+          couponCodeApplied: null as string | null,
+          couponDiscountRs: 0,
+        }
+      : await evaluateCheckoutRewards({
+          phone: customerPhone,
+          subtotal,
+          baseDeliveryFee,
+          useCoins: Boolean(body.useCoins),
+          couponCode: typeof body.couponCode === 'string' ? body.couponCode : undefined,
+        });
+
+    const deliveryFee = rewards.effectiveDeliveryFee;
+    const rewardDiscount = Number((rewards.coinDiscountRs + rewards.couponDiscountRs).toFixed(2));
+    const totalAmount = Math.max(1, Number((subtotal + deliveryFee - rewardDiscount).toFixed(2)));
     const adminNote = isAdmin && body.adminNote ? sanitizeText(body.adminNote, 250) : undefined;
     const orderId = generateSecureOrderId();
     const assignedInvoiceNumber = precomputedSeqInvoice || formatInvoiceNumber(orderId, createdAtIso);
@@ -1102,6 +1122,15 @@ export async function POST(request: NextRequest) {
       const updated = [newOrder, ...currentOrders.filter((o) => o.id !== newOrder.id)];
       memoryOrders = updated;
       saveOrdersToFile(updated);
+    }
+
+    if (!isAdmin && (rewards.coinsUsed > 0 || rewards.couponCodeApplied)) {
+      await consumeCheckoutRewards({
+        phone: customerPhone,
+        orderId,
+        coinsUsed: rewards.coinsUsed,
+        couponCodeApplied: rewards.couponCodeApplied,
+      }).catch(() => {});
     }
 
     if (idempCacheKey) {

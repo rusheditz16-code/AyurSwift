@@ -34,6 +34,10 @@ const InvoiceModal = dynamic(
   () => import('@/components/InvoiceModal').then((m) => m.InvoiceModal),
   { ssr: false }
 );
+const AdminReviewsTab = dynamic(
+  () => import('@/components/admin/AdminReviewsTab').then((m) => m.AdminReviewsTab),
+  { ssr: false }
+);
 const AdminSidebar = dynamic(
   () => import('@/components/admin/AdminSidebar').then((m) => m.AdminSidebar),
   { ssr: false }
@@ -1615,6 +1619,8 @@ export function AdminDashboard() {
               dark={dark}
             />
           )}
+
+          {activeTab === 'REVIEWS' && <AdminReviewsTab />}
 
           {activeTab === 'SETTINGS' && (
             <AdminSettingsTab

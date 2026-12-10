@@ -19,7 +19,12 @@ import {
   Clock,
   CalendarDays,
   MessageCircle,
+  Coins,
+  Gift,
+  Tag,
 } from 'lucide-react';
+import type { CustomerLoyaltySummary, ScratchCardRecord } from '@/lib/loyaltyStore';
+import { ScratchCardModal } from '@/components/ScratchCardModal';
 import {
   CartItem,
   DeliveryType,
@@ -74,6 +79,8 @@ interface CartDrawerProps {
     guardToken?: string;
     guardSolution?: string;
     website?: string;
+    useCoins?: boolean;
+    couponCode?: string;
   }) => Promise<void>;
   settings: MerchantSettings;
   defaultDeliveryType?: DeliveryType;
@@ -140,6 +147,11 @@ export function CartDrawer({
   >([]);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState('');
   const [hasServerConsent, setHasServerConsent] = useState(false);
+  const [loyalty, setLoyalty] = useState<CustomerLoyaltySummary | null>(null);
+  const [useCoins, setUseCoins] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCouponCode, setAppliedCouponCode] = useState('');
+  const [activeScratchCard, setActiveScratchCard] = useState<ScratchCardRecord | null>(null);
   const solvedGuardRef = useRef<SolvedCheckoutGuard | null>(null);
   const guardSolvingPromiseRef = useRef<Promise<SolvedCheckoutGuard | null> | null>(null);
   const checkoutSectionRef = useRef<HTMLDivElement | null>(null);
@@ -406,14 +418,61 @@ export function CartDrawer({
   const minOrderPercent =
     minOrderValue > 0 ? Math.min(100, (subtotal / minOrderValue) * 100) : 100;
 
-  const deliveryFee =
+  useEffect(() => {
+    if (!isOpen) return;
+    const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setLoyalty(null);
+      return;
+    }
+    let active = true;
+    fetch(`/api/loyalty?phone=${encodeURIComponent(cleanPhone)}`)
+      .then((r) => r.json())
+      .then((d: { success?: boolean; loyalty?: CustomerLoyaltySummary }) => {
+        if (active && d.success && d.loyalty) {
+          setLoyalty(d.loyalty);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen, customerPhone]);
+
+  const baseDeliveryFee =
     deliveryType === 'RAPIDO_CITY'
       ? subtotal >= settings.cityFreeDeliveryAbove
         ? 0
         : settings.cityDeliveryFee
       : settings.courierDeliveryFee;
 
-  const grandTotal = subtotal + deliveryFee;
+  const isFifthOrderFreeDelivery = Boolean(loyalty?.isNextOrderFreeDelivery && baseDeliveryFee > 0);
+  const deliveryFee = isFifthOrderFreeDelivery ? 0 : baseDeliveryFee;
+
+  const matchedCoupon = useMemo(() => {
+    if (!loyalty || !appliedCouponCode) return null;
+    return (
+      loyalty.activeCoupons.find(
+        (c) => !c.used && c.code.toUpperCase() === appliedCouponCode.toUpperCase() && subtotal >= c.minOrderValue
+      ) || null
+    );
+  }, [loyalty, appliedCouponCode, subtotal]);
+
+  const couponDiscountRs = matchedCoupon ? Math.min(matchedCoupon.amount, Math.max(0, subtotal - 1)) : 0;
+
+  const redeemableCoins = useMemo(() => {
+    if (!loyalty || loyalty.coinsBalance < 100 || subtotal < minOrderValue) {
+      return { coins: 0, rs: 0 };
+    }
+    const rem = Math.max(0, subtotal - couponDiscountRs);
+    const maxByCoins = Math.floor(loyalty.coinsBalance / 100);
+    const maxByCap = Math.max(1, Math.floor(rem * 0.2));
+    const rs = Math.min(maxByCoins, maxByCap);
+    return { coins: rs * 100, rs };
+  }, [loyalty, subtotal, minOrderValue, couponDiscountRs]);
+
+  const coinDiscountRs = useCoins ? redeemableCoins.rs : 0;
+  const grandTotal = Math.max(1, Number((subtotal + deliveryFee - couponDiscountRs - coinDiscountRs).toFixed(2)));
   const amountToFreeDelivery = Math.max(0, Math.ceil(settings.cityFreeDeliveryAbove - subtotal));
   const freeDeliveryPercent =
     settings.cityFreeDeliveryAbove > 0
@@ -576,6 +635,8 @@ export function CartDrawer({
         guardToken: guard.guardToken,
         guardSolution: guard.guardSolution,
         website: honeypot,
+        useCoins: useCoins && coinDiscountRs > 0,
+        couponCode: matchedCoupon ? matchedCoupon.code : undefined,
       });
 
       // Save to multi-address book (Home / Work / Other) for 1-tap future checkout
@@ -894,6 +955,124 @@ export function CartDrawer({
                 </div>
               )}
 
+              {/* AyurSwift Rewards: 5th-Order Free Delivery, AyurCoins & 10th-Order VIP Scratch Cards */}
+              {loyalty && (
+                <div className="bg-white rounded-2xl border border-[#DCE8DF] p-3.5 space-y-2.5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#181B18]">
+                      <Coins className="w-4 h-4 text-[#0C831F]" />
+                      <span>AyurCoins &amp; Rewards</span>
+                    </div>
+                    <span className="text-[10.5px] font-extrabold text-[#0A5C16] bg-[#ECFDF3] px-2 py-0.5 rounded-full tabular-nums">
+                      {loyalty.coinsBalance} Coins (₹{loyalty.coinsValueRs})
+                    </span>
+                  </div>
+
+                  {/* 5th-Order Free Delivery & 10th-Order VIP Progress */}
+                  <div className="text-[11px] font-semibold text-[#5C5346] flex flex-wrap items-center justify-between gap-1.5 bg-[#FAF8F4] px-2.5 py-2 rounded-xl border border-[#EFEAE0]">
+                    {loyalty.isNextOrderFreeDelivery ? (
+                      <span className="text-[#0C831F] font-extrabold">
+                        🎉 5th Order Reward: FREE Delivery unlocked on this order!
+                      </span>
+                    ) : (
+                      <span>
+                        {loyalty.ordersUntilFreeDelivery} more{' '}
+                        {loyalty.ordersUntilFreeDelivery === 1 ? 'order' : 'orders'} for{' '}
+                        <strong className="text-[#181B18]">FREE Delivery</strong>
+                      </span>
+                    )}
+                    <span className="text-[10px] text-amber-800 font-bold">
+                      {loyalty.ordersUntilVipScratch} to VIP ₹100 Scratch Card
+                    </span>
+                  </div>
+
+                  {/* Unscratched Scratch Cards */}
+                  {loyalty.unscratchedCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveScratchCard(loyalty.unscratchedCards[0])}
+                      className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-extrabold text-xs flex items-center justify-between cursor-pointer shadow-xs active:scale-[0.98]"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Gift className="w-4 h-4" />
+                        <span>
+                          You have {loyalty.unscratchedCards.length} Scratch{' '}
+                          {loyalty.unscratchedCards.length === 1 ? 'Card' : 'Cards'}!
+                        </span>
+                      </span>
+                      <span>Scratch Now →</span>
+                    </button>
+                  )}
+
+                  {/* Use AyurCoins Toggle */}
+                  {redeemableCoins.rs > 0 && (
+                    <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3]/60 cursor-pointer select-none">
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-[#0A5C16]">
+                          Use {redeemableCoins.coins} AyurCoins (-₹{redeemableCoins.rs})
+                        </div>
+                        <div className="text-[10px] text-[#5C5346]">100 Coins = ₹1 instant discount</div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={useCoins}
+                        onChange={(e) => setUseCoins(e.target.checked)}
+                        className="w-4 h-4 accent-[#0C831F] cursor-pointer"
+                      />
+                    </label>
+                  )}
+
+                  {/* VIP Coupon Code Apply */}
+                  {(loyalty.activeCoupons.length > 0 || appliedCouponCode) && (
+                    <div className="space-y-1.5 pt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                          <Tag className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                            placeholder="Enter VIP coupon code"
+                            className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-mono uppercase"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAppliedCouponCode(couponInput.trim().toUpperCase())}
+                          className="px-3 py-1.5 rounded-lg bg-[#1B2A21] hover:bg-[#0C831F] text-white text-xs font-extrabold cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                      {loyalty.activeCoupons.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {loyalty.activeCoupons.map((cp) => {
+                            const active = matchedCoupon?.code === cp.code;
+                            return (
+                              <button
+                                key={cp.code}
+                                type="button"
+                                onClick={() => {
+                                  setCouponInput(cp.code);
+                                  setAppliedCouponCode(active ? '' : cp.code);
+                                }}
+                                className={`px-2 py-1 rounded-lg text-[10.5px] font-extrabold border cursor-pointer ${
+                                  active
+                                    ? 'bg-[#0C831F] text-white border-[#0C831F]'
+                                    : 'bg-amber-50 text-amber-950 border-amber-300'
+                                }`}
+                              >
+                                {cp.code} • ₹{cp.amount} OFF {active ? '✓' : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Bill Details Card */}
               <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-gray-900 pb-1">
@@ -901,6 +1080,24 @@ export function CartDrawer({
                   <span>Bill details</span>
                 </div>
                 <div className="space-y-1.5 text-xs">
+                  {coinDiscountRs > 0 && (
+                    <div className="flex justify-between text-[#0C831F] font-bold">
+                      <span>AyurCoins Discount ({redeemableCoins.coins} coins)</span>
+                      <span className="tabular-nums">-₹{coinDiscountRs}</span>
+                    </div>
+                  )}
+                  {couponDiscountRs > 0 && matchedCoupon && (
+                    <div className="flex justify-between text-[#0C831F] font-bold">
+                      <span>VIP Coupon ({matchedCoupon.code})</span>
+                      <span className="tabular-nums">-₹{couponDiscountRs}</span>
+                    </div>
+                  )}
+                  {isFifthOrderFreeDelivery && (
+                    <div className="flex justify-between text-[#0C831F] font-bold">
+                      <span>5th Order Free Delivery Reward</span>
+                      <span>FREE</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-gray-600">
                     <span>Items total</span>
                     <div className="flex items-center gap-1.5 tabular-nums">
@@ -1481,6 +1678,40 @@ export function CartDrawer({
             )}
           </div>
         )}
+        <ScratchCardModal
+          card={activeScratchCard}
+          phone={customerPhone}
+          onClose={() => setActiveScratchCard(null)}
+          onRevealed={(updatedCard, newCoinsBalance) => {
+            setLoyalty((prev) => {
+              if (!prev) return prev;
+              const nextCoupons =
+                updatedCard.type === 'VIP_COUPON' && updatedCard.couponCode && updatedCard.couponAmount
+                  ? [
+                      {
+                        code: updatedCard.couponCode,
+                        amount: updatedCard.couponAmount,
+                        minOrderValue: 149,
+                        used: false,
+                        createdAt: updatedCard.createdAt,
+                      },
+                      ...prev.activeCoupons.filter((c) => c.code !== updatedCard.couponCode),
+                    ]
+                  : prev.activeCoupons;
+              return {
+                ...prev,
+                coinsBalance: newCoinsBalance,
+                coinsValueRs: Math.floor(newCoinsBalance / 100),
+                unscratchedCards: prev.unscratchedCards.filter((c) => c.id !== updatedCard.id),
+                activeCoupons: nextCoupons,
+              };
+            });
+          }}
+          onApplyCoupon={(code) => {
+            setCouponInput(code);
+            setAppliedCouponCode(code);
+          }}
+        />
       </div>
     </div>
   );

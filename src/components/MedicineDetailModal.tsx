@@ -23,6 +23,7 @@ import {
 import { CartItem, DeliveryType, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/initialData';
 import { MedicinePackVisual } from '@/components/MedicinePackVisual';
+import { ProductReviewsSection } from '@/components/ProductReviewsSection';
 
 interface MedicineDetailModalProps {
   product: Product | null;
@@ -424,6 +425,8 @@ export function MedicineDetailModal({
               </div>
             )}
           </div>
+
+          <ProductReviewsSection product={product} />
 
           {/* 1mg/Blinkit Style: Frequently Paired for Complete Relief Rail */}
           {pairedProducts.length > 0 && (

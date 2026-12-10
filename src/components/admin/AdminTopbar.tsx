@@ -40,6 +40,10 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
     title: 'Inventory & Margins',
     subtitle: 'Real-time shelf quantities, live visibility & wholesale margins',
   },
+  REVIEWS: {
+    title: 'Customer Reviews',
+    subtitle: 'Approve pending reviews, verify buyers & reply as AyurSwift Pharmacy',
+  },
   SETTINGS: {
     title: 'Store Configuration',
     subtitle: 'UPI VPA, delivery fees, WhatsApp & GST billing',

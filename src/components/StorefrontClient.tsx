@@ -1354,6 +1354,8 @@ export function StorefrontClient({
     guardToken?: string;
     guardSolution?: string;
     website?: string;
+    useCoins?: boolean;
+    couponCode?: string;
   }) => {
     const order = await placeOrderOnServer({
       customerName: orderData.customerName,
@@ -1374,6 +1376,8 @@ export function StorefrontClient({
       guardToken: orderData.guardToken,
       guardSolution: orderData.guardSolution,
       website: orderData.website,
+      useCoins: orderData.useCoins,
+      couponCode: orderData.couponCode,
     });
 
     setIsCartOpen(false);

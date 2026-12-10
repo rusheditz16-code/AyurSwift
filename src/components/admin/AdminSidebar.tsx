@@ -15,9 +15,17 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  Star,
 } from 'lucide-react';
 
-export type AdminTab = 'OVERVIEW' | 'DISPATCH' | 'INVENTORY' | 'SETTINGS' | 'SECURITY' | 'SUPABASE';
+export type AdminTab =
+  | 'OVERVIEW'
+  | 'DISPATCH'
+  | 'INVENTORY'
+  | 'REVIEWS'
+  | 'SETTINGS'
+  | 'SECURITY'
+  | 'SUPABASE';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -68,6 +76,7 @@ export function AdminSidebar({
       badge: lowStockCount > 0 ? lowStockCount : totalProductsCount,
       badgeType: lowStockCount > 0 ? 'warn' : 'neutral',
     },
+    { id: 'REVIEWS', label: 'Reviews', icon: Star },
     { id: 'SETTINGS', label: 'Store Settings', icon: Settings },
     { id: 'SECURITY', label: 'Security Center', icon: ShieldCheck },
     { id: 'SUPABASE', label: 'Supabase Tools', icon: Database },
