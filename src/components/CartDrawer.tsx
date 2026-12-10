@@ -140,7 +140,6 @@ export function CartDrawer({
   >([]);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState('');
   const [hasServerConsent, setHasServerConsent] = useState(false);
-  const [consentChecked, setConsentChecked] = useState(false);
   const solvedGuardRef = useRef<SolvedCheckoutGuard | null>(null);
   const guardSolvingPromiseRef = useRef<Promise<SolvedCheckoutGuard | null> | null>(null);
   const checkoutSectionRef = useRef<HTMLDivElement | null>(null);
@@ -176,13 +175,11 @@ export function CartDrawer({
     checkPrivacyConsentStatus().then((ok) => {
       if (active) {
         setHasServerConsent(ok);
-        if (ok) setConsentChecked(true);
       }
     });
 
     const onConsentAccepted = () => {
       setHasServerConsent(true);
-      setConsentChecked(true);
     };
     window.addEventListener(CONSENT_EVENT_NAME, onConsentAccepted);
 
@@ -525,11 +522,6 @@ export function CartDrawer({
       }
     }
 
-    if (!hasServerConsent && !consentChecked) {
-      setFormError('Please tick the Privacy Policy & Essential Security Cookies checkbox to continue.');
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       // Run consent cookie issuance and checkout guard priming in parallel for faster checkout
@@ -849,11 +841,13 @@ export function CartDrawer({
                   ref={upsellSectionRef}
                   className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs scroll-mt-3"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="font-extrabold text-xs text-gray-900">
-                      Before you checkout
+                      {amountToMinOrder > 0
+                        ? `Add ₹${amountToMinOrder} more to unlock order`
+                        : 'Before you checkout'}
                     </h3>
-                    <span className="text-[10.5px] font-bold text-[#0C831F]">
+                    <span className="text-[10.5px] font-bold text-[#0C831F] shrink-0">
                       1-tap essentials
                     </span>
                   </div>
@@ -864,14 +858,14 @@ export function CartDrawer({
                         className="w-[126px] shrink-0 rounded-xl border border-gray-200/80 bg-[#F8FAFC] p-2 flex flex-col justify-between gap-1.5"
                       >
                         <div>
-                          <div className="h-24 bg-white rounded-lg flex items-center justify-center border border-gray-100 mb-1.5 overflow-hidden p-1">
+                          <div className="h-24 bg-white rounded-lg flex items-center justify-center border border-gray-100 mb-1.5 overflow-hidden">
                             {isVerifiedProductImageUrl(prod.imageUrl) ? (
                               <img
                                 src={prod.imageUrl}
                                 alt={`${prod.name} (${prod.packSize})`}
                                 width={110}
                                 height={96}
-                                className="w-full h-full object-contain object-center"
+                                className="w-full h-full object-cover object-center scale-[1.06]"
                               />
                             ) : (
                               <MedicinePackVisual product={prod} compact className="w-full h-full" />
@@ -1383,14 +1377,9 @@ export function CartDrawer({
                 )}
               </div>
 
-              {/* Payment Method Card — Direct UPI Instructions (Where Customers Need Them) */}
+              {/* Payment Method Card — Clean Direct UPI */}
               <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2.5 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-extrabold text-gray-900">Payment method</div>
-                  <span className="text-[10px] font-extrabold text-[#0A5C16] bg-[#ECFDF3] border border-[#BBF7D0] px-2 py-0.5 rounded-full">
-                    Prepaid UPI • ₹0 Gateway Fee
-                  </span>
-                </div>
+                <div className="text-xs font-extrabold text-gray-900">Payment method</div>
 
                 <div className="p-3 rounded-xl border border-[#0C831F] bg-[#ECFDF3]/70 flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#0C831F] text-white flex items-center justify-center shrink-0">
@@ -1398,10 +1387,10 @@ export function CartDrawer({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-gray-950">
-                      Direct UPI (GPay, PhonePe, Paytm &amp; BHIM)
+                      UPI (GPay, PhonePe, Paytm &amp; BHIM)
                     </div>
                     <p className="text-[11px] text-gray-700 mt-0.5 leading-snug">
-                      Scan the UPI QR code or tap to open your UPI app on the next step. Stock is checked before order confirmation, and you can share the QR if paying for family.
+                      Scan the UPI QR or tap to pay directly in your UPI app on the next step.
                     </p>
                   </div>
                 </div>
@@ -1417,46 +1406,6 @@ export function CartDrawer({
                   aria-hidden="true"
                   className="hidden"
                 />
-
-                {hasServerConsent ? (
-                  <div className="flex items-center gap-1.5 text-[10.5px] text-gray-600 pt-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F] shrink-0" />
-                    <span>
-                      Protected checkout • Privacy Policy &amp; essential security cookie active (
-                      <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-semibold underline">
-                        Privacy
-                      </Link>
-                      {' / '}
-                      <Link href="/terms" prefetch={false} className="text-[#0C831F] font-semibold underline">
-                        Terms
-                      </Link>
-                      )
-                    </span>
-                  </div>
-                ) : (
-                  <label className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-[11px] text-gray-800 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={consentChecked}
-                      onChange={(e) => {
-                        setConsentChecked(e.target.checked);
-                        if (e.target.checked) setFormError('');
-                      }}
-                      className="mt-0.5 w-4 h-4 rounded border-emerald-400 text-[#0C831F] focus:ring-[#0C831F] shrink-0 cursor-pointer"
-                    />
-                    <span className="leading-snug">
-                      I am 18+ (India) and accept AyurSwift&apos;s{' '}
-                      <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-bold underline">
-                        Privacy Policy
-                      </Link>
-                      ,{' '}
-                      <Link href="/terms" prefetch={false} className="text-[#0C831F] font-bold underline">
-                        Terms
-                      </Link>{' '}
-                      &amp; essential anti-bot security cookies.
-                    </span>
-                  </label>
-                )}
               </div>
             </form>
           )}
@@ -1499,23 +1448,36 @@ export function CartDrawer({
                 </div>
               </button>
             ) : (
-              <button
-                type="submit"
-                form="ayurswift-checkout-form"
-                disabled={isSubmitting}
-                className="w-full bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
-              >
-                <div className="text-left leading-tight">
-                  <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
-                  <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
-                    TOTAL ({paymentMethod})
+              <>
+                <button
+                  type="submit"
+                  form="ayurswift-checkout-form"
+                  disabled={isSubmitting}
+                  className="w-full bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+                >
+                  <div className="text-left leading-tight">
+                    <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
+                    <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                      PAY VIA {paymentMethod}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-1.5 font-extrabold text-sm">
-                  <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </div>
-              </button>
+                  <div className="flex items-center gap-1.5 font-extrabold text-sm">
+                    <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
+                </button>
+                <p className="text-[10px] text-center text-gray-500">
+                  By placing your order, you agree to our{' '}
+                  <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-semibold hover:underline">
+                    Privacy Policy
+                  </Link>{' '}
+                  &amp;{' '}
+                  <Link href="/terms" prefetch={false} className="text-[#0C831F] font-semibold hover:underline">
+                    Terms
+                  </Link>
+                  .
+                </p>
+              </>
             )}
           </div>
         )}

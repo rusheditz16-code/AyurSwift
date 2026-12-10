@@ -1528,9 +1528,6 @@ export function StorefrontClient({
                           : `All-India Courier (${DELIVERY_PROMISE.courierTimeShort})`}
                       </span>
                     </button>
-                    <span className="hidden md:inline-flex items-center text-[10.5px] font-semibold text-emerald-200/85">
-                      100% Sealed Authentic Stock • 0%-Fee UPI &amp; COD
-                    </span>
                   </div>
 
                   <h1 className="font-black text-[17px] sm:text-[21px] text-white tracking-[-0.02em] leading-snug">
