@@ -1655,6 +1655,78 @@ export function StorefrontClient({
           </section>
         )}
 
+        {/* 3b. Seasonal & Curated Wellness Collections (Real Catalog Packshots) */}
+        {!isFilterActive && activeThemeId === 'all' && (
+          <section aria-label="Curated wellness collections" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(
+              [
+                {
+                  id: 'winter',
+                  badge: 'SEASONAL CARE',
+                  title: 'Cold, Cough & Immunity',
+                  tone: 'from-[#E6F4FE] to-[#F4FAFF] border-[#BAE6FD] text-[#0C4A6E]',
+                  pill: 'bg-[#0284C7] text-white',
+                },
+                {
+                  id: 'pain',
+                  badge: 'FAST COMFORT',
+                  title: 'Pain & Joint Relief',
+                  tone: 'from-[#FEF6DB] to-[#FFFDF5] border-[#FDE68A] text-[#78350F]',
+                  pill: 'bg-[#B45309] text-white',
+                },
+                {
+                  id: 'skin',
+                  badge: 'BOTANICAL GLOW',
+                  title: 'Herbal Skin & Hair',
+                  tone: 'from-[#FFEFF4] to-[#FFF9FB] border-[#FBCFE8] text-[#831843]',
+                  pill: 'bg-[#BE185D] text-white',
+                },
+              ] as const
+            ).map((col) => {
+              const colItems = productsByTheme[col.id] || [];
+              if (colItems.length === 0) return null;
+              const thumb = colItems
+                .map((p) =>
+                  isVerifiedProductImageUrl(p.imageUrl)
+                    ? p.imageUrl || ''
+                    : (p.images || []).find((u) => isVerifiedProductImageUrl(u)) || ''
+                )
+                .find(Boolean);
+              return (
+                <button
+                  key={col.id}
+                  type="button"
+                  onClick={() => handleSelectTheme(col.id)}
+                  className={`tap-spring group rounded-2xl border bg-gradient-to-br ${col.tone} p-3 flex items-center justify-between gap-3 text-left transition-shadow hover:shadow-sm cursor-pointer`}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${col.pill}`}>
+                      {col.badge}
+                    </span>
+                    <div className="font-extrabold text-sm leading-tight truncate">{col.title}</div>
+                    <div className="text-[11px] font-semibold opacity-80 tabular-nums">
+                      {colItems.length} remedies • Explore →
+                    </div>
+                  </div>
+                  {thumb && (
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-white ring-1 ring-black/[0.06] shrink-0">
+                      <img
+                        src={thumb}
+                        alt={col.title}
+                        width={56}
+                        height={56}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-200 group-hover:scale-[1.14]"
+                      />
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </section>
+        )}
+
         {/* 4b. 1-Tap Repeat Last Order ("Order Again") for Returning Customers */}
         {!isFilterActive && latestOrder && reorderableProducts.length > 0 && (
           <section
