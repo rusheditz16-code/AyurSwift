@@ -58,6 +58,8 @@ interface HeaderProps {
   onSelectProduct: (p: Product) => void;
   activeThemeId?: StoreThemeId;
   onSelectTheme?: (id: StoreThemeId) => void;
+  categorySwitchNonce?: number;
+  categorySwitchAccent?: string;
 }
 
 const FALLBACK_PLACEHOLDERS = [
@@ -90,6 +92,8 @@ export function Header({
   onSelectProduct,
   activeThemeId = 'all',
   onSelectTheme,
+  categorySwitchNonce = 0,
+  categorySwitchAccent = '#0C831F',
 }: HeaderProps) {
   const activeTheme = getStoreTheme(activeThemeId);
   const isDark = activeTheme.isDarkHeader;
@@ -97,6 +101,44 @@ export function Header({
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const themeRailRef = useRef<HTMLDivElement>(null);
+  const themeTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const hasMeasuredThemeRef = useRef(false);
+  const [slidingPill, setSlidingPill] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+    animated: boolean;
+  }>({ left: 0, width: 0, ready: false, animated: false });
+
+  useEffect(() => {
+    const measureActiveTab = (allowAnimate: boolean) => {
+      const btn = themeTabRefs.current[activeThemeId];
+      if (!btn) return;
+      const nextLeft = btn.offsetLeft;
+      const nextWidth = btn.offsetWidth;
+      setSlidingPill({
+        left: nextLeft,
+        width: nextWidth,
+        ready: nextWidth > 0,
+        animated: allowAnimate && hasMeasuredThemeRef.current,
+      });
+      if (!hasMeasuredThemeRef.current && nextWidth > 0) {
+        hasMeasuredThemeRef.current = true;
+      }
+      if (allowAnimate && typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(() => measureActiveTab(true));
+    const handleResize = () => measureActiveTab(false);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [activeThemeId]);
 
   const isLocalExpress = currentLocation.dispatchType !== 'COURIER_OUTSIDE';
 
@@ -666,10 +708,45 @@ export function Header({
       {/* Blinkit-Style Ultra-Compact Animated Dynamic Theme Strip */}
       <nav
         aria-label="Interactive Wellness Themes"
-        className={`border-t transition-colors duration-300 ${activeTheme.navStripBgClass}`}
+        className={`relative border-t transition-colors duration-300 ${activeTheme.navStripBgClass}`}
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-5 flex items-center justify-between gap-2">
-          <div className="flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar">
+          <div
+            ref={themeRailRef}
+            className="relative flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar"
+          >
+            {/* GPU Sliding Spring-Physics Active Highlight Pill & Underline */}
+            {slidingPill.ready && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl ${
+                    isDark ? 'bg-white/12 ring-1 ring-white/15' : 'bg-white/80 shadow-2xs ring-1 ring-black/[0.05]'
+                  }`}
+                  style={{
+                    width: `${slidingPill.width}px`,
+                    transform: `translate3d(${slidingPill.left}px, 0, 0)`,
+                    transition: slidingPill.animated
+                      ? 'transform 340ms cubic-bezier(0.34, 1.32, 0.64, 1), width 320ms cubic-bezier(0.34, 1.32, 0.64, 1), background-color 240ms ease'
+                      : 'none',
+                    willChange: 'transform, width',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-t-full ${activeTheme.activeTabBarClass}`}
+                  style={{
+                    width: `${Math.max(12, slidingPill.width - 12)}px`,
+                    transform: `translate3d(${slidingPill.left + 6}px, 0, 0)`,
+                    transition: slidingPill.animated
+                      ? 'transform 340ms cubic-bezier(0.34, 1.42, 0.64, 1), width 320ms cubic-bezier(0.34, 1.42, 0.64, 1), background-color 240ms ease'
+                      : 'none',
+                    willChange: 'transform, width',
+                  }}
+                />
+              </>
+            )}
+
             {STORE_THEMES.map((themeItem) => {
               const isSelected = activeThemeId === themeItem.id;
               const IconComp =
@@ -687,6 +764,9 @@ export function Header({
               return (
                 <button
                   key={themeItem.id}
+                  ref={(el) => {
+                    themeTabRefs.current[themeItem.id] = el;
+                  }}
                   type="button"
                   onClick={() => {
                     if (onSelectTheme) {
@@ -696,20 +776,34 @@ export function Header({
                     }
                   }}
                   aria-current={isSelected ? 'page' : undefined}
-                  className={`relative flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-[11.5px] font-extrabold whitespace-nowrap transition-colors cursor-pointer shrink-0 rounded-t-lg ${
+                  className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-[11.5px] font-extrabold whitespace-nowrap transition-colors duration-200 active:scale-95 cursor-pointer shrink-0 rounded-t-lg ${
                     isSelected ? activeTheme.activeTabTextClass : activeTheme.inactiveTabTextClass
                   }`}
                 >
-                  <IconComp
-                    key={`${themeItem.id}-${isSelected ? 'active' : 'idle'}`}
-                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                      isSelected ? 'animate-theme-tab-bounce' : ''
-                    }`}
-                  />
+                  <span className="relative inline-flex items-center justify-center">
+                    {isSelected && categorySwitchNonce > 0 && (
+                      <span
+                        key={`ring-${themeItem.id}-${categorySwitchNonce}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-full animate-cat-tap-ring"
+                        style={{ border: `2px solid ${categorySwitchAccent}` }}
+                      />
+                    )}
+                    <IconComp
+                      key={`${themeItem.id}-${isSelected ? categorySwitchNonce : 'idle'}`}
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
+                        isSelected && categorySwitchNonce > 0
+                          ? 'animate-cat-icon-burst'
+                          : isSelected
+                          ? 'scale-[1.04]'
+                          : ''
+                      }`}
+                    />
+                  </span>
                   <span>{themeItem.tabLabel}</span>
-                  {isSelected && (
+                  {isSelected && !slidingPill.ready && (
                     <span
-                      className={`absolute bottom-0 inset-x-1.5 h-[2.5px] rounded-t-full animate-theme-underline ${activeTheme.activeTabBarClass}`}
+                      className={`absolute bottom-0 inset-x-1.5 h-[2.5px] rounded-t-full ${activeTheme.activeTabBarClass}`}
                     />
                   )}
                 </button>
@@ -726,9 +820,9 @@ export function Header({
                     type="button"
                     title={cat}
                     onClick={() => onSelectCategory(cat)}
-                    className={`whitespace-nowrap px-2 py-0.5 rounded-md text-[10.5px] font-bold transition-colors cursor-pointer ${
+                    className={`tap-spring whitespace-nowrap px-2 py-0.5 rounded-md text-[10.5px] font-bold transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#1B2A21] text-[#FAF8F4]'
+                        ? 'bg-[#1B2A21] text-[#FAF8F4] shadow-2xs scale-[1.03]'
                         : 'text-[#5C5346] hover:bg-white hover:text-[#181B18]'
                     }`}
                   >
@@ -739,6 +833,23 @@ export function Header({
             </div>
           )}
         </div>
+
+        {/* Radiant Category-Switch Energy Beam across Header Bottom Edge */}
+        {categorySwitchNonce > 0 && (
+          <div
+            key={`energy-beam-${categorySwitchNonce}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] overflow-hidden"
+          >
+            <div
+              className="w-full h-full animate-cat-energy-beam"
+              style={{
+                background: `linear-gradient(90deg, transparent 0%, ${categorySwitchAccent} 45%, #FFFFFF 88%, ${categorySwitchAccent} 100%)`,
+                boxShadow: `0 0 10px ${categorySwitchAccent}`,
+              }}
+            />
+          </div>
+        )}
       </nav>
     </header>
   );

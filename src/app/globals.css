@@ -384,6 +384,498 @@ textarea:focus-visible,
   animation: themeTileStagger 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* ========================================================
+   Advanced Lightweight GPU Category-Switch Animation Engine
+   100% compositor-only (transform, opacity, clip-path)
+   ======================================================== */
+@keyframes catEnergyBeam {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.95;
+  }
+  58% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes catIconBurst {
+  0% {
+    transform: scale(0.72) rotate(-14deg);
+  }
+  52% {
+    transform: scale(1.28) rotate(8deg) translateY(-1.5px);
+  }
+  78% {
+    transform: scale(0.96) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1.06) rotate(0deg);
+  }
+}
+
+@keyframes catTapRing {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes catPortalWaveRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(28%, 0, 0) scaleX(0.92);
+  }
+  26% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-12%, 0, 0) scaleX(1.08);
+  }
+}
+
+@keyframes catPortalWaveLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28%, 0, 0) scaleX(0.92);
+  }
+  26% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(12%, 0, 0) scaleX(1.08);
+  }
+}
+
+@keyframes catPortalWaveZoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes catSwitchToast {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -18px, 0) scale(0.88);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, 2px, 0) scale(1.03);
+  }
+  24%, 78% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.94);
+  }
+}
+
+@keyframes catStageEnterRight {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) translate3d(44px, 10px, 0) scale(0.96) rotateY(-4deg);
+    clip-path: inset(0 0 0 8% round 1.5rem);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(-3px, 0, 0) scale(1.005) rotateY(0.5deg);
+    clip-path: inset(0 0 0 0 round 1.5rem);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) scale(1) rotateY(0deg);
+    clip-path: inset(0 0 0 0 round 1.5rem);
+  }
+}
+
+@keyframes catStageEnterLeft {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) translate3d(-44px, 10px, 0) scale(0.96) rotateY(4deg);
+    clip-path: inset(0 8% 0 0 round 1.5rem);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(3px, 0, 0) scale(1.005) rotateY(-0.5deg);
+    clip-path: inset(0 0 0 0 round 1.5rem);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) scale(1) rotateY(0deg);
+    clip-path: inset(0 0 0 0 round 1.5rem);
+  }
+}
+
+@keyframes catStageEnterZoom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.935);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes catTextReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes catTileCascadeRight {
+  0% {
+    opacity: 0;
+    transform: perspective(760px) translate3d(32px, 18px, 0) scale(0.9) rotateY(-9deg);
+  }
+  68% {
+    opacity: 1;
+    transform: perspective(760px) translate3d(-2px, -2px, 0) scale(1.018) rotateY(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(760px) translate3d(0, 0, 0) scale(1) rotateY(0deg);
+  }
+}
+
+@keyframes catTileCascadeLeft {
+  0% {
+    opacity: 0;
+    transform: perspective(760px) translate3d(-32px, 18px, 0) scale(0.9) rotateY(9deg);
+  }
+  68% {
+    opacity: 1;
+    transform: perspective(760px) translate3d(2px, -2px, 0) scale(1.018) rotateY(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(760px) translate3d(0, 0, 0) scale(1) rotateY(0deg);
+  }
+}
+
+@keyframes catTileCascadeZoom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.88);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes catTileSheen {
+  0% {
+    transform: translate3d(-145%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes catCardEnterRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(34px, 18px, 0) scale(0.93);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(-2px, -2px, 0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes catCardEnterLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-34px, 18px, 0) scale(0.93);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(2px, -2px, 0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes catCardEnterZoom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.014);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes catHeadingGlideRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes catHeadingGlideLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes catHeadingGlideZoom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes themeSnowSpin {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(12px, 12px, 0) rotate(90deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-6px, 34px, 0) rotate(180deg);
+    opacity: 0.15;
+  }
+}
+
+@keyframes themeWarmRipple {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.48;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0.12;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+@keyframes themeFestiveBeam {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.animate-cat-energy-beam {
+  transform-origin: left center;
+  animation: catEnergyBeam 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-icon-burst {
+  animation: catIconBurst 380ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  will-change: transform;
+}
+
+.animate-cat-tap-ring {
+  animation: catTapRing 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-portal-right {
+  animation: catPortalWaveRight 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-portal-left {
+  animation: catPortalWaveLeft 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-portal-zoom {
+  animation: catPortalWaveZoom 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-switch-toast {
+  animation: catSwitchToast 1200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-stage-right {
+  animation: catStageEnterRight 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-cat-stage-left {
+  animation: catStageEnterLeft 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-cat-stage-zoom {
+  animation: catStageEnterZoom 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-cat-text-reveal {
+  animation: catTextReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-cat-tile-right {
+  opacity: 0;
+  animation: catTileCascadeRight 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-tile-left {
+  opacity: 0;
+  animation: catTileCascadeLeft 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-tile-zoom {
+  opacity: 0;
+  animation: catTileCascadeZoom 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-tile-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-cat-tile-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: catTileSheen 680ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.animate-cat-card-right {
+  opacity: 0;
+  animation: catCardEnterRight 410ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-card-left {
+  opacity: 0;
+  animation: catCardEnterLeft 410ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-card-zoom {
+  opacity: 0;
+  animation: catCardEnterZoom 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cat-heading-right {
+  animation: catHeadingGlideRight 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-cat-heading-left {
+  animation: catHeadingGlideLeft 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-cat-heading-zoom {
+  animation: catHeadingGlideZoom 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-theme-snow-spin {
+  animation: themeSnowSpin 5.6s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.animate-theme-warm-ripple {
+  animation: themeWarmRipple 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-theme-festive-beam {
+  animation: themeFestiveBeam 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
 @keyframes auraDrift {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -474,9 +966,39 @@ textarea:focus-visible,
   .animate-theme-tile,
   .animate-aura-drift,
   .animate-deal-timer,
-  .animate-shimmer-sweep::after {
+  .animate-shimmer-sweep::after,
+  .animate-cat-icon-burst,
+  .animate-cat-stage-right,
+  .animate-cat-stage-left,
+  .animate-cat-stage-zoom,
+  .animate-cat-text-reveal,
+  .animate-cat-tile-right,
+  .animate-cat-tile-left,
+  .animate-cat-tile-zoom,
+  .animate-cat-card-right,
+  .animate-cat-card-left,
+  .animate-cat-card-zoom,
+  .animate-cat-heading-right,
+  .animate-cat-heading-left,
+  .animate-cat-heading-zoom,
+  .animate-theme-snow-spin,
+  .animate-theme-warm-ripple,
+  .animate-theme-festive-beam {
     animation: none !important;
     opacity: 1 !important;
+    clip-path: none !important;
+  }
+
+  .animate-cat-energy-beam,
+  .animate-cat-tap-ring,
+  .animate-cat-portal-right,
+  .animate-cat-portal-left,
+  .animate-cat-portal-zoom,
+  .animate-cat-switch-toast,
+  .animate-cat-tile-sheen::after {
+    animation: none !important;
+    opacity: 0 !important;
+    display: none !important;
   }
 }
 

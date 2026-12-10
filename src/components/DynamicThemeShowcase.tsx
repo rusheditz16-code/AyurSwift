@@ -6,6 +6,7 @@ import { Product } from '@/types';
 import { StoreThemeConfig, StoreThemeId } from '@/lib/storeThemes';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
+import type { CategoryTransitionDirection } from '@/components/CategoryTransitionOverlay';
 
 interface DynamicThemeShowcaseProps {
   theme: StoreThemeConfig;
@@ -17,6 +18,7 @@ interface DynamicThemeShowcaseProps {
   onResetTheme: () => void;
   onSwitchTheme: (id: StoreThemeId) => void;
   onExploreAll: () => void;
+  transitionDirection?: CategoryTransitionDirection;
 }
 
 function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
@@ -25,7 +27,7 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
       return (
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-70"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-80"
           viewBox="0 0 800 220"
           preserveAspectRatio="none"
         >
@@ -37,6 +39,30 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
             <circle cx="520" cy="22" r="4.2" />
             <circle cx="645" cy="58" r="2.8" />
             <circle cx="745" cy="32" r="4.5" />
+          </g>
+          <g
+            stroke="#FFFFFF"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            opacity="0.78"
+            className="animate-theme-snow-spin"
+            style={{ transformOrigin: '215px 46px' }}
+          >
+            <line x1="215" y1="36" x2="215" y2="56" />
+            <line x1="206" y1="41" x2="224" y2="51" />
+            <line x1="224" y1="41" x2="206" y2="51" />
+          </g>
+          <g
+            stroke="#BAE6FD"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.82"
+            className="animate-theme-snow-spin"
+            style={{ transformOrigin: '585px 38px', animationDelay: '1.1s' }}
+          >
+            <line x1="585" y1="26" x2="585" y2="50" />
+            <line x1="575" y1="32" x2="595" y2="44" />
+            <line x1="595" y1="32" x2="575" y2="44" />
           </g>
           <g
             fill="#E0F2FE"
@@ -54,24 +80,29 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
       return (
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-55"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-65"
           viewBox="0 0 800 220"
           preserveAspectRatio="none"
         >
           <g fill="#FB7185" fillOpacity="0.28" className="animate-theme-petal">
-            <ellipse cx="90" cy="38" rx="10" ry="5" transform="rotate(-24 90 38)" />
-            <ellipse cx="280" cy="26" rx="8" ry="4" transform="rotate(18 280 26)" />
-            <ellipse cx="515" cy="42" rx="11" ry="5" transform="rotate(-15 515 42)" />
-            <ellipse cx="715" cy="32" rx="9" ry="4.5" transform="rotate(28 715 32)" />
+            <ellipse cx="90" cy="38" rx="11" ry="5.5" transform="rotate(-24 90 38)" />
+            <ellipse cx="280" cy="26" rx="9" ry="4.5" transform="rotate(18 280 26)" />
+            <ellipse cx="515" cy="42" rx="12" ry="5.5" transform="rotate(-15 515 42)" />
+            <ellipse cx="715" cy="32" rx="10" ry="5" transform="rotate(28 715 32)" />
           </g>
           <g
             fill="#F43F5E"
-            fillOpacity="0.18"
+            fillOpacity="0.2"
             className="animate-theme-petal"
-            style={{ animationDelay: '1.8s' }}
+            style={{ animationDelay: '1.4s' }}
           >
-            <ellipse cx="185" cy="62" rx="7" ry="3.5" transform="rotate(32 185 62)" />
-            <ellipse cx="620" cy="22" rx="9" ry="4" transform="rotate(-30 620 22)" />
+            <ellipse cx="185" cy="62" rx="8" ry="4" transform="rotate(32 185 62)" />
+            <ellipse cx="410" cy="24" rx="8" ry="3.8" transform="rotate(-22 410 24)" />
+            <ellipse cx="620" cy="22" rx="10" ry="4.5" transform="rotate(-30 620 22)" />
+          </g>
+          <g fill="#FDA4AF" fillOpacity="0.22" className="animate-theme-warmth" style={{ transformOrigin: '690px 44px' }}>
+            <circle cx="690" cy="44" r="56" />
+            <circle cx="120" cy="180" r="46" />
           </g>
         </svg>
       );
@@ -83,15 +114,21 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
           viewBox="0 0 800 220"
           preserveAspectRatio="none"
         >
-          <g className="animate-theme-warmth" style={{ transformOrigin: '680px 40px' }}>
-            <circle cx="680" cy="40" r="95" fill="#F59E0B" fillOpacity="0.18" />
-            <circle cx="680" cy="40" r="55" fill="#FBBF24" fillOpacity="0.24" />
+          <g className="animate-theme-warm-ripple" style={{ transformOrigin: '680px 44px' }}>
+            <circle cx="680" cy="44" r="68" fill="none" stroke="#F59E0B" strokeOpacity="0.34" strokeWidth="2" />
+          </g>
+          <g className="animate-theme-warm-ripple" style={{ transformOrigin: '680px 44px', animationDelay: '1.7s' }}>
+            <circle cx="680" cy="44" r="68" fill="none" stroke="#D97706" strokeOpacity="0.28" strokeWidth="1.6" />
+          </g>
+          <g className="animate-theme-warmth" style={{ transformOrigin: '680px 44px' }}>
+            <circle cx="680" cy="44" r="95" fill="#F59E0B" fillOpacity="0.18" />
+            <circle cx="680" cy="44" r="52" fill="#FBBF24" fillOpacity="0.24" />
           </g>
           <g
             className="animate-theme-warmth"
             style={{ transformOrigin: '110px 180px', animationDelay: '1.5s' }}
           >
-            <circle cx="110" cy="180" r="80" fill="#F59E0B" fillOpacity="0.14" />
+            <circle cx="110" cy="180" r="82" fill="#F59E0B" fillOpacity="0.16" />
           </g>
         </svg>
       );
@@ -99,52 +136,66 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
       return (
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-60"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-70"
           viewBox="0 0 800 220"
           preserveAspectRatio="none"
         >
           <g fill="#10B981" fillOpacity="0.22" className="animate-theme-mint">
             <circle cx="95" cy="70" r="7" />
-            <circle cx="250" cy="48" r="5" />
+            <circle cx="250" cy="48" r="5.5" />
             <circle cx="460" cy="64" r="8" />
-            <circle cx="660" cy="42" r="6" />
+            <circle cx="660" cy="42" r="6.5" />
             <circle cx="750" cy="74" r="9" />
+          </g>
+          <g fill="#059669" fillOpacity="0.18" className="animate-theme-leaf">
+            <ellipse cx="165" cy="36" rx="14" ry="6" transform="rotate(-26 165 36)" />
+            <ellipse cx="595" cy="28" rx="16" ry="6.5" transform="rotate(20 595 28)" />
           </g>
         </svg>
       );
     case 'festive':
       return (
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full"
-          viewBox="0 0 800 220"
-          preserveAspectRatio="none"
-        >
-          <g fill="#FACC15" className="animate-theme-sparkle">
-            <circle cx="75" cy="28" r="2.8" />
-            <circle cx="210" cy="48" r="2.2" />
-            <circle cx="365" cy="22" r="2.8" />
-            <circle cx="530" cy="38" r="3" />
-            <circle cx="725" cy="28" r="3.2" />
-          </g>
-          <g
-            fill="#FEF08A"
-            className="animate-theme-sparkle"
-            style={{ animationDelay: '1.2s' }}
-          >
-            <circle cx="145" cy="20" r="2" />
-            <circle cx="445" cy="52" r="2.4" />
-            <circle cx="640" cy="22" r="2.5" />
-          </g>
-          <path
-            d="M0 12 Q 200 36 400 12 T 800 12"
-            fill="none"
-            stroke="#FACC15"
-            strokeOpacity="0.35"
-            strokeWidth="1.4"
-            strokeDasharray="4 6"
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-44 animate-theme-festive-beam"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(250,204,21,0) 0%, rgba(250,204,21,0.22) 50%, rgba(250,204,21,0) 100%)',
+            }}
           />
-        </svg>
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full"
+            viewBox="0 0 800 220"
+            preserveAspectRatio="none"
+          >
+            <g fill="#FACC15" className="animate-theme-sparkle">
+              <circle cx="75" cy="28" r="3" />
+              <circle cx="210" cy="48" r="2.4" />
+              <circle cx="365" cy="22" r="3" />
+              <circle cx="530" cy="38" r="3.2" />
+              <circle cx="725" cy="28" r="3.5" />
+            </g>
+            <g
+              fill="#FEF08A"
+              className="animate-theme-sparkle"
+              style={{ animationDelay: '1.2s' }}
+            >
+              <circle cx="145" cy="20" r="2.2" />
+              <circle cx="445" cy="52" r="2.6" />
+              <circle cx="640" cy="22" r="2.8" />
+            </g>
+            <path
+              d="M0 12 Q 200 36 400 12 T 800 12"
+              fill="none"
+              stroke="#FACC15"
+              strokeOpacity="0.4"
+              strokeWidth="1.5"
+              strokeDasharray="4 6"
+            />
+          </svg>
+        </>
       );
     case 'leaves':
     default:
@@ -173,14 +224,27 @@ export function DynamicThemeShowcase({
   onViewDetails,
   onResetTheme,
   onExploreAll,
+  transitionDirection = 'right',
 }: DynamicThemeShowcaseProps) {
   const featuredTiles = products.slice(0, 6);
+  const stageAnimCls =
+    transitionDirection === 'left'
+      ? 'animate-cat-stage-left'
+      : transitionDirection === 'zoom'
+      ? 'animate-cat-stage-zoom'
+      : 'animate-cat-stage-right';
+  const tileAnimCls =
+    transitionDirection === 'left'
+      ? 'animate-cat-tile-left'
+      : transitionDirection === 'zoom'
+      ? 'animate-cat-tile-zoom'
+      : 'animate-cat-tile-right';
 
   return (
     <section
       key={theme.id}
       aria-label={`${theme.headline} showcase`}
-      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-300 animate-fade-in`}
+      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-300 ${stageAnimCls}`}
     >
       <ThemeMotifBackdrop motif={theme.motif} />
 
@@ -189,7 +253,8 @@ export function DynamicThemeShowcase({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div
-              className={`inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.13em] ${theme.stageEyebrowClass}`}
+              style={{ animationDelay: '35ms' }}
+              className={`animate-cat-text-reveal inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.13em] ${theme.stageEyebrowClass}`}
             >
               <Sparkles className="w-3 h-3" />
               <span>{theme.eyebrow}</span>
@@ -197,20 +262,27 @@ export function DynamicThemeShowcase({
               <span>{products.length} items</span>
             </div>
             <h1
-              className={`text-lg sm:text-2xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
+              style={{ animationDelay: '75ms' }}
+              className={`animate-cat-text-reveal text-lg sm:text-2xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
             >
               {theme.headline}
             </h1>
-            <p className={`text-[11px] sm:text-xs font-medium line-clamp-1 ${theme.stageSubtextClass}`}>
+            <p
+              style={{ animationDelay: '115ms' }}
+              className={`animate-cat-text-reveal text-[11px] sm:text-xs font-medium line-clamp-1 ${theme.stageSubtextClass}`}
+            >
               {theme.subheadline}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            style={{ animationDelay: '125ms' }}
+            className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0"
+          >
             <button
               type="button"
               onClick={onExploreAll}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-all active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
+              className={`tap-spring inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-all active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
             >
               <span>See All ({products.length})</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -218,7 +290,7 @@ export function DynamicThemeShowcase({
             <button
               type="button"
               onClick={onResetTheme}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer ${
+              className={`tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer ${
                 theme.isDarkHeader
                   ? 'border-emerald-300/35 bg-white/10 text-white hover:bg-white/20'
                   : 'border-black/10 bg-white/85 text-gray-800 hover:bg-white'
@@ -231,7 +303,7 @@ export function DynamicThemeShowcase({
           </div>
         </div>
 
-        {/* Compact Stagger-Animated 2x3 / 6-Column Visual Showcase Tiles */}
+        {/* Compact 3D Stagger-Animated 2x3 / 6-Column Visual Showcase Tiles */}
         {featuredTiles.length > 0 && (
           <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
             {featuredTiles.map((product, idx) => {
@@ -249,8 +321,8 @@ export function DynamicThemeShowcase({
               return (
                 <div
                   key={`zone-tile-${theme.id}-${product.id}`}
-                  style={{ animationDelay: `${idx * 35}ms` }}
-                  className={`animate-theme-tile rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5`}
+                  style={{ animationDelay: `${65 + idx * 42}ms` }}
+                  className={`${tileAnimCls} animate-cat-tile-sheen rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5`}
                 >
                   <button
                     type="button"
@@ -272,7 +344,7 @@ export function DynamicThemeShowcase({
                           width={200}
                           height={200}
                           loading="eager"
-                          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                          className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-300 group-hover:scale-[1.13]"
                         />
                       ) : (
                         <div className="w-full h-full p-2 flex items-center justify-center">

@@ -19,6 +19,11 @@ import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { HeroAnimatedShowcase } from '@/components/HeroAnimatedShowcase';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
+import {
+  CategoryTransitionOverlay,
+  type CategoryTransitionDirection,
+  type CategoryTransitionState,
+} from '@/components/CategoryTransitionOverlay';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 const CartDrawer = dynamic(
@@ -101,8 +106,35 @@ import {
   filterProductsForTheme,
   getStoreTheme,
   STORE_THEMES,
+  StoreThemeConfig,
   StoreThemeId,
 } from '@/lib/storeThemes';
+
+const THEME_VISUAL_ACCENTS: Record<
+  StoreThemeId,
+  { accentHex: string; glowRgba: string; motif: StoreThemeConfig['motif'] }
+> = {
+  all: { accentHex: '#0C831F', glowRgba: 'rgba(12, 131, 31, 0.24)', motif: 'leaves' },
+  winter: { accentHex: '#0284C7', glowRgba: 'rgba(2, 132, 199, 0.26)', motif: 'snow' },
+  skin: { accentHex: '#BE185D', glowRgba: 'rgba(190, 24, 93, 0.24)', motif: 'blossom' },
+  pain: { accentHex: '#B45309', glowRgba: 'rgba(180, 83, 9, 0.25)', motif: 'warmth' },
+  digestion: { accentHex: '#059669', glowRgba: 'rgba(5, 150, 105, 0.25)', motif: 'mint' },
+  deals: { accentHex: '#D97706', glowRgba: 'rgba(250, 204, 21, 0.3)', motif: 'festive' },
+};
+
+function getCategoryVisualAccent(catName: string): {
+  accentHex: string;
+  glowRgba: string;
+  motif: StoreThemeConfig['motif'];
+} {
+  const lower = catName.toLowerCase();
+  if (/cold|cough|immun|respira|throat|winter/.test(lower)) return THEME_VISUAL_ACCENTS.winter;
+  if (/skin|hair|personal|soap|face|beauty|glow/.test(lower)) return THEME_VISUAL_ACCENTS.skin;
+  if (/pain|joint|muscle|ortho|balm|headache/.test(lower)) return THEME_VISUAL_ACCENTS.pain;
+  if (/digest|gut|stomach|acid|detox|energy|liver/.test(lower)) return THEME_VISUAL_ACCENTS.digestion;
+  if (/combo|deal|offer|value/.test(lower)) return THEME_VISUAL_ACCENTS.deals;
+  return THEME_VISUAL_ACCENTS.all;
+}
 import {
   ArrowRight,
   PhoneCall,
@@ -383,6 +415,15 @@ export function StorefrontClient({
   const [selectedPriceRange, setSelectedPriceRange] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('FEATURED');
   const [isUrlHydrated, setIsUrlHydrated] = useState(false);
+  const [categoryTransition, setCategoryTransition] = useState<CategoryTransitionState>({
+    nonce: 0,
+    direction: 'zoom',
+    label: '',
+    count: 0,
+    accentHex: '#0C831F',
+    glowRgba: 'rgba(12, 131, 31, 0.24)',
+    motif: 'leaves',
+  });
   const [paginationState, setPaginationState] = useState<{ signature: string; limit: number }>({
     signature: '',
     limit: 12,
@@ -952,7 +993,36 @@ export function StorefrontClient({
     return { latestOrder: recentOrders[0] || null, reorderableProducts: list };
   }, [recentOrders, inStockProducts]);
 
+  const fireCategoryTransition = useCallback(
+    (payload: {
+      direction: CategoryTransitionDirection;
+      label: string;
+      count: number;
+      accentHex: string;
+      glowRgba: string;
+      motif: StoreThemeConfig['motif'];
+    }) => {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(8);
+        } catch {
+          // ignore unsupported haptic contexts
+        }
+      }
+      setCategoryTransition((prev) => ({
+        nonce: prev.nonce + 1,
+        ...payload,
+      }));
+    },
+    []
+  );
+
   const handleResetFilters = () => {
+    const hadFilter =
+      activeThemeId !== 'all' ||
+      selectedCategory !== 'ALL' ||
+      selectedSymptom !== 'ALL' ||
+      selectedBrand !== 'ALL';
     setActiveThemeId('all');
     setSelectedCategory('ALL');
     setSelectedBrand('ALL');
@@ -960,20 +1030,118 @@ export function StorefrontClient({
     setSelectedPriceRange('ALL');
     setSearchQuery('');
     setSortBy('FEATURED');
+    if (hadFilter) {
+      fireCategoryTransition({
+        direction: 'left',
+        label: 'All Remedies',
+        count: inStockProducts.length,
+        ...THEME_VISUAL_ACCENTS.all,
+      });
+    }
   };
 
-  const handleSelectTheme = useCallback((nextTheme: StoreThemeId) => {
-    setActiveThemeId(nextTheme);
-    setSelectedCategory('ALL');
-    setSelectedBrand('ALL');
-    setSelectedSymptom('ALL');
-    setSelectedPriceRange('ALL');
-    setSearchQuery('');
-    setSortBy(nextTheme === 'deals' ? 'DISCOUNT_DESC' : 'FEATURED');
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  const handleSelectTheme = useCallback(
+    (nextTheme: StoreThemeId) => {
+      if (nextTheme === activeThemeId && selectedCategory === 'ALL' && selectedSymptom === 'ALL') {
+        return;
+      }
+      const prevIdx = STORE_THEMES.findIndex((t) => t.id === activeThemeId);
+      const nextIdx = STORE_THEMES.findIndex((t) => t.id === nextTheme);
+      const direction: CategoryTransitionDirection =
+        prevIdx >= 0 && nextIdx >= 0 && nextIdx !== prevIdx
+          ? nextIdx > prevIdx
+            ? 'right'
+            : 'left'
+          : 'zoom';
+      const nextThemeCfg = getStoreTheme(nextTheme);
+      const nextCount = filterProductsForTheme(inStockProducts, nextTheme).length;
+
+      setActiveThemeId(nextTheme);
+      setSelectedCategory('ALL');
+      setSelectedBrand('ALL');
+      setSelectedSymptom('ALL');
+      setSelectedPriceRange('ALL');
+      setSearchQuery('');
+      setSortBy(nextTheme === 'deals' ? 'DISCOUNT_DESC' : 'FEATURED');
+      fireCategoryTransition({
+        direction,
+        label: nextTheme === 'all' ? 'All Remedies' : nextThemeCfg.tabLabel,
+        count: nextCount,
+        ...THEME_VISUAL_ACCENTS[nextTheme],
+      });
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [activeThemeId, selectedCategory, selectedSymptom, inStockProducts, fireCategoryTransition]
+  );
+
+  const handleSelectCategory = useCallback(
+    (nextCat: string, preferredDirection?: CategoryTransitionDirection) => {
+      if (nextCat === selectedCategory) return;
+      let direction: CategoryTransitionDirection = preferredDirection || 'zoom';
+      if (!preferredDirection && selectedCategory !== 'ALL' && nextCat !== 'ALL') {
+        const prevIdx = availableCategories.indexOf(selectedCategory);
+        const nextIdx = availableCategories.indexOf(nextCat);
+        if (prevIdx >= 0 && nextIdx >= 0 && nextIdx !== prevIdx) {
+          direction = nextIdx > prevIdx ? 'right' : 'left';
+        }
+      } else if (!preferredDirection && nextCat === 'ALL') {
+        direction = 'left';
+      }
+
+      const nextCount =
+        nextCat === 'ALL'
+          ? inStockProducts.length
+          : inStockProducts.filter((p) => p.category.toLowerCase() === nextCat.toLowerCase())
+              .length;
+      const visual = nextCat === 'ALL' ? THEME_VISUAL_ACCENTS.all : getCategoryVisualAccent(nextCat);
+
+      setSelectedCategory(nextCat);
+      fireCategoryTransition({
+        direction,
+        label: nextCat === 'ALL' ? 'All Categories' : formatShortCategoryLabel(nextCat),
+        count: nextCount,
+        ...visual,
+      });
+    },
+    [selectedCategory, availableCategories, inStockProducts, fireCategoryTransition]
+  );
+
+  const handleSelectSymptom = useCallback(
+    (nextSymptom: string) => {
+      if (nextSymptom === selectedSymptom) return;
+      const prevIdx = SYMPTOM_RELIEF_PILLS.findIndex((p) => p.id === selectedSymptom);
+      const nextIdx = SYMPTOM_RELIEF_PILLS.findIndex((p) => p.id === nextSymptom);
+      const direction: CategoryTransitionDirection =
+        nextSymptom === 'ALL'
+          ? 'left'
+          : prevIdx >= 0 && nextIdx >= 0 && nextIdx !== prevIdx
+          ? nextIdx > prevIdx
+            ? 'right'
+            : 'left'
+          : 'zoom';
+
+      const pill = SYMPTOM_RELIEF_PILLS.find((p) => p.id === nextSymptom);
+      const nextCount =
+        nextSymptom === 'ALL'
+          ? inStockProducts.length
+          : inStockProducts.filter((p) => matchesSymptomPill(p, nextSymptom)).length;
+      const visual =
+        nextSymptom === 'ALL'
+          ? THEME_VISUAL_ACCENTS.all
+          : getCategoryVisualAccent(pill?.label || nextSymptom);
+
+      setSelectedSymptom(nextSymptom);
+      fireCategoryTransition({
+        direction,
+        label: pill ? pill.label : 'All Remedies',
+        count: nextCount,
+        ...visual,
+      });
+    },
+    [selectedSymptom, inStockProducts, fireCategoryTransition]
+  );
 
   const scrollToCatalog = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -1161,6 +1329,9 @@ export function StorefrontClient({
         />
       </Suspense>
 
+      {/* Lightweight GPU Category-Switch Atmospheric Portal & Indicator Pill */}
+      <CategoryTransitionOverlay transition={categoryTransition} />
+
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
       <Header
         cart={cart}
@@ -1177,7 +1348,7 @@ export function StorefrontClient({
         }}
         selectedCategory={selectedCategory}
         onSelectCategory={(cat) => {
-          setSelectedCategory(cat);
+          handleSelectCategory(cat);
           scrollToCatalog();
         }}
         selectedBrand={selectedBrand}
@@ -1195,6 +1366,8 @@ export function StorefrontClient({
         onSelectProduct={handleViewDetails}
         activeThemeId={activeThemeId}
         onSelectTheme={handleSelectTheme}
+        categorySwitchNonce={categoryTransition.nonce}
+        categorySwitchAccent={categoryTransition.accentHex}
       />
 
       {/* Main Content */}
@@ -1232,6 +1405,7 @@ export function StorefrontClient({
             onResetTheme={() => handleSelectTheme('all')}
             onSwitchTheme={handleSelectTheme}
             onExploreAll={scrollToCatalog}
+            transitionDirection={categoryTransition.direction}
           />
         ) : !isFilterActive && (
           <section aria-label="AyurSwift signature botanical highlights">
@@ -1468,7 +1642,7 @@ export function StorefrontClient({
                     key={cat.id}
                     type="button"
                     onClick={() => {
-                      setSelectedCategory(isSelected ? 'ALL' : cat.id);
+                      handleSelectCategory(isSelected ? 'ALL' : cat.id, isSelected ? 'left' : 'zoom');
                       scrollToCatalog();
                     }}
                     aria-pressed={isSelected}
@@ -1723,7 +1897,18 @@ export function StorefrontClient({
             </nav>
 
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
+              <div
+                key={`cat-heading-${categoryTransition.nonce}`}
+                className={
+                  categoryTransition.nonce > 0
+                    ? categoryTransition.direction === 'left'
+                      ? 'animate-cat-heading-left'
+                      : categoryTransition.direction === 'right'
+                      ? 'animate-cat-heading-right'
+                      : 'animate-cat-heading-zoom'
+                    : undefined
+                }
+              >
                 <h2
                   id="catalog-section-heading"
                   className="font-extrabold text-xl sm:text-2xl text-[#181B18] tracking-tight"
@@ -1769,11 +1954,11 @@ export function StorefrontClient({
                 <button
                   key={pill.id}
                   type="button"
-                  onClick={() => setSelectedSymptom(active ? 'ALL' : pill.id)}
+                  onClick={() => handleSelectSymptom(active ? 'ALL' : pill.id)}
                   aria-pressed={active}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 border ${
+                  className={`tap-spring whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 border ${
                     active
-                      ? 'bg-[#1B2A21] border-[#1B2A21] text-[#FAF8F4] shadow-2xs'
+                      ? 'bg-[#1B2A21] border-[#1B2A21] text-[#FAF8F4] shadow-2xs scale-[1.03]'
                       : 'bg-white border-[#E5DAC6] text-[#4A463E] hover:border-[#1B2A21]/50 hover:text-[#181B18]'
                   }`}
                 >
@@ -1789,11 +1974,11 @@ export function StorefrontClient({
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
+            onSelectCategory={(cat) => handleSelectCategory(cat)}
             selectedBrand={selectedBrand}
             onSelectBrand={setSelectedBrand}
             selectedSymptomLabel={activeSymptomLabel}
-            onClearSymptom={() => setSelectedSymptom('ALL')}
+            onClearSymptom={() => handleSelectSymptom('ALL')}
             selectedPriceRange={selectedPriceRange}
             onSelectPriceRange={setSelectedPriceRange}
             sortBy={sortBy}
@@ -1867,7 +2052,7 @@ export function StorefrontClient({
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {displayedProducts.map((product, idx) => {
                   const qty = cartQuantityById.get(product.id) ?? 0;
-                  return (
+                  const cardNode = (
                     <ProductCard
                       key={product.id}
                       product={product}
@@ -1877,9 +2062,27 @@ export function StorefrontClient({
                       onViewDetails={handleViewDetails}
                       onBuyNow={handleBuyNow}
                       dispatchType={activeDispatchType}
-                      priority={idx < 4}
+                      priority={idx < (categoryTransition.nonce > 0 ? 8 : 4)}
                       theme={activeTheme}
                     />
+                  );
+                  if (categoryTransition.nonce === 0) {
+                    return cardNode;
+                  }
+                  const cardEnterCls =
+                    categoryTransition.direction === 'left'
+                      ? 'animate-cat-card-left'
+                      : categoryTransition.direction === 'right'
+                      ? 'animate-cat-card-right'
+                      : 'animate-cat-card-zoom';
+                  return (
+                    <div
+                      key={`cat-card-${categoryTransition.nonce}-${product.id}`}
+                      className={`h-full ${cardEnterCls}`}
+                      style={{ animationDelay: `${(idx < 12 ? idx * 30 : (idx % 12) * 24)}ms` }}
+                    >
+                      {cardNode}
+                    </div>
                   );
                 })}
               </div>
@@ -2295,7 +2498,7 @@ export function StorefrontClient({
           products={products}
           selectedCategory={selectedCategory}
           onSelectCategory={(cat) => {
-            setSelectedCategory(cat);
+            handleSelectCategory(cat);
             scrollToCatalog();
           }}
           selectedBrand={selectedBrand}
@@ -2304,7 +2507,7 @@ export function StorefrontClient({
             scrollToCatalog();
           }}
           selectedSymptom={selectedSymptom}
-          onSelectSymptom={setSelectedSymptom}
+          onSelectSymptom={handleSelectSymptom}
           selectedPriceRange={selectedPriceRange}
           onSelectPriceRange={setSelectedPriceRange}
           availableCategories={availableCategories}
