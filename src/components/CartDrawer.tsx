@@ -982,7 +982,7 @@ export function CartDrawer({
                       </span>
                     )}
                     <span className="text-[10px] text-amber-800 font-bold">
-                      {loyalty.ordersUntilVipScratch} to VIP ₹100 Scratch Card
+                      {loyalty.ordersUntilVipScratch} to VIP Scratch Card (up to ₹100)
                     </span>
                   </div>
 
