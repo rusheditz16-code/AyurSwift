@@ -31,6 +31,26 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://www.ayurswift.in',
   },
+  keywords: [
+    'AyurSwift',
+    'AyurSwift Bhavnagar',
+    'Ayurvedic pharmacy Bhavnagar',
+    'online Ayurvedic store India',
+    'Ayurvedic medicine delivery Bhavnagar',
+    'herbal wellness store',
+    'OTC pharmacy Bhavnagar',
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -66,9 +86,52 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': ['Organization', 'LocalBusiness', 'Pharmacy'],
+        '@id': 'https://www.ayurswift.in/#organization',
+        name: 'AyurSwift',
+        alternateName: 'AyurSwift Pharmacy',
+        url: 'https://www.ayurswift.in',
+        logo: 'https://www.ayurswift.in/ayurswift-icon.png',
+        image: 'https://www.ayurswift.in/ayurswift-logo.png',
+        description:
+          'Authentic Ayurvedic & OTC Pharmacy offering scheduled Bhavnagar slot delivery and 2–4 day All-India tracked courier.',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Bhavnagar',
+          addressRegion: 'GJ',
+          addressCountry: 'IN',
+        },
+        areaServed: [
+          { '@type': 'City', name: 'Bhavnagar' },
+          { '@type': 'Country', name: 'India' },
+        ],
+      },
+      {
+        '@type': 'WebSite',
+        '@id': 'https://www.ayurswift.in/#website',
+        url: 'https://www.ayurswift.in',
+        name: 'AyurSwift',
+        publisher: { '@id': 'https://www.ayurswift.in/#organization' },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: 'https://www.ayurswift.in/?q={search_term_string}',
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  };
+
   return (
     <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable}`}>
       <body className="min-h-full flex flex-col bg-[#F8F6F1] text-[#111827] font-sans selection:bg-[#DCFCE7] selection:text-[#0A5C16]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <AnalyticsTracker />
         <PwaInstallPrompt />
         {children}
