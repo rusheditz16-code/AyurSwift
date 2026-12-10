@@ -215,7 +215,7 @@ function ThemeMotifBackdrop({ motif }: { motif: StoreThemeConfig['motif'] }) {
   }
 }
 
-export function DynamicThemeShowcase({
+export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
   theme,
   products,
   cartQuantityById,
@@ -244,7 +244,7 @@ export function DynamicThemeShowcase({
     <section
       key={theme.id}
       aria-label={`${theme.headline} showcase`}
-      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-300 ${stageAnimCls}`}
+      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-150 ${stageAnimCls}`}
     >
       <ThemeMotifBackdrop motif={theme.motif} />
 
@@ -253,7 +253,6 @@ export function DynamicThemeShowcase({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div
-              style={{ animationDelay: '35ms' }}
               className={`animate-cat-text-reveal inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.13em] ${theme.stageEyebrowClass}`}
             >
               <Sparkles className="w-3 h-3" />
@@ -262,27 +261,22 @@ export function DynamicThemeShowcase({
               <span>{products.length} items</span>
             </div>
             <h1
-              style={{ animationDelay: '75ms' }}
               className={`animate-cat-text-reveal text-lg sm:text-2xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
             >
               {theme.headline}
             </h1>
             <p
-              style={{ animationDelay: '115ms' }}
               className={`animate-cat-text-reveal text-[11px] sm:text-xs font-medium line-clamp-1 ${theme.stageSubtextClass}`}
             >
               {theme.subheadline}
             </p>
           </div>
 
-          <div
-            style={{ animationDelay: '125ms' }}
-            className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0"
-          >
+          <div className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onExploreAll}
-              className={`tap-spring inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-all active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
+              className={`tap-spring inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
             >
               <span>See All ({products.length})</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -290,7 +284,7 @@ export function DynamicThemeShowcase({
             <button
               type="button"
               onClick={onResetTheme}
-              className={`tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-colors cursor-pointer ${
+              className={`tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-[transform,background-color] duration-150 cursor-pointer ${
                 theme.isDarkHeader
                   ? 'border-emerald-300/35 bg-white/10 text-white hover:bg-white/20'
                   : 'border-black/10 bg-white/85 text-gray-800 hover:bg-white'
@@ -303,7 +297,7 @@ export function DynamicThemeShowcase({
           </div>
         </div>
 
-        {/* Compact 3D Stagger-Animated 2x3 / 6-Column Visual Showcase Tiles */}
+        {/* Compact 6-Column Visual Showcase Tiles */}
         {featuredTiles.length > 0 && (
           <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
             {featuredTiles.map((product, idx) => {
@@ -321,8 +315,8 @@ export function DynamicThemeShowcase({
               return (
                 <div
                   key={`zone-tile-${theme.id}-${product.id}`}
-                  style={{ animationDelay: `${65 + idx * 42}ms` }}
-                  className={`${tileAnimCls} animate-cat-tile-sheen rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5`}
+                  style={{ animationDelay: `${idx * 14}ms` }}
+                  className={`${tileAnimCls} rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-150 hover:-translate-y-0.5`}
                 >
                   <button
                     type="button"
@@ -344,7 +338,9 @@ export function DynamicThemeShowcase({
                           width={200}
                           height={200}
                           loading="eager"
-                          className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-300 group-hover:scale-[1.13]"
+                          fetchPriority="high"
+                          decoding="async"
+                          className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-200 group-hover:scale-[1.13]"
                         />
                       ) : (
                         <div className="w-full h-full p-2 flex items-center justify-center">
@@ -424,4 +420,4 @@ export function DynamicThemeShowcase({
       </div>
     </section>
   );
-}
+});

@@ -100,7 +100,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     stageTitleClass: 'text-[#0C4A6E]',
     stageEyebrowClass: 'text-[#0369A1]',
     stageSubtextClass: 'text-[#1E5678]',
-    tileBgClass: 'bg-white/92 backdrop-blur-xs',
+    tileBgClass: 'bg-white/95',
     tileBorderClass: 'border-[#BAE6FD]',
     tileTextClass: 'text-[#0F2940]',
     tilePriceClass: 'text-[#0369A1]',

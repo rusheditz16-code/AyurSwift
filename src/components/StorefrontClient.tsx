@@ -18,10 +18,9 @@ import { CategoryFilter } from '@/components/CategoryFilter';
 import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
-import {
-  CategoryTransitionOverlay,
-  type CategoryTransitionDirection,
-  type CategoryTransitionState,
+import type {
+  CategoryTransitionDirection,
+  CategoryTransitionState,
 } from '@/components/CategoryTransitionOverlay';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
@@ -449,8 +448,8 @@ export function StorefrontClient({
     productsRef.current = products;
   }, [products]);
 
-  // Preload highest-frequency interactive modal/drawer chunks & next-fold images during browser idle
-  // so tapping Cart, BUY, or any Product/Category responds instantaneously (<16ms) on mobile 4G.
+  // Preload highest-frequency interactive modal/drawer chunks & every theme's showcase images during idle
+  // so tapping Cold & Flu, any section, Cart, BUY, or Product renders instantaneously with zero decode lag.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const navConn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -464,29 +463,43 @@ export function StorefrontClient({
     const warmUp = () => {
       void import('@/components/CartDrawer');
       void import('@/components/MedicineDetailModal');
-      const nextUrls = productsRef.current
-        .filter((p) => p.isLive && p.stockQuantity > 0)
-        .slice(6, 16)
-        .map((p) =>
-          isVerifiedProductImageUrl(p.imageUrl)
-            ? p.imageUrl || ''
-            : (p.images || []).find((u) => isVerifiedProductImageUrl(u)) || ''
-        )
-        .filter((u): u is string => Boolean(u));
-      for (const url of nextUrls) {
+
+      const live = productsRef.current.filter((p) => p.isLive && p.stockQuantity > 0);
+      const urlSet = new Set<string>();
+      const pushPrimaryPhoto = (p: Product) => {
+        const u = isVerifiedProductImageUrl(p.imageUrl)
+          ? p.imageUrl || ''
+          : (p.images || []).find((x) => isVerifiedProductImageUrl(x)) || '';
+        if (u) urlSet.add(u);
+      };
+
+      for (const themeItem of STORE_THEMES) {
+        if (themeItem.id === 'all') continue;
+        for (const p of filterProductsForTheme(live, themeItem.id).slice(0, 6)) {
+          pushPrimaryPhoto(p);
+        }
+      }
+      for (const p of live.slice(6, 16)) {
+        pushPrimaryPhoto(p);
+      }
+
+      for (const url of urlSet) {
         const img = new window.Image();
         img.decoding = 'async';
         img.src = url;
+        if (typeof img.decode === 'function') {
+          void img.decode().catch(() => {});
+        }
       }
     };
 
     const timerId = window.setTimeout(() => {
       if (typeof win.requestIdleCallback === 'function') {
-        idleId = win.requestIdleCallback(warmUp, { timeout: 3000 });
+        idleId = win.requestIdleCallback(warmUp, { timeout: 2000 });
       } else {
         warmUp();
       }
-    }, 1600);
+    }, 800);
 
     return () => {
       window.clearTimeout(timerId);
@@ -500,6 +513,8 @@ export function StorefrontClient({
   const [callbackSent, setCallbackSent] = useState(false);
 
   const catalogRef = useRef<HTMLElement>(null);
+  const catalogGridRef = useRef<HTMLDivElement>(null);
+  const lastWrittenSearchRef = useRef<string | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastCatalogSyncRef = useRef<number>(0);
 
@@ -808,10 +823,15 @@ export function StorefrontClient({
 
   const activeTheme = useMemo(() => getStoreTheme(activeThemeId), [activeThemeId]);
 
-  const themeScopedProducts = useMemo(
-    () => filterProductsForTheme(inStockProducts, activeThemeId),
-    [inStockProducts, activeThemeId]
-  );
+  const productsByTheme = useMemo(() => {
+    const map = {} as Record<StoreThemeId, Product[]>;
+    for (const themeItem of STORE_THEMES) {
+      map[themeItem.id] = filterProductsForTheme(inStockProducts, themeItem.id);
+    }
+    return map;
+  }, [inStockProducts]);
+
+  const themeScopedProducts = productsByTheme[activeThemeId] || inStockProducts;
 
   const filteredProducts = useMemo(() => {
     const result = themeScopedProducts.filter((p) => {
@@ -1095,7 +1115,7 @@ export function StorefrontClient({
             : 'left'
           : 'zoom';
       const nextThemeCfg = getStoreTheme(nextTheme);
-      const nextCount = filterProductsForTheme(inStockProducts, nextTheme).length;
+      const nextCount = (productsByTheme[nextTheme] || inStockProducts).length;
 
       setActiveThemeId(nextTheme);
       setSelectedCategory('ALL');
@@ -1110,11 +1130,18 @@ export function StorefrontClient({
         count: nextCount,
         ...THEME_VISUAL_ACCENTS[nextTheme],
       });
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (typeof window !== 'undefined' && window.scrollY > 60) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
-    [activeThemeId, selectedCategory, selectedSymptom, inStockProducts, fireCategoryTransition]
+    [
+      activeThemeId,
+      selectedCategory,
+      selectedSymptom,
+      productsByTheme,
+      inStockProducts,
+      fireCategoryTransition,
+    ]
   );
 
   const handleSelectCategory = useCallback(
@@ -1242,35 +1269,66 @@ export function StorefrontClient({
     }
   }, [availableBrands, selectedBrand]);
 
-  // Sync active filter & sort state into shareable URL query parameters
+  // Pure-compositor interruptible grid glide on section/category switch (zero card DOM remounts)
+  useEffect(() => {
+    if (categoryTransition.nonce <= 0 || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const gridEl = catalogGridRef.current;
+    if (!gridEl || typeof gridEl.animate !== 'function') return;
+
+    const fromTransform =
+      categoryTransition.direction === 'left'
+        ? 'translate3d(-14px, 4px, 0)'
+        : categoryTransition.direction === 'right'
+        ? 'translate3d(14px, 4px, 0)'
+        : 'translate3d(0, 8px, 0) scale(0.985)';
+
+    const anim = gridEl.animate(
+      [
+        { opacity: 0.6, transform: fromTransform },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+      ],
+      { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    return () => {
+      anim.cancel();
+    };
+  }, [categoryTransition.nonce, categoryTransition.direction]);
+
+  // Sync active filter & sort state into shareable URL query parameters (debounced to avoid mid-animation loops)
   useEffect(() => {
     if (!isUrlHydrated || typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
 
-    if (searchQuery.trim()) params.set('q', searchQuery.trim());
-    else params.delete('q');
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
+      else params.delete('q');
 
-    if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
-    else params.delete('category');
+      if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
+      else params.delete('category');
 
-    if (selectedBrand !== 'ALL') params.set('brand', selectedBrand);
-    else params.delete('brand');
+      if (selectedBrand !== 'ALL') params.set('brand', selectedBrand);
+      else params.delete('brand');
 
-    if (selectedSymptom !== 'ALL') params.set('symptom', selectedSymptom);
-    else params.delete('symptom');
+      if (selectedSymptom !== 'ALL') params.set('symptom', selectedSymptom);
+      else params.delete('symptom');
 
-    if (selectedPriceRange !== 'ALL') params.set('price', selectedPriceRange);
-    else params.delete('price');
+      if (selectedPriceRange !== 'ALL') params.set('price', selectedPriceRange);
+      else params.delete('price');
 
-    if (sortBy !== 'FEATURED') params.set('sort', sortBy);
-    else params.delete('sort');
+      if (sortBy !== 'FEATURED') params.set('sort', sortBy);
+      else params.delete('sort');
 
-    const qs = params.toString();
-    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(null, '', nextUrl);
-    }
+      const qs = params.toString();
+      if (lastWrittenSearchRef.current === qs) return;
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentUrl) {
+        lastWrittenSearchRef.current = qs;
+        window.history.replaceState(null, '', nextUrl);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
   }, [
     isUrlHydrated,
     searchQuery,
@@ -1359,7 +1417,7 @@ export function StorefrontClient({
 
   return (
     <div
-      className={`min-h-screen ${activeTheme.pageBgClass} text-gray-900 flex flex-col font-sans pb-36 md:pb-12 transition-colors duration-300`}
+      className={`min-h-screen ${activeTheme.pageBgClass} text-gray-900 flex flex-col font-sans pb-36 md:pb-12 transition-colors duration-150`}
     >
       <Suspense fallback={null}>
         <StorefrontUrlSync
@@ -1369,9 +1427,6 @@ export function StorefrontClient({
           onUrlHydrated={handleMarkUrlHydrated}
         />
       </Suspense>
-
-      {/* Lightweight GPU Category-Switch Atmospheric Portal & Indicator Pill */}
-      <CategoryTransitionOverlay transition={categoryTransition} />
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
       <Header
@@ -1864,10 +1919,13 @@ export function StorefrontClient({
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div
+                ref={catalogGridRef}
+                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+              >
                 {displayedProducts.map((product, idx) => {
                   const qty = cartQuantityById.get(product.id) ?? 0;
-                  const cardNode = (
+                  return (
                     <ProductCard
                       key={product.id}
                       product={product}
@@ -1880,24 +1938,6 @@ export function StorefrontClient({
                       priority={idx < (categoryTransition.nonce > 0 ? 8 : 6)}
                       theme={activeTheme}
                     />
-                  );
-                  if (categoryTransition.nonce === 0) {
-                    return cardNode;
-                  }
-                  const cardEnterCls =
-                    categoryTransition.direction === 'left'
-                      ? 'animate-cat-card-left'
-                      : categoryTransition.direction === 'right'
-                      ? 'animate-cat-card-right'
-                      : 'animate-cat-card-zoom';
-                  return (
-                    <div
-                      key={`cat-card-${categoryTransition.nonce}-${product.id}`}
-                      className={`h-full ${cardEnterCls}`}
-                      style={{ animationDelay: `${(idx < 12 ? idx * 30 : (idx % 12) * 24)}ms` }}
-                    >
-                      {cardNode}
-                    </div>
                   );
                 })}
               </div>

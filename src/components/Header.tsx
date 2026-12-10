@@ -239,7 +239,7 @@ export function Header({
 
   return (
     <header
-      className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-300 ${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`}
+      className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-150 ${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`}
     >
       {/* Top Calm Utility Announcement Bar (Desktop / Tablet) */}
       <div className="hidden sm:block bg-[#1B2A21] text-[#F4EDE1] text-[11px] font-semibold">
@@ -710,14 +710,14 @@ export function Header({
       {/* Blinkit-Style Ultra-Compact Animated Dynamic Theme Strip */}
       <nav
         aria-label="Interactive Wellness Themes"
-        className={`relative border-t transition-colors duration-300 ${activeTheme.navStripBgClass}`}
+        className={`relative border-t transition-colors duration-150 ${activeTheme.navStripBgClass}`}
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-5 flex items-center justify-between gap-2">
           <div
             ref={themeRailRef}
             className="relative flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar"
           >
-            {/* GPU Sliding Spring-Physics Active Highlight Pill & Underline */}
+            {/* GPU Sliding Active Highlight Pill & Underline */}
             {slidingPill.ready && (
               <>
                 <span
@@ -729,7 +729,7 @@ export function Header({
                     width: `${slidingPill.width}px`,
                     transform: `translate3d(${slidingPill.left}px, 0, 0)`,
                     transition: slidingPill.animated
-                      ? 'transform 340ms cubic-bezier(0.34, 1.32, 0.64, 1), width 320ms cubic-bezier(0.34, 1.32, 0.64, 1), background-color 240ms ease'
+                      ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease'
                       : 'none',
                     willChange: 'transform, width',
                   }}
@@ -741,7 +741,7 @@ export function Header({
                     width: `${Math.max(12, slidingPill.width - 12)}px`,
                     transform: `translate3d(${slidingPill.left + 6}px, 0, 0)`,
                     transition: slidingPill.animated
-                      ? 'transform 340ms cubic-bezier(0.34, 1.42, 0.64, 1), width 320ms cubic-bezier(0.34, 1.42, 0.64, 1), background-color 240ms ease'
+                      ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease'
                       : 'none',
                     willChange: 'transform, width',
                   }}
