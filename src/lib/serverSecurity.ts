@@ -859,7 +859,14 @@ export function generateSecureOrderId(): string {
   for (let i = 0; i < 8; i++) {
     suffix += alphabet[bytes[i] % alphabet.length];
   }
-  return `#AS-${suffix}`;
+  const ym = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(new Date())
+    .replace('-', '');
+  return `#AS-${ym}-${suffix}`;
 }
 
 /**
