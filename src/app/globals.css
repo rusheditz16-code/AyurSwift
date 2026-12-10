@@ -889,8 +889,11 @@ textarea:focus-visible,
 }
 
 .animate-shimmer-sweep {
-  position: relative;
   overflow: hidden;
+}
+
+.animate-shimmer-sweep:not(.absolute):not(.fixed) {
+  position: relative;
 }
 
 .animate-shimmer-sweep::after {

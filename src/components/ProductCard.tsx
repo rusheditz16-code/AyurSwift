@@ -95,7 +95,7 @@ export const ProductCard = React.memo(function ProductCard({
             type="button"
             onClick={() => onViewDetails(product)}
             aria-label={`View clinical details for ${product.name}, ${product.packSize}`}
-            className="w-full h-full flex items-center justify-center cursor-pointer text-left"
+            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer text-left"
           >
             {showPhoto ? (
               <img
@@ -113,7 +113,7 @@ export const ProductCard = React.memo(function ProductCard({
                     failed: { ...(prev.key === galleryKey ? prev.failed : {}), [safeIdx]: true },
                   }))
                 }
-                className="w-full h-full object-cover object-center scale-[1.22] transition-transform duration-300 ease-out group-hover:scale-[1.26]"
+                className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.04]"
               />
             ) : (
               <div className="w-full h-full p-3.5 bg-white flex items-center justify-center">

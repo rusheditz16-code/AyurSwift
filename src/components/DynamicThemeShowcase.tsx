@@ -340,7 +340,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                           loading="eager"
                           fetchPriority="high"
                           decoding="async"
-                          className="w-full h-full object-cover object-center scale-[1.22] transition-transform duration-200 group-hover:scale-[1.26]"
+                          className="w-full h-full object-cover object-center transition-transform duration-200 group-hover:scale-[1.05]"
                         />
                       ) : (
                         <div className="w-full h-full p-2 flex items-center justify-center">
