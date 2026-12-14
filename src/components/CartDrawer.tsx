@@ -240,6 +240,62 @@ export function CartDrawer({
   const [referralCode, setReferralCode] = useState<string>('');
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [gpsStatus, setGpsStatus] = useState<string>('');
+  const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
+  const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  const handlePinCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('GPS is not supported on this browser.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsStatus('Getting your exact GPS pin...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setPinnedCoords({ lat, lng });
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+            { headers: { Accept: 'application/json' } }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data?.address || {};
+            const road = [addr.house_number, addr.road, addr.neighbourhood, addr.suburb]
+              .filter(Boolean)
+              .join(', ');
+            if (road) setDeliveryAddress(road);
+            else if (data?.display_name) setDeliveryAddress(String(data.display_name).slice(0, 140));
+            const detectedCity = addr.city || addr.town || addr.village || addr.state_district;
+            if (detectedCity) setCity(String(detectedCity));
+            if (addr.postcode && /^\d{6}$/.test(String(addr.postcode))) {
+              setPincode(String(addr.postcode));
+            }
+            setGpsStatus('Exact location pinned & address filled!');
+          } else {
+            setDeliveryAddress((prev) => prev || `Pinned GPS (${lat}, ${lng})`);
+            setGpsStatus('GPS pin attached!');
+          }
+        } catch {
+          setDeliveryAddress((prev) => prev || `Pinned GPS (${lat}, ${lng})`);
+          setGpsStatus('GPS pin attached!');
+        } finally {
+          setGpsLoading(false);
+        }
+      },
+      (err) => {
+        setGpsLoading(false);
+        setGpsStatus(
+          err.code === 1
+            ? 'Location permission denied. Enable GPS in browser settings.'
+            : 'Could not lock GPS signal. Please try again outdoors.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
 
   const hasCurrentLocation = Boolean(currentLocation);
   const locCity = currentLocation?.city;
@@ -623,6 +679,7 @@ export function CartDrawer({
 
       const extraMeta = [
         landmark.trim(),
+        pinnedCoords ? `GPS: https://maps.google.com/?q=${pinnedCoords.lat},${pinnedCoords.lng}` : '',
         orderNotes.trim() ? `Note: ${orderNotes.trim()}` : '',
         scheduledDate ? `Scheduled: ${scheduledDate}` : '',
         riderTip > 0 ? `Rider Tip: ₹${riderTip}` : '',
@@ -752,7 +809,33 @@ export function CartDrawer({
               </button>
             </div>
           ) : (
-            <form id="ayurswift-checkout-form" onSubmit={handleCheckoutSubmit} className="space-y-3.5">
+            <form id="ayurswift-checkout-form" onSubmit={handleCheckoutSubmit} className="space-y-3">
+              {/* Compact 3-Step Checkout Stepper */}
+              <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200/90 shadow-2xs">
+                {[
+                  { step: 1 as const, label: '1. Cart' },
+                  { step: 2 as const, label: '2. Bill' },
+                  { step: 3 as const, label: '3. Address & Pay' },
+                ].map((s) => (
+                  <button
+                    key={s.step}
+                    type="button"
+                    onClick={() => setCheckoutStep(s.step)}
+                    className={`py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition cursor-pointer ${
+                      checkoutStep === s.step
+                        ? 'bg-[#0C831F] text-white shadow-xs'
+                        : checkoutStep > s.step
+                        ? 'bg-[#ECFDF5] text-[#0C831F]'
+                        : 'text-gray-500 hover:bg-gray-50'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* STEP 1: Cart Items & Before You Checkout (Compressed) */}
+              <div className={checkoutStep === 1 ? 'space-y-3' : 'hidden'}>
               {/* Savings Banner */}
               {totalSavings > 0 && (
                 <div className="bg-gradient-to-r from-[#ECFDF3] to-emerald-50 border border-[#BBF7D0] rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
@@ -969,7 +1052,10 @@ export function CartDrawer({
                   </div>
                 </div>
               )}
+              </div>
 
+              {/* STEP 2: AyurCoins, Bill Details & Extras */}
+              <div className={checkoutStep === 2 ? 'space-y-3' : 'hidden'}>
               {/* AyurSwift Rewards: 5th-Order Free Delivery, AyurCoins & 10th-Order VIP Scratch Cards */}
               {loyalty && (
                 <div className="bg-white rounded-2xl border border-[#DCE8DF] p-3.5 space-y-2.5 shadow-2xs">
@@ -1145,38 +1231,8 @@ export function CartDrawer({
                     <span className="tabular-nums">₹{grandTotal}</span>
                   </div>
                   <div className="pt-2 border-t border-gray-100 space-y-2.5">
-                    {/* GPS Auto-Fill & Share Cart */}
+                    {/* Share Cart on WhatsApp */}
                     <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        disabled={gpsLoading}
-                        onClick={() => {
-                          if (!navigator.geolocation) {
-                            setGpsStatus('GPS not supported');
-                            return;
-                          }
-                          setGpsLoading(true);
-                          setGpsStatus('Detecting...');
-                          navigator.geolocation.getCurrentPosition(
-                            (pos) => {
-                              setGpsLoading(false);
-                              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
-                              setDeliveryAddress((prev) => prev || `Near GPS (${coords}), Bhavnagar`);
-                              setCity((prev) => prev || 'Bhavnagar');
-                              setPincode((prev) => prev || '364001');
-                              setGpsStatus('Location filled');
-                            },
-                            () => {
-                              setGpsLoading(false);
-                              setGpsStatus('Location denied');
-                            },
-                            { timeout: 6000 }
-                          );
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#0C831F] text-[11px] font-bold hover:bg-[#DCFCE7] transition cursor-pointer"
-                      >
-                        📍 {gpsLoading ? 'Detecting...' : 'Use Current Location'}
-                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1188,7 +1244,6 @@ export function CartDrawer({
                       >
                         💬 Share Cart on WhatsApp
                       </button>
-                      {gpsStatus && <span className="text-[10.5px] text-gray-500 self-center">{gpsStatus}</span>}
                     </div>
 
                     {/* Rider Tip */}
@@ -1274,7 +1329,10 @@ export function CartDrawer({
                   </div>
                 </div>
               </div>
+              </div>
 
+              {/* STEP 3: Delivery Slot, Address + GPS Mini-Map, and Payment */}
+              <div className={checkoutStep === 3 ? 'space-y-3' : 'hidden'}>
               {/* Delivery Mode Toggle */}
               <div
                 ref={checkoutSectionRef}
@@ -1449,6 +1507,44 @@ export function CartDrawer({
                     <span className="text-[10px] font-bold text-[#0C831F] bg-[#ECFDF3] px-2 py-0.5 rounded-full">
                       Saved address loaded
                     </span>
+                  )}
+                </div>
+
+                {/* Live GPS Pin + Mini-Map Preview */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={gpsLoading}
+                      onClick={handlePinCurrentLocation}
+                      className="px-3 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-extrabold hover:bg-[#D1FAE5] transition cursor-pointer"
+                    >
+                      📍 {gpsLoading ? 'Pinning GPS...' : pinnedCoords ? 'Re-Pin Exact GPS Location' : 'Pin My Exact GPS Location'}
+                    </button>
+                    {gpsStatus && (
+                      <span className="text-[10.5px] font-semibold text-gray-600">{gpsStatus}</span>
+                    )}
+                  </div>
+                  {pinnedCoords && (
+                    <div className="rounded-xl overflow-hidden border border-[#BBF7D0] bg-[#F8FAF9]">
+                      <iframe
+                        title="Pinned delivery location map"
+                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${pinnedCoords.lng - 0.004},${pinnedCoords.lat - 0.003},${pinnedCoords.lng + 0.004},${pinnedCoords.lat + 0.003}&layer=mapnik&marker=${pinnedCoords.lat},${pinnedCoords.lng}`}
+                        className="w-full h-32 border-0"
+                        loading="lazy"
+                      />
+                      <div className="px-2.5 py-1.5 flex items-center justify-between text-[10.5px] bg-[#ECFDF5] text-[#065F46] font-bold">
+                        <span>Pinned: {pinnedCoords.lat}, {pinnedCoords.lng}</span>
+                        <a
+                          href={`https://maps.google.com/?q=${pinnedCoords.lat},${pinnedCoords.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline"
+                        >
+                          Open in Maps
+                        </a>
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -1744,6 +1840,7 @@ export function CartDrawer({
                   className="hidden"
                 />
               </div>
+              </div>
             </form>
           )}
         </div>
@@ -1784,25 +1881,62 @@ export function CartDrawer({
                   <span>+ Add Items</span>
                 </div>
               </button>
-            ) : (
-              <>
+            ) : checkoutStep < 3 ? (
+              <div className="flex items-center gap-2">
+                {checkoutStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep((prev) => (prev === 3 ? 2 : 1))}
+                    className="px-4 py-3 rounded-2xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0"
+                  >
+                    ← Back
+                  </button>
+                )}
                 <button
-                  type="submit"
-                  form="ayurswift-checkout-form"
-                  disabled={isSubmitting}
-                  className="w-full bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+                  type="button"
+                  onClick={() => setCheckoutStep((prev) => (prev === 1 ? 2 : 3))}
+                  className="flex-1 bg-[#0C831F] hover:bg-[#096B19] text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
                 >
                   <div className="text-left leading-tight">
                     <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
                     <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
-                      PAY VIA {paymentMethod}
+                      STEP {checkoutStep} OF 3
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 font-extrabold text-sm">
-                    <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
+                    <span>{checkoutStep === 1 ? 'Next: Bill & Offers' : 'Next: Address & Pay'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </div>
                 </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep(2)}
+                    className="px-4 py-3 rounded-2xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0"
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="submit"
+                    form="ayurswift-checkout-form"
+                    disabled={isSubmitting}
+                    className="flex-1 bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+                  >
+                    <div className="text-left leading-tight">
+                      <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
+                      <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                        PAY VIA {paymentMethod}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 font-extrabold text-sm">
+                      <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  </button>
+                </div>
                 <p className="text-[10px] text-center text-gray-500">
                   By placing your order, you agree to our{' '}
                   <Link href="/privacy" prefetch={false} className="text-[#0C831F] font-semibold hover:underline">

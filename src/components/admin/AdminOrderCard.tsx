@@ -466,15 +466,34 @@ export function AdminOrderCard({
                   📞 Copy Phone
                 </button>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${order.deliveryAddress}, ${order.city} ${order.pincode}`
-                  )}`}
+                  href={(() => {
+                    const m = (order.landmark || '').match(/https:\/\/maps\.google\.com\/\?q=([0-9.-]+,[0-9.-]+)/);
+                    return m
+                      ? m[0]
+                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          `${order.deliveryAddress}, ${order.city} ${order.pincode}`
+                        )}`;
+                  })()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-2 py-1 rounded-lg bg-white text-gray-900 border border-amber-300 text-[10.5px] font-bold hover:bg-amber-100"
                 >
-                  📍 Maps Pin
+                  📍 Exact Pin
                 </a>
+                {(() => {
+                  const m = (order.landmark || '').match(/https:\/\/maps\.google\.com\/\?q=([0-9.-]+,[0-9.-]+)/);
+                  if (!m) return null;
+                  const coords = m[1];
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(coords).catch(() => {})}
+                      className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-300 text-[10.5px] font-extrabold hover:bg-emerald-100 cursor-pointer"
+                    >
+                      🎯 Copy GPS ({coords})
+                    </button>
+                  );
+                })()}
                 <a
                   href="https://www.rapido.bike/"
                   target="_blank"
