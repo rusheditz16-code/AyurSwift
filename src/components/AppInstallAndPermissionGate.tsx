@@ -14,7 +14,8 @@ export function AppInstallAndPermissionGate() {
   const [mounted, setMounted] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installAttempted, setInstallAttempted] = useState(false);
+  const [isInstalling, setIsInstalling] = useState(false);
+  const [pendingAutoInstall, setPendingAutoInstall] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [locStatus, setLocStatus] = useState<'prompt' | 'granted' | 'denied'>('prompt');
   const [notifStatus, setNotifStatus] = useState<'default' | 'granted' | 'denied'>('default');
@@ -30,6 +31,8 @@ export function AppInstallAndPermissionGate() {
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
     const handleAppInstalled = () => {
+      setIsInstalling(false);
+      setPendingAutoInstall(false);
       setIsStandalone(true);
       setDeferredPrompt(null);
       setShowPermissionModal(true);
@@ -70,18 +73,51 @@ export function AppInstallAndPermissionGate() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!pendingAutoInstall || !deferredPrompt) return;
+    let active = true;
+    Promise.resolve().then(async () => {
+      if (!active) return;
+      setPendingAutoInstall(false);
+      setIsInstalling(true);
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setIsStandalone(true);
+          setShowPermissionModal(true);
+        }
+      } finally {
+        if (active) {
+          setIsInstalling(false);
+          setDeferredPrompt(null);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [pendingAutoInstall, deferredPrompt]);
+
   if (!mounted) return null;
 
   const handleInstallClick = async () => {
-    setInstallAttempted(true);
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setIsStandalone(true);
-        setShowPermissionModal(true);
+      setIsInstalling(true);
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setIsStandalone(true);
+          setShowPermissionModal(true);
+        }
+      } finally {
+        setIsInstalling(false);
+        setDeferredPrompt(null);
       }
-      setDeferredPrompt(null);
+    } else {
+      setIsInstalling(true);
+      setPendingAutoInstall(true);
     }
   };
 
@@ -166,25 +202,13 @@ export function AppInstallAndPermissionGate() {
 
           <button
             type="button"
+            disabled={isInstalling}
             onClick={handleInstallClick}
-            className="w-full py-3 px-4 rounded-2xl bg-[#0C831F] hover:bg-[#096B18] text-white font-extrabold text-sm shadow-lg shadow-[#0C831F]/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+            className="w-full py-3 px-4 rounded-2xl bg-[#0C831F] hover:bg-[#096B18] disabled:opacity-75 text-white font-extrabold text-sm shadow-lg shadow-[#0C831F]/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
           >
-            <Download className="w-4 h-4" />
-            <span>Install AyurSwift App</span>
+            <Download className={`w-4 h-4 ${isInstalling ? 'animate-bounce' : ''}`} />
+            <span>{isInstalling ? 'Installing AyurSwift...' : 'Install AyurSwift App'}</span>
           </button>
-
-          {(!deferredPrompt || installAttempted) && (
-            <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left text-[11px] text-amber-950 space-y-1">
-              <div className="font-extrabold">How to install in Chrome / Safari:</div>
-              <p>
-                1. Tap the <strong>⋮ Menu</strong> (Chrome) or <strong>Share</strong> icon (Safari).
-              </p>
-              <p>
-                2. Tap <strong>&ldquo;Install app&rdquo;</strong> or <strong>&ldquo;Add to Home screen&rdquo;</strong>.
-              </p>
-              <p>3. Open <strong>AyurSwift</strong> from your home screen.</p>
-            </div>
-          )}
         </div>
       </div>
     );
