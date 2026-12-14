@@ -165,6 +165,7 @@ import {
   RefreshCw,
   ShoppingCart,
   Receipt,
+  User,
 } from 'lucide-react';
 
 export interface StorefrontClientProps {
@@ -2399,21 +2400,21 @@ export function StorefrontClient({
         aria-label="Mobile Navigation"
         className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-50 flex items-center gap-2 md:hidden pointer-events-none"
       >
-        <div className="pointer-events-auto flex-1 rounded-full bg-white/95 backdrop-blur-md border border-black/10 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.22)] px-2 py-1 flex items-center justify-around">
+        <div className="pointer-events-auto flex-1 h-12 rounded-full bg-white/95 backdrop-blur-md border border-black/10 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.22)] px-1.5 flex items-center justify-around">
           <button
             type="button"
             onClick={() => {
               handleResetFilters();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={`tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+            className={`tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               !isFilterActive && activeThemeId === 'all'
                 ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
             }`}
           >
             <Home className="w-4 h-4 mb-0.5" />
-            <span>Home</span>
+            <span className="leading-none">Home</span>
           </button>
 
           <button
@@ -2422,7 +2423,7 @@ export function StorefrontClient({
               scrollToCatalog();
               setIsMobileFilterOpen(true);
             }}
-            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               isFilterActive
                 ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
@@ -2431,27 +2432,27 @@ export function StorefrontClient({
             <LayoutGrid className="w-4 h-4 mb-0.5" />
             {activeFilterCount > 0 && (
               <span
-                className={`absolute top-0.5 right-2.5 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+                className={`absolute top-0 right-2 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
               >
                 {activeFilterCount}
               </span>
             )}
-            <span>Filters</span>
+            <span className="leading-none">Filters</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsOrderTrackingOpen(true)}
-            className="tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold text-[#5C5346] hover:text-[#181B18] min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer"
+            className="tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold text-[#5C5346] hover:text-[#181B18] min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer"
           >
             <Package className="w-4 h-4 mb-0.5" />
-            <span>Orders</span>
+            <span className="leading-none">Orders</span>
           </button>
 
           <button
             type="button"
             onClick={() => openCart()}
-            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               cartCount > 0
                 ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
@@ -2460,23 +2461,23 @@ export function StorefrontClient({
             <ShoppingCart className="w-4 h-4 mb-0.5" />
             {cartCount > 0 && (
               <span
-                className={`absolute top-0.5 right-2.5 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+                className={`absolute top-0 right-2 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
               >
                 {cartCount}
               </span>
             )}
-            <span>Cart</span>
+            <span className="leading-none">Cart</span>
           </button>
         </div>
 
         <button
           type="button"
-          onClick={() => setIsQuickBuyModalOpen(true)}
-          aria-label="Open Quick Order"
-          className={`pointer-events-auto tap-spring w-13 h-13 rounded-full shrink-0 shadow-[0_10px_26px_-6px_rgba(15,23,42,0.3)] border flex flex-col items-center justify-center text-[9.5px] font-black leading-none cursor-pointer ${activeTheme.ctaBtnClass}`}
+          onClick={() => setIsAccountModalOpen(true)}
+          aria-label="Open Profile"
+          className={`pointer-events-auto tap-spring w-12 h-12 rounded-full shrink-0 shadow-[0_10px_26px_-6px_rgba(15,23,42,0.28)] border flex flex-col items-center justify-center text-[9.5px] font-extrabold leading-none cursor-pointer ${activeTheme.ctaBtnClass}`}
         >
-          <Zap className="w-4 h-4 mb-0.5 fill-current" />
-          <span>Quick</span>
+          <User className="w-4 h-4 mb-0.5" />
+          <span>Profile</span>
         </button>
       </nav>
 
