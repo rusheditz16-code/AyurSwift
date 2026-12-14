@@ -555,7 +555,7 @@ export function StorefrontClient({
               })
               .filter((x): x is CartItem => x !== null);
             try {
-              sessionStorage.setItem('ayurswift_cart', JSON.stringify(refreshed));
+              localStorage.setItem('ayurswift_cart', JSON.stringify(refreshed));
             } catch {}
             return refreshed;
           });
@@ -586,8 +586,13 @@ export function StorefrontClient({
     Promise.resolve().then(() => {
       if (!active) return;
       try {
-        const savedCart = sessionStorage.getItem('ayurswift_cart');
-        if (savedCart) setCart(JSON.parse(savedCart));
+        const savedCart =
+          localStorage.getItem('ayurswift_cart') || sessionStorage.getItem('ayurswift_cart');
+        if (savedCart) {
+          const parsedCart = JSON.parse(savedCart);
+          setCart(parsedCart);
+          cartRef.current = parsedCart;
+        }
         const savedLoc = sessionStorage.getItem('ayurswift_location');
         if (savedLoc) setCurrentLocation(JSON.parse(savedLoc));
       } catch {}
@@ -748,7 +753,7 @@ export function StorefrontClient({
     cartRef.current = newCart;
     setCart(newCart);
     try {
-      sessionStorage.setItem('ayurswift_cart', JSON.stringify(newCart));
+      localStorage.setItem('ayurswift_cart', JSON.stringify(newCart));
     } catch {}
   }, []);
 
