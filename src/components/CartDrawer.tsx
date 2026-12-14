@@ -286,26 +286,27 @@ export function CartDrawer({
       }
     };
 
+    // Fast-first location lock (works indoors & outdoors in <1s)
     navigator.geolocation.getCurrentPosition(
       applyPosition,
       (err) => {
         if (err.code === 1) {
           setGpsLoading(false);
-          setGpsStatus('Permission denied. Tap lock icon → Permissions → Location → Allow, then tap Pin again.');
+          setGpsStatus('Location blocked. Tap lock icon → Permissions → Location → Allow, then tap Pin again.');
           return;
         }
-        // Indoor / slow GPS fallback using network location
-        setGpsStatus('Switching to fast network location...');
+        // Retry with high-accuracy GPS if fast network lookup failed
+        setGpsStatus('Refining GPS signal...');
         navigator.geolocation.getCurrentPosition(
           applyPosition,
           () => {
             setGpsLoading(false);
-            setGpsStatus('Could not detect GPS. Turn on phone Location and tap Pin again.');
+            setGpsStatus('Could not detect location. Turn on phone Location and tap Pin again.');
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
     );
   };
 

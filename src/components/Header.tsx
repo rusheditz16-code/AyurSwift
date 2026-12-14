@@ -851,21 +851,21 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAccountModal}
-            className={`hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               isDark
-                ? 'text-emerald-100 hover:text-white hover:bg-white/10'
-                : 'text-[#4A463E] hover:text-[#181B18] hover:bg-white/70'
+                ? 'text-emerald-100 hover:text-white bg-white/10 hover:bg-white/15'
+                : 'text-[#181B18] bg-white/90 border border-[#E5DFD3] hover:bg-white'
             }`}
-            aria-label="Track orders and account"
+            aria-label="Profile and orders"
           >
-            <User className={`w-4 h-4 ${isDark ? 'text-emerald-200' : 'text-[#5C5346]'}`} />
-            <span>Orders</span>
+            <User className={`w-4 h-4 ${isDark ? 'text-emerald-200' : 'text-[#0C831F]'}`} />
+            <span className="hidden sm:inline">Profile</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenCart}
-            className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-xl font-extrabold text-sm transition-all active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all active:scale-95 cursor-pointer shrink-0 ${
               cartCount > 0
                 ? 'bg-[#0C831F] hover:bg-[#096B19] text-white shadow-md shadow-[#0C831F]/25'
                 : 'bg-[#1B2A21] hover:bg-[#121D17] text-[#FAF8F4]'

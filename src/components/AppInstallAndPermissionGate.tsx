@@ -36,6 +36,11 @@ export function AppInstallAndPermissionGate() {
       setIsStandalone(true);
       setDeferredPrompt(null);
       setShowPermissionModal(true);
+      try {
+        window.location.replace(`${window.location.origin}/?source=pwa`);
+      } catch {
+        // ignore
+      }
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
@@ -118,6 +123,10 @@ export function AppInstallAndPermissionGate() {
     } else {
       setIsInstalling(true);
       setPendingAutoInstall(true);
+      window.setTimeout(() => {
+        setIsInstalling(false);
+        setPendingAutoInstall(false);
+      }, 3000);
     }
   };
 
@@ -208,6 +217,17 @@ export function AppInstallAndPermissionGate() {
           >
             <Download className={`w-4 h-4 ${isInstalling ? 'animate-bounce' : ''}`} />
             <span>{isInstalling ? 'Installing AyurSwift...' : 'Install AyurSwift App'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsStandalone(true);
+              setShowPermissionModal(true);
+            }}
+            className="text-[11px] font-bold text-gray-500 hover:text-gray-800 underline cursor-pointer"
+          >
+            Continue in Browser
           </button>
         </div>
       </div>
