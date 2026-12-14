@@ -69,9 +69,9 @@ export const metadata: Metadata = {
       'Genuine Ayurvedic & everyday wellness essentials with scheduled Bhavnagar slot delivery and All-India tracked courier.',
     images: [
       {
-        url: '/ayurswift-logo.png',
-        width: 272,
-        height: 70,
+        url: 'https://www.ayurswift.in/ayurswift-icon.png',
+        width: 512,
+        height: 512,
         alt: 'AyurSwift — Tradition Meets Speed',
       },
     ],
@@ -81,10 +81,14 @@ export const metadata: Metadata = {
     title: 'AyurSwift | Authentic Ayurvedic & OTC Pharmacy',
     description:
       'Genuine Ayurvedic & wellness essentials delivered in Bhavnagar slots or 2–4 day All-India courier.',
-    images: ['/ayurswift-logo.png'],
+    images: ['https://www.ayurswift.in/ayurswift-icon.png'],
   },
   icons: {
-    icon: '/ayurswift-icon-96.png',
+    icon: [
+      { url: '/ayurswift-icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/ayurswift-icon.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/ayurswift-icon-96.png',
     apple: '/ayurswift-icon.png',
   },
 };

@@ -981,7 +981,7 @@ export function StorefrontClient({
   }, []);
 
   const handleShareProduct = useCallback((product: Product) => {
-    const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}`;
+    const shareUrl = `${window.location.origin}/product/${encodeURIComponent(product.id)}`;
     const text = `Check out ${product.name} at ₹${product.sellingPrice} (MRP ₹${product.mrp}) on AyurSwift: ${shareUrl}`;
     if (navigator.share) {
       navigator.share({ title: product.name, text, url: shareUrl }).catch(() => {});
