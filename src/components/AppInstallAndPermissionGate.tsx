@@ -132,34 +132,33 @@ export function AppInstallAndPermissionGate() {
 
   const requestLocationPermission = () => {
     setPermissionHint('');
-    if (!navigator.geolocation) {
-      setPermissionHint('Geolocation is not supported on this device.');
-      return;
-    }
+    if (!navigator.geolocation) return;
+    const savePos = (pos: GeolocationPosition) => {
+      setLocStatus('granted');
+      try {
+        window.localStorage.setItem(
+          'ayurswift_pinned_gps_v1',
+          JSON.stringify({
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+          })
+        );
+      } catch {
+        // ignore
+      }
+    };
     navigator.geolocation.getCurrentPosition(
+      savePos,
       () => {
-        setLocStatus('granted');
-        setPermissionHint('Location permission granted!');
+        navigator.geolocation.getCurrentPosition(
+          savePos,
+          () => {
+            setLocStatus('denied');
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
       },
-      (err) => {
-        if (err.code === 1) {
-          setLocStatus('denied');
-          setPermissionHint('Location was blocked. Tap the lock icon in Chrome → Permissions → Location → Allow, then tap Retry.');
-        } else {
-          // Fallback to network-based location
-          navigator.geolocation.getCurrentPosition(
-            () => {
-              setLocStatus('granted');
-              setPermissionHint('Location permission granted!');
-            },
-            () => {
-              setPermissionHint('Could not lock GPS. Please turn on device Location / GPS and tap Retry.');
-            },
-            { enableHighAccuracy: false, timeout: 10000 }
-          );
-        }
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
     );
   };
 

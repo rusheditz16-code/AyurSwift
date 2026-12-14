@@ -243,6 +243,27 @@ export function CartDrawer({
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
   const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number } | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem('ayurswift_pinned_gps_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+            setPinnedCoords({ lat: parsed.lat, lng: parsed.lng });
+          }
+        }
+      } catch {
+        // ignore
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
   const handlePinCurrentLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGpsStatus('GPS is not supported on this browser.');
@@ -255,6 +276,11 @@ export function CartDrawer({
       const lat = Number(pos.coords.latitude.toFixed(6));
       const lng = Number(pos.coords.longitude.toFixed(6));
       setPinnedCoords({ lat, lng });
+      try {
+        window.localStorage.setItem('ayurswift_pinned_gps_v1', JSON.stringify({ lat, lng }));
+      } catch {
+        // ignore
+      }
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
