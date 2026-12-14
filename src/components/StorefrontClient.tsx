@@ -166,6 +166,7 @@ import {
   ShoppingCart,
   Receipt,
   User,
+  ShieldCheck,
 } from 'lucide-react';
 
 export interface StorefrontClientProps {
@@ -1558,20 +1559,23 @@ export function StorefrontClient({
       />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-4 flex-1 w-full space-y-4 sm:space-y-5">
+      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-5 flex-1 w-full space-y-6 sm:space-y-8">
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
         {cart.length > 0 && !isCartOpen && (
-          <div className="p-2.5 sm:p-3 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="font-bold text-[#065F46]">
-              🛒 You have <strong>{cartCount} item{cartCount > 1 ? 's' : ''}</strong> (₹{cartSubtotal}) saved in your cart
+          <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] shadow-[0_6px_24px_rgba(19,78,58,0.05)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-[#134E3A]">
+              <ShoppingCart className="w-4 h-4 text-[#B88A44] shrink-0" />
+              <span>
+                You have <strong>{cartCount} item{cartCount > 1 ? 's' : ''}</strong> (₹{cartSubtotal}) saved in your cart
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => openCart()}
-                className="px-3 py-1.5 rounded-xl bg-[#0C831F] text-white font-extrabold text-[11px] hover:bg-[#096B18] transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#134E3A] text-white font-extrabold text-[11px] hover:bg-[#0D3A2B] transition cursor-pointer"
               >
-                1-Tap Checkout →
+                Resume Checkout →
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
@@ -1581,9 +1585,10 @@ export function StorefrontClient({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#A7F3D0] text-[#065F46] font-bold text-[11px] hover:bg-[#D1FAE5] transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6DFD3] text-[#134E3A] font-bold text-[11px] hover:bg-[#F3EFE6] transition"
               >
-                💬 WhatsApp Reminder
+                <MessageCircle className="w-3.5 h-3.5 text-[#134E3A]" />
+                <span>WhatsApp</span>
               </a>
             </div>
           </div>
@@ -2480,6 +2485,26 @@ export function StorefrontClient({
           <span>Profile</span>
         </button>
       </nav>
+
+      {/* Signature Apothecary Seal Trust Strip */}
+      <section aria-label="AyurSwift Apothecary Guarantee" className="max-w-7xl mx-auto px-3 sm:px-5 mt-10">
+        <div className="rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] px-4 py-3.5 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-[11.5px] font-semibold text-[#3F3A32] shadow-[0_6px_24px_rgba(19,78,58,0.04)]">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#134E3A]" />
+            <span>100% Authentic Sealed Packs</span>
+          </span>
+          <span className="hidden sm:inline text-[#C9BFA9]">•</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="w-4 h-4 text-[#B88A44]" />
+            <span>Direct Bhavnagar Dispatch</span>
+          </span>
+          <span className="hidden sm:inline text-[#C9BFA9]">•</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#134E3A]" />
+            <span>Verified MRP Savings</span>
+          </span>
+        </div>
+      </section>
 
       {/* 10. Clean Minimal Footer */}
       <footer className="mt-12 bg-white border-t border-[#E5DAC6] py-7 text-xs text-gray-600">

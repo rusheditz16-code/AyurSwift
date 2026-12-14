@@ -97,39 +97,24 @@ export const ProductCard = React.memo(function ProductCard({
             </span>
           )}
 
-          {(onToggleWishlist || onShareProduct) && (
-            <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
-              {onToggleWishlist && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleWishlist(product.id);
-                  }}
-                  aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-                  aria-pressed={isWishlisted}
-                  className="tap-spring w-7 h-7 rounded-full bg-white/90 backdrop-blur-xs border border-black/10 flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105"
-                >
-                  <Heart
-                    className={`w-3.5 h-3.5 ${
-                      isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-gray-600'
-                    }`}
-                  />
-                </button>
-              )}
-              {onShareProduct && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onShareProduct(product);
-                  }}
-                  aria-label={`Share ${product.name}`}
-                  className="tap-spring w-7 h-7 rounded-full bg-white/90 backdrop-blur-xs border border-black/10 flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105 text-gray-600 hover:text-[#0C831F]"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                </button>
-              )}
+          {onToggleWishlist && (
+            <div className="absolute top-2 right-2 z-10 flex items-center">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleWishlist(product.id);
+                }}
+                aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                aria-pressed={isWishlisted}
+                className="tap-spring w-7 h-7 rounded-full bg-white/85 backdrop-blur-xs border border-[#E6DFD3] flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105"
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-[#5C5346]'
+                  }`}
+                />
+              </button>
             </div>
           )}
 

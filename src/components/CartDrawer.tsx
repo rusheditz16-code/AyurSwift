@@ -1279,9 +1279,9 @@ export function CartDrawer({
                           const msg = `My AyurSwift Cart:\n${lines}\nTotal: ₹${grandTotal}\nhttps://www.ayurswift.in`;
                           window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-bold hover:bg-[#DBEAFE] transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] border border-[#E6DFD3] text-[#134E3A] text-[11px] font-bold hover:bg-[#F3EFE6] transition cursor-pointer"
                       >
-                        💬 Share Cart on WhatsApp
+                        <span>Share Cart on WhatsApp</span>
                       </button>
                     </div>
 
@@ -1556,9 +1556,10 @@ export function CartDrawer({
                       type="button"
                       disabled={gpsLoading}
                       onClick={handlePinCurrentLocation}
-                      className="px-3 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-extrabold hover:bg-[#D1FAE5] transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECF4F1] border border-[#C7DED5] text-[#134E3A] text-[11px] font-extrabold hover:bg-[#DCECE6] transition cursor-pointer"
                     >
-                      📍 {gpsLoading ? 'Pinning GPS...' : pinnedCoords ? 'Re-Pin Exact GPS Location' : 'Pin My Exact GPS Location'}
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{gpsLoading ? 'Pinning GPS...' : pinnedCoords ? 'Re-Pin Exact GPS Location' : 'Pin My Exact GPS Location'}</span>
                     </button>
                     {gpsStatus && (
                       <span className="text-[10.5px] font-semibold text-gray-600">{gpsStatus}</span>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
 import './globals.css';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
@@ -12,8 +12,16 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
 });
 
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  preload: true,
+  variable: '--font-fraunces',
+});
+
 export const viewport: Viewport = {
-  themeColor: '#0C831F',
+  themeColor: '#134E3A',
   viewportFit: 'cover',
 };
 
@@ -126,8 +134,8 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable}`}>
-      <body className="min-h-full flex flex-col bg-[#F8F6F1] text-[#111827] font-sans selection:bg-[#DCFCE7] selection:text-[#0A5C16]">
+    <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable} ${fraunces.variable}`}>
+      <body className="min-h-full flex flex-col bg-[#F9F6F0] text-[#181B18] font-sans selection:bg-[#E3F1EC] selection:text-[#134E3A]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
