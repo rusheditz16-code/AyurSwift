@@ -25,6 +25,7 @@ import type {
   CategoryTransitionState,
 } from '@/components/CategoryTransitionOverlay';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
+import { AppInstallAndPermissionGate } from '@/components/AppInstallAndPermissionGate';
 import {
   WISHLIST_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -1517,6 +1518,7 @@ export function StorefrontClient({
       </Suspense>
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
+      <AppInstallAndPermissionGate />
       <Header
         cart={cart}
         cartCount={cartCount}

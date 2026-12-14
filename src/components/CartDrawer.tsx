@@ -250,50 +250,62 @@ export function CartDrawer({
     }
     setGpsLoading(true);
     setGpsStatus('Getting your exact GPS pin...');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        setPinnedCoords({ lat, lng });
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
-            { headers: { Accept: 'application/json' } }
-          );
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data?.address || {};
-            const road = [addr.house_number, addr.road, addr.neighbourhood, addr.suburb]
-              .filter(Boolean)
-              .join(', ');
-            if (road) setDeliveryAddress(road);
-            else if (data?.display_name) setDeliveryAddress(String(data.display_name).slice(0, 140));
-            const detectedCity = addr.city || addr.town || addr.village || addr.state_district;
-            if (detectedCity) setCity(String(detectedCity));
-            if (addr.postcode && /^\d{6}$/.test(String(addr.postcode))) {
-              setPincode(String(addr.postcode));
-            }
-            setGpsStatus('Exact location pinned & address filled!');
-          } else {
-            setDeliveryAddress((prev) => prev || `Pinned GPS (${lat}, ${lng})`);
-            setGpsStatus('GPS pin attached!');
+
+    const applyPosition = async (pos: GeolocationPosition) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      setPinnedCoords({ lat, lng });
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const addr = data?.address || {};
+          const road = [addr.house_number, addr.road, addr.neighbourhood, addr.suburb]
+            .filter(Boolean)
+            .join(', ');
+          if (road) setDeliveryAddress(road);
+          else if (data?.display_name) setDeliveryAddress(String(data.display_name).slice(0, 140));
+          const detectedCity = addr.city || addr.town || addr.village || addr.state_district;
+          if (detectedCity) setCity(String(detectedCity));
+          if (addr.postcode && /^\d{6}$/.test(String(addr.postcode))) {
+            setPincode(String(addr.postcode));
           }
-        } catch {
+          setGpsStatus('Exact location pinned & address filled!');
+        } else {
           setDeliveryAddress((prev) => prev || `Pinned GPS (${lat}, ${lng})`);
           setGpsStatus('GPS pin attached!');
-        } finally {
-          setGpsLoading(false);
         }
-      },
-      (err) => {
+      } catch {
+        setDeliveryAddress((prev) => prev || `Pinned GPS (${lat}, ${lng})`);
+        setGpsStatus('GPS pin attached!');
+      } finally {
         setGpsLoading(false);
-        setGpsStatus(
-          err.code === 1
-            ? 'Location permission denied. Enable GPS in browser settings.'
-            : 'Could not lock GPS signal. Please try again outdoors.'
+      }
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      applyPosition,
+      (err) => {
+        if (err.code === 1) {
+          setGpsLoading(false);
+          setGpsStatus('Permission denied. Tap lock icon → Permissions → Location → Allow, then tap Pin again.');
+          return;
+        }
+        // Indoor / slow GPS fallback using network location
+        setGpsStatus('Switching to fast network location...');
+        navigator.geolocation.getCurrentPosition(
+          applyPosition,
+          () => {
+            setGpsLoading(false);
+            setGpsStatus('Could not detect GPS. Turn on phone Location and tap Pin again.');
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
         );
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   };
 
