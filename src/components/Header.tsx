@@ -101,6 +101,7 @@ export function Header({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
@@ -242,30 +243,50 @@ export function Header({
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
+      setVoiceNotice('Voice search is not supported in this browser — type to search.');
+      setTimeout(() => setVoiceNotice(null), 3500);
       searchInputRef.current?.focus();
       setShowSuggestions(true);
       return;
     }
 
+    setVoiceNotice(null);
     try {
       const rec = new SpeechRec();
       rec.lang = 'en-IN';
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
       rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
-        if (transcript) {
-          onSearchChange(transcript);
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i]?.[0]?.transcript || '';
+        }
+        const cleaned = transcript.trim();
+        if (cleaned) {
+          onSearchChange(cleaned);
           setShowSuggestions(true);
         }
       };
-      rec.onerror = () => setIsListeningVoice(false);
+      rec.onerror = (ev?: { error?: string }) => {
+        setIsListeningVoice(false);
+        const code = ev?.error || '';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setVoiceNotice('Please allow microphone permission in your browser to use voice search.');
+        } else if (code === 'no-speech') {
+          setVoiceNotice('No speech heard — tap the mic and speak clearly.');
+        } else if (code && code !== 'aborted') {
+          setVoiceNotice('Voice search unavailable right now — type to search.');
+        }
+        setTimeout(() => setVoiceNotice(null), 4000);
+      };
       rec.onend = () => setIsListeningVoice(false);
       recognitionRef.current = rec;
       setIsListeningVoice(true);
       rec.start();
     } catch {
       setIsListeningVoice(false);
+      setVoiceNotice('Could not start voice search — type to search.');
+      setTimeout(() => setVoiceNotice(null), 3500);
       searchInputRef.current?.focus();
     }
   };
@@ -565,6 +586,15 @@ export function Header({
               <Mic className="w-4 h-4" />
             </button>
           </div>
+
+          {voiceNotice && (
+            <div
+              role="status"
+              className="mt-1 px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold"
+            >
+              {voiceNotice}
+            </div>
+          )}
 
           {showSuggestions && (
             <div
