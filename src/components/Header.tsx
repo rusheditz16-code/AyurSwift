@@ -20,6 +20,7 @@ import {
   Snowflake,
   Flame,
   Leaf,
+  Mic,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
@@ -99,8 +100,10 @@ export function Header({
   const isDark = activeTheme.isDarkHeader;
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const themeRailRef = useRef<HTMLDivElement>(null);
   const themeTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const hasMeasuredThemeRef = useRef(false);
@@ -205,8 +208,67 @@ export function Header({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown, true);
+      try {
+        recognitionRef.current?.abort?.();
+      } catch {}
     };
   }, []);
+
+  const handleVoiceSearchToggle = () => {
+    if (isListeningVoice) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
+      setIsListeningVoice(false);
+      return;
+    }
+
+    type SpeechRecognitionCtor = new () => {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+      abort: () => void;
+    };
+
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      searchInputRef.current?.focus();
+      setShowSuggestions(true);
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          onSearchChange(transcript);
+          setShowSuggestions(true);
+        }
+      };
+      rec.onerror = () => setIsListeningVoice(false);
+      rec.onend = () => setIsListeningVoice(false);
+      recognitionRef.current = rec;
+      setIsListeningVoice(true);
+      rec.start();
+    } catch {
+      setIsListeningVoice(false);
+      searchInputRef.current?.focus();
+    }
+  };
 
   const navCategories = useMemo(() => {
     if (availableCategories.length > 0) return availableCategories;
@@ -241,22 +303,98 @@ export function Header({
     <header
       className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-150 ${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`}
     >
-      {/* Top Calm Utility Announcement Bar (Desktop / Tablet) */}
-      <div className="hidden sm:block bg-[#1B2A21] text-[#F4EDE1] text-[11px] font-semibold">
-        <div className="max-w-7xl mx-auto px-4 sm:px-5 h-7 flex items-center justify-between gap-4">
-          <span className="truncate">
-            Min Order ₹{settings.minOrderValue ?? 149} • Free Bhavnagar Delivery above ₹{settings.cityFreeDeliveryAbove}
-          </span>
-          <a
-            href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
-              'Hello AyurSwift! I want to check medicine availability.'
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-emerald-300 hover:text-white underline underline-offset-2 shrink-0 font-bold"
-          >
-            WhatsApp Order Desk
-          </a>
+      {/* Connected JioMart-Style Mode Switcher Tabs + Calm Utility Bar */}
+      <div
+        className={`w-full transition-colors duration-150 ${
+          isDark
+            ? 'bg-[#071E13] text-emerald-100'
+            : activeThemeId === 'winter'
+            ? 'bg-[#0C4A6E] text-white'
+            : activeThemeId === 'skin'
+            ? 'bg-[#831843] text-white'
+            : activeThemeId === 'pain'
+            ? 'bg-[#78350F] text-white'
+            : 'bg-[#12261C] text-[#F4EDE1]'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-5 pt-1.5 flex items-end justify-between gap-3">
+          {/* 3 Connected Mode Pill Tabs: Quick | Ayurveda | Mega Deals */}
+          <div className="flex items-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+            {(
+              [
+                {
+                  id: 'quick' as const,
+                  label: 'Quick',
+                  icon: Zap,
+                  isActive: activeThemeId === 'all',
+                  onClick: () => {
+                    if (onSelectTheme) onSelectTheme('all');
+                    else onSelectCategory('ALL');
+                  },
+                },
+                {
+                  id: 'ayurveda' as const,
+                  label: 'Ayurveda',
+                  icon: Leaf,
+                  isActive:
+                    activeThemeId === 'winter' ||
+                    activeThemeId === 'skin' ||
+                    activeThemeId === 'pain' ||
+                    activeThemeId === 'digestion',
+                  onClick: () => {
+                    if (onSelectTheme) onSelectTheme('digestion');
+                  },
+                },
+                {
+                  id: 'deals' as const,
+                  label: 'Mega Deals',
+                  icon: Tag,
+                  isActive: activeThemeId === 'deals',
+                  onClick: () => {
+                    if (onSelectTheme) onSelectTheme('deals');
+                  },
+                },
+              ] as const
+            ).map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={tab.onClick}
+                  aria-pressed={tab.isActive}
+                  className={`inline-flex items-center gap-1 px-3 sm:px-4 py-1 text-[11px] sm:text-xs font-black tracking-tight transition-all cursor-pointer shrink-0 ${
+                    tab.isActive
+                      ? 'rounded-t-xl bg-white text-[#0C831F] shadow-xs pt-1.5 pb-1.5'
+                      : 'rounded-xl mb-1 bg-white/15 hover:bg-white/25 text-white/95'
+                  }`}
+                >
+                  <TabIcon
+                    className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${
+                      tab.isActive ? 'fill-[#0C831F]/15 text-[#0C831F]' : 'text-white'
+                    }`}
+                  />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center gap-3 pb-1.5 text-[11px] font-semibold">
+            <span className="truncate opacity-90">
+              Min Order ₹{settings.minOrderValue ?? 149} • Free Bhavnagar Delivery above ₹{settings.cityFreeDeliveryAbove}
+            </span>
+            <a
+              href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+                'Hello AyurSwift! I want to check medicine availability.'
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-300 hover:text-white underline underline-offset-2 shrink-0 font-bold"
+            >
+              WhatsApp Order Desk
+            </a>
+          </div>
         </div>
       </div>
 
@@ -357,8 +495,8 @@ export function Header({
           <label htmlFor="catalog-search-input" className="sr-only">
             Search Ayurvedic medicines, brands, or health concerns
           </label>
-          <div className="w-full relative flex items-center bg-white/95 hover:bg-white focus-within:bg-white border border-black/10 focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-xl shadow-2xs transition-all">
-            <Search className="w-4 h-4 text-[#5C5346] ml-3 shrink-0" aria-hidden="true" />
+          <div className="w-full relative flex items-center bg-white hover:bg-white focus-within:bg-white border border-black/12 focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-full shadow-2xs transition-all">
+            <Search className="w-4 h-4 text-[#5C5346] ml-3.5 shrink-0" aria-hidden="true" />
             <div className="relative flex-1 min-w-0">
               <input
                 ref={searchInputRef}
@@ -387,14 +525,16 @@ export function Header({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 left-2.5 right-2.5 flex items-center text-xs sm:text-sm text-[#6B6256] animate-placeholder select-none overflow-hidden whitespace-nowrap"
                 >
-                  <span className="truncate">{activePlaceholder}</span>
+                  <span className="truncate">
+                    {isListeningVoice ? 'Listening... speak medicine or symptom' : activePlaceholder}
+                  </span>
                 </span>
               )}
             </div>
             {!searchQuery && (
               <kbd
                 title="Press / to search"
-                className="hidden lg:inline-flex items-center justify-center mr-2.5 px-1.5 py-0.5 text-[10px] font-bold text-[#6B6256] bg-white border border-[#DFD3BE] rounded"
+                className="hidden lg:inline-flex items-center justify-center mr-1.5 px-1.5 py-0.5 text-[10px] font-bold text-[#6B6256] bg-[#F8F6F1] border border-[#DFD3BE] rounded-full"
               >
                 /
               </kbd>
@@ -403,12 +543,27 @@ export function Header({
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                className="p-2 text-gray-500 hover:text-gray-800 cursor-pointer rounded-lg"
+                className="p-1.5 text-gray-500 hover:text-gray-800 cursor-pointer rounded-full"
                 aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
+            <span className="h-5 w-px bg-black/10 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={handleVoiceSearchToggle}
+              aria-label={isListeningVoice ? 'Stop voice search' : 'Search by voice'}
+              aria-pressed={isListeningVoice}
+              title="Voice search"
+              className={`tap-spring mr-1.5 ml-1 p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
+                isListeningVoice
+                  ? 'bg-[#0C831F] text-white animate-pulse'
+                  : 'text-[#4A463E] hover:bg-[#ECFDF3] hover:text-[#0C831F]'
+              }`}
+            >
+              <Mic className="w-4 h-4" />
+            </button>
           </div>
 
           {showSuggestions && (

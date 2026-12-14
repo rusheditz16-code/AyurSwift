@@ -8,7 +8,6 @@ import {
   Minus,
   Package,
   AlertCircle,
-  ShieldCheck,
   ArrowRight,
   MapPin,
   CheckCircle2,
@@ -147,7 +146,7 @@ export function CartDrawer({
   >([]);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState('');
   const [hasServerConsent, setHasServerConsent] = useState(false);
-  const [loyalty, setLoyalty] = useState<CustomerLoyaltySummary | null>(null);
+  const [loyaltyState, setLoyaltyState] = useState<CustomerLoyaltySummary | null>(null);
   const [useCoins, setUseCoins] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCouponCode, setAppliedCouponCode] = useState('');
@@ -406,48 +405,28 @@ export function CartDrawer({
       .slice(0, 6);
   }, [products, cart]);
 
-  if (!isOpen) return null;
-
-  const itemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const cleanLoyaltyPhone = customerPhone.replace(/\D/g, '').slice(-10);
+  const hasValidLoyaltyPhone = /^[6-9]\d{9}$/.test(cleanLoyaltyPhone);
   const subtotal = cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0);
-  const totalMrp = cart.reduce((acc, item) => acc + item.product.mrp * item.quantity, 0);
-  const totalSavings = Math.max(0, totalMrp - subtotal);
-
   const minOrderValue = settings.minOrderValue ?? 149;
-  const amountToMinOrder = Math.max(0, Math.ceil(minOrderValue - subtotal));
-  const minOrderPercent =
-    minOrderValue > 0 ? Math.min(100, (subtotal / minOrderValue) * 100) : 100;
 
   useEffect(() => {
-    if (!isOpen) return;
-    const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10);
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      setLoyalty(null);
-      return;
-    }
+    if (!isOpen || !hasValidLoyaltyPhone) return;
     let active = true;
-    fetch(`/api/loyalty?phone=${encodeURIComponent(cleanPhone)}`)
+    fetch(`/api/loyalty?phone=${encodeURIComponent(cleanLoyaltyPhone)}`)
       .then((r) => r.json())
       .then((d: { success?: boolean; loyalty?: CustomerLoyaltySummary }) => {
         if (active && d.success && d.loyalty) {
-          setLoyalty(d.loyalty);
+          setLoyaltyState(d.loyalty);
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [isOpen, customerPhone]);
+  }, [isOpen, hasValidLoyaltyPhone, cleanLoyaltyPhone]);
 
-  const baseDeliveryFee =
-    deliveryType === 'RAPIDO_CITY'
-      ? subtotal >= settings.cityFreeDeliveryAbove
-        ? 0
-        : settings.cityDeliveryFee
-      : settings.courierDeliveryFee;
-
-  const isFifthOrderFreeDelivery = Boolean(loyalty?.isNextOrderFreeDelivery && baseDeliveryFee > 0);
-  const deliveryFee = isFifthOrderFreeDelivery ? 0 : baseDeliveryFee;
+  const loyalty = hasValidLoyaltyPhone ? loyaltyState : null;
 
   const matchedCoupon = useMemo(() => {
     if (!loyalty || !appliedCouponCode) return null;
@@ -470,6 +449,26 @@ export function CartDrawer({
     const rs = Math.min(maxByCoins, maxByCap);
     return { coins: rs * 100, rs };
   }, [loyalty, subtotal, minOrderValue, couponDiscountRs]);
+
+  if (!isOpen) return null;
+
+  const itemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const totalMrp = cart.reduce((acc, item) => acc + item.product.mrp * item.quantity, 0);
+  const totalSavings = Math.max(0, totalMrp - subtotal);
+
+  const amountToMinOrder = Math.max(0, Math.ceil(minOrderValue - subtotal));
+  const minOrderPercent =
+    minOrderValue > 0 ? Math.min(100, (subtotal / minOrderValue) * 100) : 100;
+
+  const baseDeliveryFee =
+    deliveryType === 'RAPIDO_CITY'
+      ? subtotal >= settings.cityFreeDeliveryAbove
+        ? 0
+        : settings.cityDeliveryFee
+      : settings.courierDeliveryFee;
+
+  const isFifthOrderFreeDelivery = Boolean(loyalty?.isNextOrderFreeDelivery && baseDeliveryFee > 0);
+  const deliveryFee = isFifthOrderFreeDelivery ? 0 : baseDeliveryFee;
 
   const coinDiscountRs = useCoins ? redeemableCoins.rs : 0;
   const grandTotal = Math.max(1, Number((subtotal + deliveryFee - couponDiscountRs - coinDiscountRs).toFixed(2)));
@@ -1683,7 +1682,7 @@ export function CartDrawer({
           phone={customerPhone}
           onClose={() => setActiveScratchCard(null)}
           onRevealed={(updatedCard, newCoinsBalance) => {
-            setLoyalty((prev) => {
+            setLoyaltyState((prev) => {
               if (!prev) return prev;
               const nextCoupons =
                 updatedCard.type === 'VIP_COUPON' && updatedCard.couponCode && updatedCard.couponAmount

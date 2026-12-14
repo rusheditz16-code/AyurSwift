@@ -23,7 +23,21 @@ export function AdminReviewsTab() {
   };
 
   useEffect(() => {
-    void loadReviews();
+    let active = true;
+    fetch('/api/reviews?admin=1', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data: { success?: boolean; reviews?: ProductReview[] }) => {
+        if (active && data.success && Array.isArray(data.reviews)) {
+          setReviews(data.reviews);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const updateStatus = async (id: string, status: ReviewStatus) => {

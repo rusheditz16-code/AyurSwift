@@ -24,15 +24,14 @@ export function ScratchCardModal({
   const revealedRef = useRef(false);
   const [revealedCard, setRevealedCard] = useState<ScratchCardRecord | null>(null);
   const [isScratching, setIsScratching] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
 
   const activeCard = revealedCard && card && revealedCard.id === card.id ? revealedCard : card;
   const isRevealed = Boolean(activeCard?.scratched);
+  const copied = Boolean(activeCard && copiedCardId === activeCard.id);
 
   useEffect(() => {
     revealedRef.current = Boolean(card?.scratched);
-    setRevealedCard(null);
-    setCopied(false);
 
     if (!card || card.scratched) return;
     const canvas = canvasRef.current;
@@ -132,8 +131,8 @@ export function ScratchCardModal({
     if (!activeCard.couponCode) return;
     try {
       await navigator.clipboard.writeText(activeCard.couponCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setCopiedCardId(activeCard.id);
+      setTimeout(() => setCopiedCardId(null), 1800);
     } catch {}
   };
 

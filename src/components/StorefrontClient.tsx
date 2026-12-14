@@ -18,6 +18,8 @@ import { CategoryFilter } from '@/components/CategoryFilter';
 import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
+import { TopBrandsRail } from '@/components/TopBrandsRail';
+import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
 import type {
   CategoryTransitionDirection,
   CategoryTransitionState,
@@ -139,7 +141,7 @@ import {
   Home,
   LayoutGrid,
   Package,
-  User,
+  Zap,
   Sparkles,
   Activity,
   Leaf,
@@ -833,6 +835,16 @@ export function StorefrontClient({
 
   const themeScopedProducts = productsByTheme[activeThemeId] || inStockProducts;
 
+  const painAndDigestionProducts = useMemo(() => {
+    const merged = [...(productsByTheme.pain || []), ...(productsByTheme.digestion || [])];
+    const seen = new Set<string>();
+    return merged.filter((p) => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    });
+  }, [productsByTheme]);
+
   const filteredProducts = useMemo(() => {
     const result = themeScopedProducts.filter((p) => {
       if (
@@ -1421,7 +1433,7 @@ export function StorefrontClient({
 
   return (
     <div
-      className={`min-h-screen ${activeTheme.pageBgClass} text-gray-900 flex flex-col font-sans pb-36 md:pb-12 transition-colors duration-150`}
+      className={`min-h-screen ${activeTheme.pageBgClass} text-gray-900 flex flex-col font-sans pb-40 md:pb-12 transition-colors duration-150`}
     >
       <Suspense fallback={null}>
         <StorefrontUrlSync
@@ -1725,6 +1737,56 @@ export function StorefrontClient({
               );
             })}
           </section>
+        )}
+
+        {/* 3c. JioMart / Blinkit-Style Top Brands Rail & Compact Quick-Pick Shelves */}
+        {!isFilterActive && activeThemeId === 'all' && (
+          <div className="space-y-5">
+            <TopBrandsRail
+              products={inStockProducts}
+              selectedBrand={selectedBrand}
+              onSelectBrand={(brand) => {
+                setSelectedBrand(brand);
+                if (brand !== 'ALL') scrollToCatalog();
+              }}
+            />
+
+            <CompactHorizontalShelf
+              title="Top Picks For Skin & Hair"
+              products={productsByTheme.skin || []}
+              cartQuantityById={cartQuantityById}
+              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onViewDetails={handleViewDetails}
+              onViewAll={() => handleSelectTheme('skin')}
+              theme={activeTheme}
+            />
+
+            <CompactHorizontalShelf
+              title="Top Picks For Cold & Immunity"
+              products={productsByTheme.winter || []}
+              cartQuantityById={cartQuantityById}
+              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onViewDetails={handleViewDetails}
+              onViewAll={() => handleSelectTheme('winter')}
+              theme={activeTheme}
+            />
+
+            <CompactHorizontalShelf
+              title="Top Picks For Pain & Digestion"
+              products={painAndDigestionProducts}
+              cartQuantityById={cartQuantityById}
+              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onViewDetails={handleViewDetails}
+              onViewAll={() => handleSelectTheme('pain')}
+              theme={activeTheme}
+            />
+          </div>
         )}
 
         {/* 4b. 1-Tap Repeat Last Order ("Order Again") for Returning Customers */}
@@ -2119,7 +2181,7 @@ export function StorefrontClient({
 
       {/* 8. Signature Glass Quick-Commerce Cart Dock with Live Progress Hairline */}
       {cartCount > 0 && (
-        <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px)+0.45rem)] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
           <div className="max-w-md mx-auto pointer-events-auto">
             <button
               type="button"
@@ -2208,100 +2270,89 @@ export function StorefrontClient({
         </div>
       )}
 
-      {/* 9. Mobile Fixed Bottom Navigation */}
+      {/* 9. Mobile Floating Pill Bottom Navigation Dock + Circular Quick-Order Button */}
       <nav
         aria-label="Mobile Navigation"
-        className={`fixed bottom-0 inset-x-0 z-50 backdrop-blur-md border-t pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom,0px))] px-2 flex justify-around items-center md:hidden shadow-[0_-4px_16px_rgba(27,42,33,0.07)] transition-colors duration-300 ${activeTheme.navBottomBgClass}`}
+        className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-50 flex items-center gap-2 md:hidden pointer-events-none"
       >
-        <button
-          type="button"
-          onClick={() => {
-            handleResetFilters();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            !isFilterActive
-              ? activeTheme.navBottomActiveClass
-              : activeTheme.isDarkHeader
-              ? 'text-emerald-100/75'
-              : 'text-[#5C5346]'
-          }`}
-        >
-          <Home className="w-4.5 h-4.5 mb-0.5" />
-          <span>Home</span>
-        </button>
+        <div className="pointer-events-auto flex-1 rounded-full bg-white/95 backdrop-blur-md border border-black/10 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.22)] px-2 py-1 flex items-center justify-around">
+          <button
+            type="button"
+            onClick={() => {
+              handleResetFilters();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+              !isFilterActive && activeThemeId === 'all'
+                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                : 'text-[#5C5346]'
+            }`}
+          >
+            <Home className="w-4 h-4 mb-0.5" />
+            <span>Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              scrollToCatalog();
+              setIsMobileFilterOpen(true);
+            }}
+            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+              isFilterActive
+                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                : 'text-[#5C5346]'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4 mb-0.5" />
+            {activeFilterCount > 0 && (
+              <span
+                className={`absolute top-0.5 right-2.5 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+              >
+                {activeFilterCount}
+              </span>
+            )}
+            <span>Filters</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsOrderTrackingOpen(true)}
+            className="tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold text-[#5C5346] hover:text-[#181B18] min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer"
+          >
+            <Package className="w-4 h-4 mb-0.5" />
+            <span>Orders</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCart()}
+            className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[54px] py-1 px-2.5 rounded-full transition-colors cursor-pointer ${
+              cartCount > 0
+                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                : 'text-[#5C5346]'
+            }`}
+          >
+            <ShoppingCart className="w-4 h-4 mb-0.5" />
+            {cartCount > 0 && (
+              <span
+                className={`absolute top-0.5 right-2.5 text-[8.5px] font-extrabold min-w-[14px] h-[14px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
+              >
+                {cartCount}
+              </span>
+            )}
+            <span>Cart</span>
+          </button>
+        </div>
 
         <button
           type="button"
-          onClick={() => {
-            scrollToCatalog();
-            setIsMobileFilterOpen(true);
-          }}
-          className={`relative flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            isFilterActive
-              ? activeTheme.navBottomActiveClass
-              : activeTheme.isDarkHeader
-              ? 'text-emerald-100/75'
-              : 'text-[#5C5346]'
-          }`}
+          onClick={() => setIsQuickBuyModalOpen(true)}
+          aria-label="Open Quick Order"
+          className={`pointer-events-auto tap-spring w-13 h-13 rounded-full shrink-0 shadow-[0_10px_26px_-6px_rgba(15,23,42,0.3)] border flex flex-col items-center justify-center text-[9.5px] font-black leading-none cursor-pointer ${activeTheme.ctaBtnClass}`}
         >
-          <LayoutGrid className="w-4.5 h-4.5 mb-0.5" />
-          {activeFilterCount > 0 && (
-            <span
-              className={`absolute top-0.5 right-2 text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
-            >
-              {activeFilterCount}
-            </span>
-          )}
-          <span>Filters</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openCart()}
-          className={`relative flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            cartCount > 0
-              ? activeTheme.navBottomActiveClass
-              : activeTheme.isDarkHeader
-              ? 'text-emerald-100/75'
-              : 'text-[#5C5346]'
-          }`}
-        >
-          <ShoppingCart className="w-4.5 h-4.5 mb-0.5" />
-          {cartCount > 0 && (
-            <span
-              className={`absolute top-0.5 right-2 text-[9px] font-extrabold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center tabular-nums ${activeTheme.accentBadgeClass}`}
-            >
-              {cartCount}
-            </span>
-          )}
-          <span>Cart</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsOrderTrackingOpen(true)}
-          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            activeTheme.isDarkHeader
-              ? 'text-emerald-100/75 hover:text-white'
-              : 'text-[#5C5346] hover:text-[#181B18]'
-          }`}
-        >
-          <Package className="w-4.5 h-4.5 mb-0.5" />
-          <span>Orders</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsAccountModalOpen(true)}
-          className={`flex flex-col items-center justify-center text-[10px] font-bold min-w-[54px] py-1 rounded-xl transition-colors cursor-pointer ${
-            activeTheme.isDarkHeader
-              ? 'text-emerald-100/75 hover:text-white'
-              : 'text-[#5C5346] hover:text-[#181B18]'
-          }`}
-        >
-          <User className="w-4.5 h-4.5 mb-0.5" />
-          <span>Account</span>
+          <Zap className="w-4 h-4 mb-0.5 fill-current" />
+          <span>Quick</span>
         </button>
       </nav>
 

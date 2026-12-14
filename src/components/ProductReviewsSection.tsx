@@ -21,7 +21,8 @@ interface ProductReviewsSectionProps {
 
 export function ProductReviewsSection({ product }: ProductReviewsSectionProps) {
   const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedProductId, setLoadedProductId] = useState<string>('');
+  const loading = loadedProductId !== product.id;
   const [showForm, setShowForm] = useState(false);
 
   const [rating, setRating] = useState(5);
@@ -35,7 +36,6 @@ export function ProductReviewsSection({ product }: ProductReviewsSectionProps) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     fetch(`/api/reviews?productId=${encodeURIComponent(product.id)}`)
       .then((r) => r.json())
       .then((d: { success?: boolean; reviews?: ProductReview[] }) => {
@@ -45,7 +45,7 @@ export function ProductReviewsSection({ product }: ProductReviewsSectionProps) {
       })
       .catch(() => {})
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedProductId(product.id);
       });
     return () => {
       active = false;
