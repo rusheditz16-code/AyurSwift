@@ -25,7 +25,6 @@ import type {
   CategoryTransitionState,
 } from '@/components/CategoryTransitionOverlay';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
-import { type StoreLanguage, LANG_STORAGE_KEY, tStore } from '@/lib/i18n';
 import {
   WISHLIST_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -938,7 +937,6 @@ export function StorefrontClient({
     [cart]
   );
 
-  const [lang, setLang] = useState<StoreLanguage>('en');
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
 
@@ -947,10 +945,6 @@ export function StorefrontClient({
     Promise.resolve().then(() => {
       if (!active) return;
       try {
-        const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY) as StoreLanguage | null;
-        if (savedLang === 'en' || savedLang === 'gu' || savedLang === 'hi') {
-          setLang(savedLang);
-        }
         setWishlistIds(loadIdListFromStorage(WISHLIST_STORAGE_KEY));
         setRecentlyViewedIds(loadIdListFromStorage(RECENTLY_VIEWED_STORAGE_KEY));
       } catch {
@@ -960,15 +954,6 @@ export function StorefrontClient({
     return () => {
       active = false;
     };
-  }, []);
-
-  const handleChangeLang = useCallback((next: StoreLanguage) => {
-    setLang(next);
-    try {
-      window.localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      // ignore
-    }
   }, []);
 
   const handleToggleWishlist = useCallback((productId: string) => {
@@ -1556,8 +1541,6 @@ export function StorefrontClient({
         onSelectTheme={handleSelectTheme}
         categorySwitchNonce={categoryTransition.nonce}
         categorySwitchAccent={categoryTransition.accentHex}
-        lang={lang}
-        onChangeLang={handleChangeLang}
       />
 
       {/* Main Content */}
@@ -1831,7 +1814,7 @@ export function StorefrontClient({
 
             {recentlyViewedProducts.length > 0 && (
               <CompactHorizontalShelf
-                title={tStore(lang, 'recentlyViewed')}
+                title="Recently Viewed"
                 products={recentlyViewedProducts}
                 cartQuantityById={cartQuantityById}
                 deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
@@ -1937,7 +1920,6 @@ export function StorefrontClient({
                     isWishlisted={wishlistIds.includes(product.id)}
                     onToggleWishlist={handleToggleWishlist}
                     onShareProduct={handleShareProduct}
-                    lang={lang}
                   />
                 );
               })}
@@ -2171,7 +2153,6 @@ export function StorefrontClient({
                       isWishlisted={wishlistIds.includes(product.id)}
                       onToggleWishlist={handleToggleWishlist}
                       onShareProduct={handleShareProduct}
-                      lang={lang}
                     />
                   );
                 })}

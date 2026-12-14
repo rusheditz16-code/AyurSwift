@@ -28,7 +28,6 @@ import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
 import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
 import { POPULAR_SYMPTOM_CHIPS, smartSearchProducts } from '@/lib/searchUtils';
 import { getStoreTheme, STORE_THEMES, StoreThemeId } from '@/lib/storeThemes';
-import { LANG_LABELS, StoreLanguage, tStore } from '@/lib/i18n';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeaderProps {
@@ -62,8 +61,6 @@ interface HeaderProps {
   onSelectTheme?: (id: StoreThemeId) => void;
   categorySwitchNonce?: number;
   categorySwitchAccent?: string;
-  lang?: StoreLanguage;
-  onChangeLang?: (lang: StoreLanguage) => void;
 }
 
 const FALLBACK_PLACEHOLDERS = [
@@ -98,8 +95,6 @@ export function Header({
   onSelectTheme,
   categorySwitchNonce = 0,
   categorySwitchAccent = '#0C831F',
-  lang = 'en',
-  onChangeLang,
 }: HeaderProps) {
   const activeTheme = getStoreTheme(activeThemeId);
   const isDark = activeTheme.isDarkHeader;
@@ -407,26 +402,6 @@ export function Header({
           </div>
 
           <div className="flex items-center gap-2 pb-1 text-[11px] font-semibold">
-            {onChangeLang && (
-              <div
-                role="group"
-                aria-label="Store language"
-                className="inline-flex items-center rounded-full bg-white/12 border border-white/15 p-0.5 text-[10px] font-extrabold"
-              >
-                {(['en', 'gu', 'hi'] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => onChangeLang(code)}
-                    className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
-                      lang === code ? 'bg-white text-[#0C831F]' : 'text-white/85 hover:text-white'
-                    }`}
-                  >
-                    {LANG_LABELS[code]}
-                  </button>
-                ))}
-              </div>
-            )}
             <span className="hidden md:inline truncate opacity-90">
               Min Order ₹{settings.minOrderValue ?? 149} • Free Bhavnagar Delivery above ₹{settings.cityFreeDeliveryAbove}
             </span>
@@ -487,7 +462,7 @@ export function Header({
                 isDark ? 'text-emerald-200/80' : 'text-[#6B6256]'
               }`}
             >
-              {tStore(lang, 'deliveryAddress')}
+              Delivery Address
             </div>
             <div
               className={`flex items-center gap-1 text-[11.5px] sm:text-[13px] font-extrabold tracking-tight leading-tight ${

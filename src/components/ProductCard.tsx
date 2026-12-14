@@ -5,7 +5,6 @@ import { Plus, Minus, ShoppingCart, Heart, Share2 } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import type { StoreThemeConfig } from '@/lib/storeThemes';
-import { StoreLanguage, tStore } from '@/lib/i18n';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface ProductCardProps {
@@ -22,7 +21,6 @@ interface ProductCardProps {
   isWishlisted?: boolean;
   onToggleWishlist?: (productId: string) => void;
   onShareProduct?: (product: Product) => void;
-  lang?: StoreLanguage;
 }
 
 export const ProductCard = React.memo(function ProductCard({
@@ -38,7 +36,6 @@ export const ProductCard = React.memo(function ProductCard({
   isWishlisted = false,
   onToggleWishlist,
   onShareProduct,
-  lang = 'en',
 }: ProductCardProps) {
   const [imgState, setImgState] = useState<{
     key: string;
@@ -221,7 +218,7 @@ export const ProductCard = React.memo(function ProductCard({
                 aria-label={`Add ${product.name} to cart`}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>{tStore(lang, 'add')}</span>
+                <span>ADD</span>
               </button>
               <button
                 type="button"
@@ -230,7 +227,7 @@ export const ProductCard = React.memo(function ProductCard({
                 aria-label={`Buy ${product.name} now`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
-                <span>{tStore(lang, 'buy')}</span>
+                <span>BUY</span>
               </button>
             </div>
           ) : (

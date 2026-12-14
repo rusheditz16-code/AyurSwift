@@ -4,7 +4,6 @@ import { smartSearchProducts } from '@/lib/searchUtils';
 import { exportInventoryToCsv, parseInventoryCsvUpdates } from '@/lib/inventoryCsv';
 import { autoSuggestProductMetadata } from '@/lib/productUtils';
 import { filterProductsForTheme, STORE_THEMES } from '@/lib/storeThemes';
-import { tStore } from '@/lib/i18n';
 import { generateReferralCode, getCustomerStreakBadge } from '@/lib/customerPrefs';
 import type { Product } from '@/types';
 
@@ -160,10 +159,7 @@ test('STORE_THEMES and filterProductsForTheme scope products accurately across m
   assert.equal(filterProductsForTheme(catalog, 'deals')[0].id, 'w1');
 });
 
-test('i18n, referral code, and streak badges work deterministically', () => {
-  assert.equal(tStore('en', 'add'), 'ADD');
-  assert.equal(tStore('gu', 'add'), 'ઉમેરો');
-  assert.equal(tStore('hi', 'add'), 'जोड़ें');
+test('referral code and streak badges work deterministically', () => {
 
   const code = generateReferralCode('9876543210');
   assert.match(code, /^AYUR3210\d{2}$/);
