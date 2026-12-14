@@ -62,6 +62,27 @@ export function MedicineDetailModal({
   const activeImageIdx = mediaState.productId === currentProdId ? mediaState.idx : 0;
   const failedImages = mediaState.productId === currentProdId ? mediaState.failed : {};
   const isZoomed = mediaState.productId === currentProdId ? mediaState.zoomed : false;
+  const [pinchScale, setPinchScale] = useState(1);
+  const [pinchStartDist, setPinchStartDist] = useState<number | null>(null);
+  const [notifyRequested, setNotifyRequested] = useState(false);
+
+  const handleTouchStartStage = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      setPinchStartDist(Math.hypot(dx, dy));
+    }
+  };
+
+  const handleTouchMoveStage = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchStartDist) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const next = Math.min(2.8, Math.max(1, Number((dist / pinchStartDist).toFixed(2))));
+      setPinchScale(next);
+    }
+  };
 
   const setActiveImageIdx = (updater: number | ((prev: number) => number)) => {
     setMediaState((prev) => {
@@ -172,10 +193,12 @@ export function MedicineDetailModal({
           <div className="space-y-2.5">
             <div
               onTouchStart={(e) => {
+                handleTouchStartStage(e);
                 if (!isZoomed && verifiedImages.length > 1 && e.touches.length === 1) {
                   setTouchStartX(e.touches[0].clientX);
                 }
               }}
+              onTouchMove={handleTouchMoveStage}
               onTouchEnd={(e) => {
                 if (isZoomed || touchStartX === null || verifiedImages.length <= 1) return;
                 const deltaX = e.changedTouches[0].clientX - touchStartX;
@@ -206,7 +229,12 @@ export function MedicineDetailModal({
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [activeImageIdx]: true }))
                     }
-                    className={`select-none transition-all duration-300 ${
+                    style={
+                      !isZoomed && pinchScale > 1
+                        ? { transform: `scale(${pinchScale})`, transformOrigin: 'center center' }
+                        : undefined
+                    }
+                    className={`select-none transition-all duration-200 ${
                       isZoomed
                         ? 'h-auto w-[155%] max-w-none m-auto cursor-zoom-out object-contain'
                         : 'h-full w-full object-cover cursor-zoom-in'
@@ -412,6 +440,35 @@ export function MedicineDetailModal({
               </div>
               <p className="text-xs text-gray-700 leading-relaxed">{product.composition}</p>
             </div>
+
+            {product.stockQuantity <= 0 && (
+              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="text-xs text-rose-950">
+                  <div className="font-extrabold">Currently Out of Stock</div>
+                  <p className="text-[11px] text-rose-800">
+                    Tap Notify Me to get an instant WhatsApp alert when {product.name} is restocked.
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/919624766242?text=${encodeURIComponent(
+                    `Hello AyurSwift! Please notify me when "${product.name}" (${product.packSize}) is back in stock.`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => {
+                    setNotifyRequested(true);
+                    try {
+                      const prev = JSON.parse(localStorage.getItem('ayurswift_restock_alerts_v1') || '[]');
+                      const next = Array.from(new Set([product.id, ...(Array.isArray(prev) ? prev : [])]));
+                      localStorage.setItem('ayurswift_restock_alerts_v1', JSON.stringify(next));
+                    } catch {}
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white font-extrabold text-xs shrink-0 text-center"
+                >
+                  {notifyRequested ? 'Alert Requested ✓' : 'Notify Me on WhatsApp'}
+                </a>
+              </div>
+            )}
 
             {product.safetyAdvice && (
               <div className="bg-amber-50/90 rounded-2xl border border-amber-200/80 p-3.5 flex items-start gap-2.5 text-xs text-amber-950">

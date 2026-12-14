@@ -25,6 +25,13 @@ import type {
   CategoryTransitionState,
 } from '@/components/CategoryTransitionOverlay';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
+import { type StoreLanguage, LANG_STORAGE_KEY, tStore } from '@/lib/i18n';
+import {
+  WISHLIST_STORAGE_KEY,
+  RECENTLY_VIEWED_STORAGE_KEY,
+  loadIdListFromStorage,
+  saveIdListToStorage,
+} from '@/lib/customerPrefs';
 
 const CartDrawer = dynamic(
   () => import('@/components/CartDrawer').then((m) => m.CartDrawer),
@@ -931,8 +938,72 @@ export function StorefrontClient({
     [cart]
   );
 
+  const [lang, setLang] = useState<StoreLanguage>('en');
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY) as StoreLanguage | null;
+        if (savedLang === 'en' || savedLang === 'gu' || savedLang === 'hi') {
+          setLang(savedLang);
+        }
+        setWishlistIds(loadIdListFromStorage(WISHLIST_STORAGE_KEY));
+        setRecentlyViewedIds(loadIdListFromStorage(RECENTLY_VIEWED_STORAGE_KEY));
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleChangeLang = useCallback((next: StoreLanguage) => {
+    setLang(next);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleToggleWishlist = useCallback((productId: string) => {
+    setWishlistIds((prev) => {
+      const next = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [productId, ...prev];
+      saveIdListToStorage(WISHLIST_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const handleShareProduct = useCallback((product: Product) => {
+    const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}`;
+    const text = `Check out ${product.name} at ₹${product.sellingPrice} (MRP ₹${product.mrp}) on AyurSwift: ${shareUrl}`;
+    if (navigator.share) {
+      navigator.share({ title: product.name, text, url: shareUrl }).catch(() => {});
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+  }, []);
+
+  const recentlyViewedProducts = useMemo(() => {
+    if (recentlyViewedIds.length === 0) return [];
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return recentlyViewedIds.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+  }, [recentlyViewedIds, products]);
+
   const handleViewDetails = useCallback((p: Product) => {
     setSelectedMedicineDetails(p);
+    setRecentlyViewedIds((prev) => {
+      const next = [p.id, ...prev.filter((id) => id !== p.id)].slice(0, 8);
+      saveIdListToStorage(RECENTLY_VIEWED_STORAGE_KEY, next);
+      return next;
+    });
   }, []);
 
   const handleAddToCart = useCallback(
@@ -1485,6 +1556,8 @@ export function StorefrontClient({
         onSelectTheme={handleSelectTheme}
         categorySwitchNonce={categoryTransition.nonce}
         categorySwitchAccent={categoryTransition.accentHex}
+        lang={lang}
+        onChangeLang={handleChangeLang}
       />
 
       {/* Main Content */}
@@ -1756,6 +1829,20 @@ export function StorefrontClient({
               }}
             />
 
+            {recentlyViewedProducts.length > 0 && (
+              <CompactHorizontalShelf
+                title={tStore(lang, 'recentlyViewed')}
+                products={recentlyViewedProducts}
+                cartQuantityById={cartQuantityById}
+                deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+                onAddToCart={handleAddToCart}
+                onUpdateQuantity={handleUpdateQuantity}
+                onViewDetails={handleViewDetails}
+                onViewAll={scrollToCatalog}
+                theme={activeTheme}
+              />
+            )}
+
             <CompactHorizontalShelf
               title="Top Picks For Skin & Hair"
               products={productsByTheme.skin || []}
@@ -1847,6 +1934,10 @@ export function StorefrontClient({
                     dispatchType={activeDispatchType}
                     compact
                     theme={activeTheme}
+                    isWishlisted={wishlistIds.includes(product.id)}
+                    onToggleWishlist={handleToggleWishlist}
+                    onShareProduct={handleShareProduct}
+                    lang={lang}
                   />
                 );
               })}
@@ -2077,6 +2168,10 @@ export function StorefrontClient({
                       dispatchType={activeDispatchType}
                       priority={idx < (categoryTransition.nonce > 0 ? 8 : 6)}
                       theme={activeTheme}
+                      isWishlisted={wishlistIds.includes(product.id)}
+                      onToggleWishlist={handleToggleWishlist}
+                      onShareProduct={handleShareProduct}
+                      lang={lang}
                     />
                   );
                 })}

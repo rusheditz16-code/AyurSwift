@@ -234,6 +234,12 @@ export function CartDrawer({
   const [slotClockNow, setSlotClockNow] = useState<Date | null>(null);
   const [selectedSlotDay, setSelectedSlotDay] = useState<DeliveryDayType>('TODAY');
   const [selectedSlotId, setSelectedSlotId] = useState<DeliverySlotId>('09:00-10:00');
+  const [riderTip, setRiderTip] = useState<number>(0);
+  const [orderNotes, setOrderNotes] = useState<string>('');
+  const [scheduledDate, setScheduledDate] = useState<string>('');
+  const [referralCode, setReferralCode] = useState<string>('');
+  const [gpsLoading, setGpsLoading] = useState<boolean>(false);
+  const [gpsStatus, setGpsStatus] = useState<string>('');
 
   const hasCurrentLocation = Boolean(currentLocation);
   const locCity = currentLocation?.city;
@@ -471,7 +477,7 @@ export function CartDrawer({
   const deliveryFee = isFifthOrderFreeDelivery ? 0 : baseDeliveryFee;
 
   const coinDiscountRs = useCoins ? redeemableCoins.rs : 0;
-  const grandTotal = Math.max(1, Number((subtotal + deliveryFee - couponDiscountRs - coinDiscountRs).toFixed(2)));
+  const grandTotal = Math.max(1, Number((subtotal + deliveryFee + riderTip - couponDiscountRs - coinDiscountRs).toFixed(2)));
   const amountToFreeDelivery = Math.max(0, Math.ceil(settings.cityFreeDeliveryAbove - subtotal));
   const freeDeliveryPercent =
     settings.cityFreeDeliveryAbove > 0
@@ -615,6 +621,16 @@ export function CartDrawer({
         await new Promise((r) => setTimeout(r, 1300 - elapsedMs));
       }
 
+      const extraMeta = [
+        landmark.trim(),
+        orderNotes.trim() ? `Note: ${orderNotes.trim()}` : '',
+        scheduledDate ? `Scheduled: ${scheduledDate}` : '',
+        riderTip > 0 ? `Rider Tip: ₹${riderTip}` : '',
+        referralCode.trim() ? `Ref: ${referralCode.trim().toUpperCase()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
       await onPlaceOrder({
         customerName: customerName.trim(),
         customerPhone: cleanPhone,
@@ -622,13 +638,13 @@ export function CartDrawer({
         ...(deliveryType === 'RAPIDO_CITY' && activeSlotOption
           ? {
               deliverySlotId: activeSlotOption.slot.id,
-              deliverySlotDate: activeSlotOption.dateKey,
+              deliverySlotDate: scheduledDate || activeSlotOption.dateKey,
             }
           : {}),
         deliveryAddress: deliveryAddress.trim(),
         city: city.trim(),
         pincode: pincode.trim(),
-        landmark: landmark.trim() || undefined,
+        landmark: extraMeta || undefined,
         paymentMethod,
         idempotencyKey: checkoutIdempotencyKey || undefined,
         guardToken: guard.guardToken,
@@ -1118,9 +1134,134 @@ export function CartDrawer({
                       )}
                     </span>
                   </div>
+                  {riderTip > 0 && (
+                    <div className="flex justify-between text-gray-600">
+                      <span>Delivery partner tip</span>
+                      <span className="font-bold text-[#0C831F] tabular-nums">₹{riderTip}</span>
+                    </div>
+                  )}
                   <div className="border-t border-gray-100 pt-2 flex justify-between items-center font-extrabold text-sm text-gray-950">
                     <span>Grand total</span>
                     <span className="tabular-nums">₹{grandTotal}</span>
+                  </div>
+                  <div className="pt-2 border-t border-gray-100 space-y-2.5">
+                    {/* GPS Auto-Fill & Share Cart */}
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={gpsLoading}
+                        onClick={() => {
+                          if (!navigator.geolocation) {
+                            setGpsStatus('GPS not supported');
+                            return;
+                          }
+                          setGpsLoading(true);
+                          setGpsStatus('Detecting...');
+                          navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                              setGpsLoading(false);
+                              const coords = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+                              setDeliveryAddress((prev) => prev || `Near GPS (${coords}), Bhavnagar`);
+                              setCity((prev) => prev || 'Bhavnagar');
+                              setPincode((prev) => prev || '364001');
+                              setGpsStatus('Location filled');
+                            },
+                            () => {
+                              setGpsLoading(false);
+                              setGpsStatus('Location denied');
+                            },
+                            { timeout: 6000 }
+                          );
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#0C831F] text-[11px] font-bold hover:bg-[#DCFCE7] transition cursor-pointer"
+                      >
+                        📍 {gpsLoading ? 'Detecting...' : 'Use Current Location'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const lines = cart.map((i) => `• ${i.product.name} x${i.quantity} (₹${i.product.sellingPrice * i.quantity})`).join('\n');
+                          const msg = `My AyurSwift Cart:\n${lines}\nTotal: ₹${grandTotal}\nhttps://www.ayurswift.in`;
+                          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-bold hover:bg-[#DBEAFE] transition cursor-pointer"
+                      >
+                        💬 Share Cart on WhatsApp
+                      </button>
+                      {gpsStatus && <span className="text-[10.5px] text-gray-500 self-center">{gpsStatus}</span>}
+                    </div>
+
+                    {/* Rider Tip */}
+                    <div>
+                      <div className="text-[11px] font-bold text-gray-700 mb-1">Tip your delivery partner</div>
+                      <div className="flex gap-1.5">
+                        {[0, 10, 20, 30].map((tip) => (
+                          <button
+                            key={tip}
+                            type="button"
+                            onClick={() => setRiderTip(tip)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              riderTip === tip
+                                ? 'bg-[#0C831F] text-white border-[#0C831F]'
+                                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                            }`}
+                          >
+                            {tip === 0 ? 'No tip' : `₹${tip}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Order Notes / Delivery Instructions */}
+                    <div>
+                      <div className="text-[11px] font-bold text-gray-700 mb-1">Delivery instructions</div>
+                      <div className="flex flex-wrap gap-1 mb-1.5">
+                        {['Call on arrival', 'Leave at security gate', "Don't ring bell"].map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            onClick={() => setOrderNotes(chip)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer ${
+                              orderNotes === chip
+                                ? 'bg-[#ECFDF5] border-[#10B981] text-[#047857]'
+                                : 'bg-gray-50 border-gray-200 text-gray-600'
+                            }`}
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        value={orderNotes}
+                        onChange={(e) => setOrderNotes(e.target.value)}
+                        placeholder="Optional delivery note..."
+                        className="w-full px-2.5 py-1.5 text-[11.5px] rounded-lg border border-gray-200 focus:outline-none focus:border-[#0C831F]"
+                      />
+                    </div>
+
+                    {/* Future-Date Delivery Picker & Referral Code */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Schedule future date</label>
+                        <input
+                          type="date"
+                          value={scheduledDate}
+                          onChange={(e) => setScheduledDate(e.target.value)}
+                          className="w-full px-2 py-1 text-[11px] rounded-lg border border-gray-200"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Referral code (Give ₹50)</label>
+                        <input
+                          type="text"
+                          value={referralCode}
+                          onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                          placeholder="AYURXXXX"
+                          className="w-full px-2 py-1 text-[11px] rounded-lg border border-gray-200 uppercase"
+                        />
+                      </div>
+                    </div>
                   </div>
                   <div className="text-[10.5px] text-gray-500 pt-0.5">
                     {isGstActive

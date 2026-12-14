@@ -4,6 +4,8 @@ import { smartSearchProducts } from '@/lib/searchUtils';
 import { exportInventoryToCsv, parseInventoryCsvUpdates } from '@/lib/inventoryCsv';
 import { autoSuggestProductMetadata } from '@/lib/productUtils';
 import { filterProductsForTheme, STORE_THEMES } from '@/lib/storeThemes';
+import { tStore } from '@/lib/i18n';
+import { generateReferralCode, getCustomerStreakBadge } from '@/lib/customerPrefs';
 import type { Product } from '@/types';
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -156,4 +158,18 @@ test('STORE_THEMES and filterProductsForTheme scope products accurately across m
   assert.equal(filterProductsForTheme(catalog, 'digestion')[0].id, 'd1');
   // Top deals ranks highest % discount first (Kofjit 65% OFF first)
   assert.equal(filterProductsForTheme(catalog, 'deals')[0].id, 'w1');
+});
+
+test('i18n, referral code, and streak badges work deterministically', () => {
+  assert.equal(tStore('en', 'add'), 'ADD');
+  assert.equal(tStore('gu', 'add'), 'ઉમેરો');
+  assert.equal(tStore('hi', 'add'), 'जोड़ें');
+
+  const code = generateReferralCode('9876543210');
+  assert.match(code, /^AYUR3210\d{2}$/);
+  assert.equal(generateReferralCode('9876543210'), code);
+
+  assert.equal(getCustomerStreakBadge(1).title, 'AyurSwift Member');
+  assert.match(getCustomerStreakBadge(4).title, /4x Order Streak/);
+  assert.equal(getCustomerStreakBadge(10).title, 'VIP Member');
 });

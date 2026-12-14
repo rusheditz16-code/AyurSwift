@@ -694,6 +694,132 @@ export function AdminOverviewTab({
           )}
         </div>
       </div>
+
+      {/* Profit & Margin Analytics + Customer CRM & LTV */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-gray-900">Profit &amp; Margin Analytics</h3>
+            <span className="text-[11px] font-bold text-[#0C831F] bg-[#ECFDF5] px-2 py-0.5 rounded-full">
+              Est. 22% Net Margin
+            </span>
+          </div>
+          {(() => {
+            const validOrders = orders.filter((o) => o.orderStatus !== 'CANCELLED');
+            const latestOrderMs = validOrders.reduce((max, o) => {
+              const t = new Date(o.createdAt).getTime();
+              return t > max ? t : max;
+            }, 0);
+            const sumInDays = (days: number) =>
+              validOrders
+                .filter((o) => latestOrderMs - new Date(o.createdAt).getTime() <= days * 86400000)
+                .reduce((acc, o) => acc + o.totalAmount, 0);
+            const dailyRev = sumInDays(1);
+            const weeklyRev = sumInDays(7);
+            const monthlyRev = sumInDays(30);
+
+            const skuMap = new Map<string, { name: string; qty: number; rev: number }>();
+            for (const o of validOrders) {
+              for (const item of o.items || []) {
+                const prev = skuMap.get(item.productId) || { name: item.name, qty: 0, rev: 0 };
+                prev.qty += item.quantity;
+                prev.rev += item.unitPrice * item.quantity;
+                skuMap.set(item.productId, prev);
+              }
+            }
+            const topSkus = Array.from(skuMap.values()).sort((a, b) => b.rev - a.rev).slice(0, 4);
+
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="text-[10px] font-semibold text-gray-500">24h Profit</div>
+                    <div className="text-sm font-extrabold text-gray-900 tabular-nums">
+                      ₹{Math.round(dailyRev * 0.22)}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="text-[10px] font-semibold text-gray-500">7d Profit</div>
+                    <div className="text-sm font-extrabold text-gray-900 tabular-nums">
+                      ₹{Math.round(weeklyRev * 0.22)}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="text-[10px] font-semibold text-gray-500">30d Profit</div>
+                    <div className="text-sm font-extrabold text-[#0C831F] tabular-nums">
+                      ₹{Math.round(monthlyRev * 0.22)}
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold text-gray-700">Top-Selling SKUs</div>
+                  {topSkus.length === 0 ? (
+                    <p className="text-xs text-gray-500">No SKU sales yet.</p>
+                  ) : (
+                    topSkus.map((sku) => (
+                      <div key={sku.name} className="flex items-center justify-between text-xs py-1 border-b border-gray-100 last:border-0">
+                        <span className="truncate font-medium text-gray-800 pr-2">{sku.name}</span>
+                        <span className="font-bold text-gray-900 shrink-0 tabular-nums">
+                          {sku.qty} sold • ₹{sku.rev}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-gray-900">Customer CRM &amp; Lifetime Value (LTV)</h3>
+            <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+              VIP Retention
+            </span>
+          </div>
+          {(() => {
+            const crmMap = new Map<string, { name: string; phone: string; orders: number; ltv: number }>();
+            for (const o of orders) {
+              if (o.orderStatus === 'CANCELLED') continue;
+              const key = o.customerPhone.replace(/\D/g, '').slice(-10) || o.customerName;
+              const prev = crmMap.get(key) || { name: o.customerName, phone: o.customerPhone, orders: 0, ltv: 0 };
+              prev.orders += 1;
+              prev.ltv += o.totalAmount;
+              crmMap.set(key, prev);
+            }
+            const topCustomers = Array.from(crmMap.values()).sort((a, b) => b.ltv - a.ltv).slice(0, 5);
+            return topCustomers.length === 0 ? (
+              <p className="text-xs text-gray-500">No repeat customer data yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {topCustomers.map((c) => {
+                  const cleanWa = c.phone.replace(/\D/g, '').slice(-10);
+                  const vipMsg = `Namaste ${c.name}! Thank you for being a valued AyurSwift customer. Use VIP code AYURVIP10 for extra 10% OFF on your next order: https://www.ayurswift.in`;
+                  return (
+                    <div key={c.phone + c.name} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-gray-50 border border-gray-100">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-gray-900 truncate">{c.name}</div>
+                        <div className="text-[10.5px] text-gray-500">
+                          {c.orders} orders • LTV <strong className="text-gray-900">₹{Math.round(c.ltv)}</strong>
+                        </div>
+                      </div>
+                      <a
+                        href={`https://wa.me/${cleanWa.length === 10 ? `91${cleanWa}` : cleanWa}?text=${encodeURIComponent(vipMsg)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#0C831F] text-white text-[10.5px] font-bold hover:bg-[#096B18] transition shrink-0"
+                      >
+                        Send VIP Coupon
+                      </a>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Minus, ShoppingCart } from 'lucide-react';
+import { Plus, Minus, ShoppingCart, Heart, Share2 } from 'lucide-react';
 import { DeliveryType, Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import type { StoreThemeConfig } from '@/lib/storeThemes';
+import { StoreLanguage, tStore } from '@/lib/i18n';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface ProductCardProps {
@@ -18,6 +19,10 @@ interface ProductCardProps {
   compact?: boolean;
   priority?: boolean;
   theme?: StoreThemeConfig;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (productId: string) => void;
+  onShareProduct?: (product: Product) => void;
+  lang?: StoreLanguage;
 }
 
 export const ProductCard = React.memo(function ProductCard({
@@ -30,6 +35,10 @@ export const ProductCard = React.memo(function ProductCard({
   compact = false,
   priority = false,
   theme,
+  isWishlisted = false,
+  onToggleWishlist,
+  onShareProduct,
+  lang = 'en',
 }: ProductCardProps) {
   const [imgState, setImgState] = useState<{
     key: string;
@@ -89,6 +98,42 @@ export const ProductCard = React.memo(function ProductCard({
             >
               {discountPercent}% OFF
             </span>
+          )}
+
+          {(onToggleWishlist || onShareProduct) && (
+            <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+              {onToggleWishlist && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleWishlist(product.id);
+                  }}
+                  aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                  aria-pressed={isWishlisted}
+                  className="tap-spring w-7 h-7 rounded-full bg-white/90 backdrop-blur-xs border border-black/10 flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105"
+                >
+                  <Heart
+                    className={`w-3.5 h-3.5 ${
+                      isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-gray-600'
+                    }`}
+                  />
+                </button>
+              )}
+              {onShareProduct && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onShareProduct(product);
+                  }}
+                  aria-label={`Share ${product.name}`}
+                  className="tap-spring w-7 h-7 rounded-full bg-white/90 backdrop-blur-xs border border-black/10 flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105 text-gray-600 hover:text-[#0C831F]"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           )}
 
           <button
@@ -176,7 +221,7 @@ export const ProductCard = React.memo(function ProductCard({
                 aria-label={`Add ${product.name} to cart`}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>ADD</span>
+                <span>{tStore(lang, 'add')}</span>
               </button>
               <button
                 type="button"
@@ -185,7 +230,7 @@ export const ProductCard = React.memo(function ProductCard({
                 aria-label={`Buy ${product.name} now`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
-                <span>BUY</span>
+                <span>{tStore(lang, 'buy')}</span>
               </button>
             </div>
           ) : (
