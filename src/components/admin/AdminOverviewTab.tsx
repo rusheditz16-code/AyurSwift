@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { loadZeroResultSearches } from '@/lib/customerPrefs';
 import {
   TrendingUp,
   Zap,
@@ -815,6 +816,84 @@ export function AdminOverviewTab({
                     </div>
                   );
                 })}
+              </div>
+            );
+          })()}
+        </div>
+      </div>
+
+      {/* Low-Stock Alerts & Unmet Search Demand (Zero-Result Log) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-gray-900">Low-Stock &amp; Restock Alerts</h3>
+            <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">
+              Stock ≤ 5 Units
+            </span>
+          </div>
+          {(() => {
+            const lowStock = products
+              .filter((p) => p.isLive && p.stockQuantity <= 5)
+              .sort((a, b) => a.stockQuantity - b.stockQuantity)
+              .slice(0, 6);
+            if (lowStock.length === 0) {
+              return <p className="text-xs text-gray-500">All live SKUs have healthy stock (&gt; 5 units).</p>;
+            }
+            const restockText = `AyurSwift Restock Needed:\n${lowStock
+              .map((p) => `• ${p.name} (${p.stockQuantity} left)`)
+              .join('\n')}`;
+            return (
+              <div className="space-y-2">
+                {lowStock.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-rose-50/60 border border-rose-100 text-xs">
+                    <span className="font-semibold text-gray-900 truncate">{p.name}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-extrabold shrink-0 text-[10.5px] ${
+                        p.stockQuantity === 0 ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {p.stockQuantity === 0 ? 'OUT OF STOCK' : `${p.stockQuantity} left`}
+                    </span>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(restockText).catch(() => {})}
+                  className="w-full py-1.5 rounded-xl bg-gray-900 text-white text-[11px] font-bold hover:bg-gray-800 cursor-pointer"
+                >
+                  📋 Copy Supplier Restock List
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-gray-900">Unmet Customer Searches (0 Results)</h3>
+            <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+              What to Stock Next
+            </span>
+          </div>
+          {(() => {
+            const zeroSearches = loadZeroResultSearches().slice(0, 6);
+            if (zeroSearches.length === 0) {
+              return (
+                <p className="text-xs text-gray-500">
+                  No 0-result searches logged on this device yet. Queries returning 0 products appear here automatically.
+                </p>
+              );
+            }
+            return (
+              <div className="space-y-1.5">
+                {zeroSearches.map((entry) => (
+                  <div key={entry.query} className="flex items-center justify-between text-xs p-2 rounded-xl bg-gray-50 border border-gray-100">
+                    <span className="font-bold text-gray-900">&ldquo;{entry.query}&rdquo;</span>
+                    <span className="text-[11px] font-extrabold text-indigo-700">
+                      {entry.count} search{entry.count > 1 ? 'es' : ''}
+                    </span>
+                  </div>
+                ))}
               </div>
             );
           })()}

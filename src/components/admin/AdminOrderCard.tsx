@@ -410,6 +410,93 @@ export function AdminOrderCard({
             </div>
           )}
 
+        {/* Rapido Quick-Dispatch Card (auto-shown once payment verified / packed for Bhavnagar orders) */}
+        {isRapido &&
+          (order.paymentStatus === 'PAID' || order.orderStatus === 'PACKED') &&
+          order.orderStatus !== 'DELIVERED' &&
+          order.orderStatus !== 'CANCELLED' && (
+            <div
+              className={`p-2.5 rounded-xl border space-y-2 ${
+                dark
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-100'
+                  : 'bg-amber-50/90 border-amber-200 text-amber-950'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide">
+                  ⚡ Rapido Parcel Quick-Dispatch
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onOpenBill(order, 'THERMAL')}
+                  className="px-2 py-0.5 rounded-md bg-gray-900 text-white text-[10px] font-bold hover:bg-gray-800 cursor-pointer"
+                >
+                  🖨️ Thermal Label
+                </button>
+              </div>
+              <div className="text-[11px] leading-snug space-y-0.5 opacity-95">
+                <div>
+                  <strong>Pickup:</strong> AyurSwift Dark Store, Bhavnagar
+                </div>
+                <div>
+                  <strong>Drop:</strong> {order.customerName} • {order.deliveryAddress}
+                  {order.landmark ? ` (${order.landmark})` : ''}, {order.city} - {order.pincode}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dropText = `${order.customerName} (${order.customerPhone}) — ${order.deliveryAddress}${
+                      order.landmark ? `, ${order.landmark}` : ''
+                    }, ${order.city} ${order.pincode}`;
+                    navigator.clipboard?.writeText(dropText).catch(() => {});
+                  }}
+                  className="px-2 py-1 rounded-lg bg-white text-gray-900 border border-amber-300 text-[10.5px] font-bold hover:bg-amber-100 cursor-pointer"
+                >
+                  📋 Copy Drop
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(order.customerPhone).catch(() => {});
+                  }}
+                  className="px-2 py-1 rounded-lg bg-white text-gray-900 border border-amber-300 text-[10.5px] font-bold hover:bg-amber-100 cursor-pointer"
+                >
+                  📞 Copy Phone
+                </button>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${order.deliveryAddress}, ${order.city} ${order.pincode}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-white text-gray-900 border border-amber-300 text-[10.5px] font-bold hover:bg-amber-100"
+                >
+                  📍 Maps Pin
+                </a>
+                <a
+                  href="https://www.rapido.bike/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-amber-400 text-gray-950 text-[10.5px] font-extrabold hover:bg-amber-500"
+                >
+                  🛵 Open Rapido
+                </a>
+                <a
+                  href={`https://wa.me/91${order.customerPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                    `Namaste ${order.customerName}! Your AyurSwift order #${order.id} is packed and ready for Rapido Parcel dispatch to ${order.deliveryAddress}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-[#0C831F] text-white text-[10.5px] font-bold hover:bg-[#096B19]"
+                >
+                  💬 WhatsApp Buyer
+                </a>
+              </div>
+            </div>
+          )}
+
         <div className="flex items-center gap-1.5">
           {nextStatus && nextLabel ? (
             <button

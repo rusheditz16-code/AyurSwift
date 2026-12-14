@@ -30,6 +30,7 @@ import {
   RECENTLY_VIEWED_STORAGE_KEY,
   loadIdListFromStorage,
   saveIdListToStorage,
+  recordZeroResultSearch,
 } from '@/lib/customerPrefs';
 
 const CartDrawer = dynamic(
@@ -956,6 +957,16 @@ export function StorefrontClient({
     };
   }, []);
 
+  useEffect(() => {
+    const q = deferredSearchQuery.trim();
+    if (q.length >= 3 && filteredProducts.length === 0) {
+      const timer = window.setTimeout(() => {
+        recordZeroResultSearch(q);
+      }, 900);
+      return () => window.clearTimeout(timer);
+    }
+  }, [deferredSearchQuery, filteredProducts.length]);
+
   const handleToggleWishlist = useCallback((productId: string) => {
     setWishlistIds((prev) => {
       const next = prev.includes(productId)
@@ -1545,6 +1556,36 @@ export function StorefrontClient({
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-4 flex-1 w-full space-y-4 sm:space-y-5">
+        {/* Cart Abandonment Recovery / Quick Resume Strip */}
+        {cart.length > 0 && !isCartOpen && (
+          <div className="p-2.5 sm:p-3 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="font-bold text-[#065F46]">
+              🛒 You have <strong>{cartCount} item{cartCount > 1 ? 's' : ''}</strong> (₹{cartSubtotal}) saved in your cart
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => openCart()}
+                className="px-3 py-1.5 rounded-xl bg-[#0C831F] text-white font-extrabold text-[11px] hover:bg-[#096B18] transition cursor-pointer"
+              >
+                1-Tap Checkout →
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `My saved AyurSwift cart (${cartCount} items, ₹${cartSubtotal}):\n${cart
+                    .map((i) => `• ${i.product.name} x${i.quantity}`)
+                    .join('\n')}\nResume here: https://www.ayurswift.in`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#A7F3D0] text-[#065F46] font-bold text-[11px] hover:bg-[#D1FAE5] transition"
+              >
+                💬 WhatsApp Reminder
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Catalog Sync Error Banner (if server sync failed) */}
         {catalogError && (
           <div
