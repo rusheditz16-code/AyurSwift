@@ -183,14 +183,32 @@ export default function TermsPage() {
             (E-Commerce) Rules, 2020. Any dispute shall be subject to the{' '}
             <strong>exclusive jurisdiction of the competent courts in Bhavnagar, Gujarat, India</strong>.
           </p>
-          <p className="text-xs text-[#5C5346]">
-            <strong>Grievance &amp; Support Desk:</strong> AyurSwift Store Operations, Bhavnagar,
-            Gujarat — 364001. Reach us via the official WhatsApp Desk on{' '}
-            <Link href="/" className="text-[#134E3A] font-semibold underline">
-              www.ayurswift.in
-            </Link>
-            . All genuine grievances are acknowledged within 48 hours and resolved within 15 days.
-          </p>
+          <div className="p-3.5 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] text-xs text-[#3F3A32] space-y-1">
+            <div className="font-extrabold text-[#134E3A]">
+              Grievance Officer (Consumer Protection E-Commerce Rules, 2020)
+            </div>
+            <div>
+              <strong>Name:</strong> Rushiraj Dabhi (Founder &amp; Grievance Officer, AyurSwift)
+            </div>
+            <div>
+              <strong>Email:</strong>{' '}
+              <a href="mailto:ayurswift.care@gmail.com" className="text-[#134E3A] font-semibold underline">
+                ayurswift.care@gmail.com
+              </a>
+            </div>
+            <div>
+              <strong>Phone / WhatsApp:</strong>{' '}
+              <a href="https://wa.me/919624766242" target="_blank" rel="noopener noreferrer" className="text-[#134E3A] font-semibold underline">
+                +91 96247 66242
+              </a>
+            </div>
+            <div>
+              <strong>Registered Operations:</strong> Bhavnagar, Gujarat — 364001, India
+            </div>
+            <div className="text-[11px] text-[#5C5346] pt-0.5">
+              All genuine grievances are acknowledged within 48 hours and resolved within 15 days.
+            </div>
+          </div>
         </section>
 
         <div className="pt-4 border-t border-[#EFEAE0] flex items-center justify-between text-xs text-[#5C5346]">

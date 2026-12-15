@@ -135,14 +135,29 @@ export default function PrivacyPolicyPage() {
             device or browser settings. AyurSwift does not knowingly collect personal data from
             children under 18 without parental consent.
           </p>
-          <p className="text-xs text-[#5C5346]">
-            <strong>Data Protection &amp; Grievance Contact:</strong> AyurSwift Privacy Desk,
-            Bhavnagar, Gujarat — 364001. Reach us via the official WhatsApp Desk on{' '}
-            <Link href="/" className="text-[#134E3A] font-semibold underline">
-              www.ayurswift.in
-            </Link>
-            .
-          </p>
+          <div className="p-3.5 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] text-xs text-[#3F3A32] space-y-1">
+            <div className="font-extrabold text-[#134E3A]">
+              Data Protection &amp; Grievance Officer (India DPDP Act, 2023)
+            </div>
+            <div>
+              <strong>Name:</strong> Rushiraj Dabhi (Founder &amp; Grievance Officer, AyurSwift)
+            </div>
+            <div>
+              <strong>Email:</strong>{' '}
+              <a href="mailto:ayurswift.care@gmail.com" className="text-[#134E3A] font-semibold underline">
+                ayurswift.care@gmail.com
+              </a>
+            </div>
+            <div>
+              <strong>Phone / WhatsApp:</strong>{' '}
+              <a href="https://wa.me/919624766242" target="_blank" rel="noopener noreferrer" className="text-[#134E3A] font-semibold underline">
+                +91 96247 66242
+              </a>
+            </div>
+            <div>
+              <strong>Registered Operations:</strong> Bhavnagar, Gujarat — 364001, India
+            </div>
+          </div>
         </section>
 
         <div className="pt-4 border-t border-[#EFEAE0] flex items-center justify-between text-xs text-[#5C5346]">

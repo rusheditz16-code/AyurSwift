@@ -394,6 +394,10 @@ export function MedicineDetailModal({
                 <div className="text-gray-500 font-semibold">Pack Size</div>
                 <div className="font-bold text-gray-900 truncate">{product.packSize}</div>
               </div>
+              <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
+                <div className="text-gray-500 font-semibold">Country of Origin</div>
+                <div className="font-bold text-gray-900 truncate">India</div>
+              </div>
               {product.batchNo && (
                 <div className="bg-[#FAF8F4] border border-[#EFEAE0] rounded-lg px-2 py-1.5">
                   <div className="text-gray-500 font-semibold">Batch No.</div>
