@@ -860,6 +860,33 @@ export function StorefrontClient({
     });
   }, [productsByTheme]);
 
+  const [vectorMatchIds, setVectorMatchIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const q = deferredSearchQuery.trim();
+    if (q.length < 4) {
+      Promise.resolve().then(() => setVectorMatchIds([]));
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search/vector?q=${encodeURIComponent(q)}`, { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.mode === 'pgvector' && Array.isArray(data.ids)) {
+            setVectorMatchIds(data.ids);
+          } else {
+            setVectorMatchIds([]);
+          }
+        })
+        .catch(() => {});
+    }, 320);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [deferredSearchQuery]);
+
   const filteredProducts = useMemo(() => {
     const result = themeScopedProducts.filter((p) => {
       if (
@@ -883,9 +910,21 @@ export function StorefrontClient({
       return true;
     });
 
-    const searched = deferredSearchQuery.trim()
+    let searched = deferredSearchQuery.trim()
       ? smartSearchProducts(result, deferredSearchQuery)
       : result;
+
+    if (deferredSearchQuery.trim().length >= 4 && vectorMatchIds.length > 0) {
+      const seen = new Set(searched.map((p) => p.id));
+      const byId = new Map(result.map((p) => [p.id, p]));
+      const extra = vectorMatchIds
+        .filter((id) => !seen.has(id))
+        .map((id) => byId.get(id))
+        .filter((p): p is Product => Boolean(p));
+      if (extra.length > 0) {
+        searched = [...searched, ...extra];
+      }
+    }
 
     switch (sortBy) {
       case 'PRICE_ASC':
@@ -918,6 +957,7 @@ export function StorefrontClient({
     selectedPriceRange,
     deferredSearchQuery,
     sortBy,
+    vectorMatchIds,
   ]);
 
   const filterSignature = `${activeThemeId}|${selectedCategory}|${selectedBrand}|${selectedSymptom}|${selectedPriceRange}|${deferredSearchQuery.trim()}|${sortBy}`;
