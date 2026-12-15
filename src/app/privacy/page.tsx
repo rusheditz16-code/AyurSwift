@@ -2,16 +2,16 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | AyurSwift',
+  title: 'Privacy Policy & Data Protection (DPDP Act) | AyurSwift',
   description:
-    'How AyurSwift collects, uses, protects, and erases customer data under India DPDP Act guidelines.',
+    'Strict privacy, encryption, GPS/notification permission rules, and 1-tap data erasure policy for AyurSwift under India DPDP Act, 2023.',
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-[#f8f8f3] text-[#1c2e24] py-10 px-4">
-      <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-gray-200 shadow-xs p-6 sm:p-10 space-y-6">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+    <main className="min-h-screen bg-[#F9F6F0] text-[#181B18] py-10 px-4">
+      <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-[#E6DFD3] shadow-[0_8px_30px_rgba(19,78,58,0.06)] p-6 sm:p-10 space-y-6">
+        <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-4">
           <Link href="/" className="inline-flex items-center gap-2 rounded-lg">
             <img
               src="/ayurswift-logo.png"
@@ -21,135 +21,135 @@ export default function PrivacyPolicyPage() {
               className="h-8 w-auto object-contain"
             />
           </Link>
-          <Link
-            href="/"
-            className="text-xs font-bold text-[#0C831F] hover:underline"
-          >
+          <Link href="/" className="text-xs font-bold text-[#134E3A] hover:underline">
             ← Back to Store
           </Link>
         </div>
 
-        <header className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-950">
-            Privacy Policy
+        <header className="space-y-1.5">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#B88A44]">
+            Effective Date: 15 December 2026 • Compliant with India DPDP Act, 2023
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#134E3A]">
+            Privacy Policy &amp; Data Security Guidelines
           </h1>
-          <p className="text-xs text-gray-500">
-            Effective Date: November 2026 • Applies to AyurSwift (India, 18+ users)
+          <p className="text-xs sm:text-sm text-[#5C5346] leading-relaxed">
+            <strong>AyurSwift</strong> (<span className="font-semibold">www.ayurswift.in</span>)
+            respects your privacy and enforces strict data minimization and security standards under
+            the <strong>Digital Personal Data Protection Act, 2023 (India)</strong> and the
+            Information Technology (Reasonable Security Practices) Rules, 2011.
           </p>
         </header>
 
-        <section className="space-y-4 text-sm leading-relaxed text-gray-700">
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              1. Information We Collect
-            </h2>
-            <p>
-              When you place an order on AyurSwift, we collect only the details
-              strictly required to pack, verify payment, and deliver your order:
-              your name, 10-digit Indian mobile number, delivery address, city,
-              PIN code, optional landmark, and the items in your order. We do not
-              store credit/debit card numbers, bank passwords, or Aadhaar/ID
-              documents.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              2. How We Use Your Information
-            </h2>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Confirm stock availability and pack your Ayurvedic &amp; OTC items.</li>
-              <li>Coordinate local delivery (Bhavnagar) or courier shipping across India.</li>
-              <li>Verify UPI payments and send order updates or cash memos via WhatsApp.</li>
-              <li>Maintain statutory order and billing records as required under Indian law.</li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              3. Data Sharing &amp; Third Parties
-            </h2>
-            <p>
-              We do not sell your personal information, and we do not run
-              third-party advertising trackers or analytics pixels. Your name,
-              phone number, and delivery address are shared only with the
-              assigned delivery partner (e.g. Rapido Parcel or courier carrier)
-              strictly to complete your delivery, and stored securely on our
-              hosting and database infrastructure (Vercel &amp; Supabase).
-            </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              4. Data Protection, Essential Security Cookies &amp; Retention
-            </h2>
-            <p>
-              All traffic uses HTTPS encryption with strict Content-Security-Policy
-              and HSTS headers. When you accept our Privacy Policy, we store a
-              strictly essential, cryptographically signed HttpOnly security cookie
-              (<code>ayurswift_consent</code>) to verify genuine shoppers and block
-              automated bot/DDoS attacks — we never set advertising or tracking
-              cookies. Public order lookups mask your phone number and street
-              address. Order details are retained only as long as needed for
-              delivery support and applicable Indian bookkeeping/tax compliance.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              5. Your Rights &amp; Data Erasure (India DPDP Act)
-            </h2>
-            <p>
-              You can clear locally saved device addresses anytime inside{' '}
-              <strong>Account → Store &amp; Privacy</strong>, or request erasure
-              of your personal details on completed/cancelled orders directly
-              from the Account panel or by emailing{' '}
-              <a
-                href="mailto:ayurswift.care@gmail.com"
-                className="text-[#0C831F] font-semibold underline"
-              >
-                ayurswift.care@gmail.com
-              </a>
-              . Upon verification of your Order ID and registered mobile number,
-              your name, phone, and address will be permanently anonymized on our
-              servers.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              6. Age Requirement
-            </h2>
-            <p>
-              AyurSwift is intended solely for customers aged 18 years and older
-              located in India. We do not knowingly collect personal data from
-              individuals under 18.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-gray-950 text-base mb-1">
-              7. Contact &amp; Grievance Officer
-            </h2>
-            <p>
-              For privacy questions, security disclosures, or data deletion
-              requests, contact us at{' '}
-              <a
-                href="mailto:ayurswift.care@gmail.com"
-                className="text-[#0C831F] font-semibold underline"
-              >
-                ayurswift.care@gmail.com
-              </a>{' '}
-              or WhatsApp helpline <strong>+91 96247 66242</strong>.
-            </p>
-          </div>
+        <section className="space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            1. Exact Information We Collect
+          </h2>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong>Order &amp; Delivery Details:</strong> Full name, 10-digit mobile number,
+              street address, landmark, city, and 6-digit PIN code.
+            </li>
+            <li>
+              <strong>Optional GPS Location Pin:</strong> Only if you explicitly tap{' '}
+              <em>&ldquo;Pin My Exact GPS Location&rdquo;</em> or grant browser location permission,
+              we capture your exact latitude/longitude coordinates strictly to guide local riders to
+              your doorstep.
+            </li>
+            <li>
+              <strong>Payment Verification Reference:</strong> Only the UPI UTR/Transaction ID you
+              submit to confirm payment. <strong>We NEVER collect, see, or store</strong> your UPI
+              PIN, bank password, debit/credit card number, or CVV.
+            </li>
+            <li>
+              <strong>On-Device Preferences:</strong> Cart items, wishlist, recently viewed
+              products, and saved addresses are stored locally on your device for instant loading.
+            </li>
+          </ul>
         </section>
 
-        <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-          <Link href="/terms" className="text-[#0C831F] font-bold hover:underline">
-            View Terms &amp; Refund Policy →
+        <section className="space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            2. Strict Purpose Limitation &amp; Zero Data Selling
+          </h2>
+          <p>
+            Your personal data is used <strong>strictly</strong> to: (a) pack and deliver your
+            orders, (b) generate official GST Tax Invoices / Retail Cash Memos, (c) verify UPI
+            payments and prevent fraud, and (d) send live order status updates.{' '}
+            <strong>
+              AyurSwift NEVER sells, rents, or trades your phone number, address, or health purchase
+              history to third-party advertisers or data brokers.
+            </strong>
+          </p>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            3. Controlled Third-Party Sharing
+          </h2>
+          <p>
+            We share only the minimum required delivery details (name, phone, drop address/GPS pin)
+            with trusted logistics partners (such as local Bhavnagar delivery riders, Rapido Parcel,
+            or All-India courier partners) solely to complete delivery. Our cloud infrastructure
+            runs on encrypted, industry-standard providers (Vercel &amp; Supabase in Mumbai, India
+            region).
+          </p>
+        </section>
+
+        <section className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            4. Security Architecture &amp; Safeguards
+          </h2>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>All traffic is enforced over <strong>HTTPS / TLS encryption</strong> with HSTS.</li>
+            <li>
+              Strict Content Security Policy (CSP), anti-bot checkout verification, and API rate
+              limiting protect against unauthorized scraping and abuse.
+            </li>
+            <li>
+              Administrative access is protected by encrypted HttpOnly sessions, 2FA/Passkey
+              controls, and strict allowlisting.
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            5. Your Rights &amp; 1-Tap Data Deletion (DPDP Act)
+          </h2>
+          <p>
+            You have the right to access, correct, withdraw consent for, or permanently erase your
+            personal profile data at any time. You can clear your saved data directly from{' '}
+            <strong>Profile → Store &amp; Privacy</strong> inside the app (which invokes our
+            automated erasure endpoint). Statutory GST/accounting invoice records are retained only
+            for the legally mandated tax period under Indian law.
+          </p>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
+          <h2 className="text-base sm:text-lg font-bold text-[#134E3A]">
+            6. Permissions, Children&apos;s Privacy &amp; Grievance Officer
+          </h2>
+          <p>
+            Location and Notification permissions are optional and can be revoked anytime in your
+            device or browser settings. AyurSwift does not knowingly collect personal data from
+            children under 18 without parental consent.
+          </p>
+          <p className="text-xs text-[#5C5346]">
+            <strong>Data Protection &amp; Grievance Contact:</strong> AyurSwift Privacy Desk,
+            Bhavnagar, Gujarat — 364001. Reach us via the official WhatsApp Desk on{' '}
+            <Link href="/" className="text-[#134E3A] font-semibold underline">
+              www.ayurswift.in
+            </Link>
+            .
+          </p>
+        </section>
+
+        <div className="pt-4 border-t border-[#EFEAE0] flex items-center justify-between text-xs text-[#5C5346]">
+          <Link href="/terms" className="text-[#134E3A] font-bold hover:underline">
+            Read Terms &amp; Refund Policy →
           </Link>
-          <span>AyurSwift • Bhavnagar, Gujarat</span>
+          <span>© 2026 AyurSwift</span>
         </div>
       </div>
     </main>
