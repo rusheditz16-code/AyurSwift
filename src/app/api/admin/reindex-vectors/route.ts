@@ -26,24 +26,25 @@ export async function POST(request: NextRequest) {
 
   const { data: rows, error } = await supabase
     .from('products')
-    .select('id, name, brand, category, description, pack_size, active_ingredients')
+    .select('id, name, brand, category, form, pack_size, indications, composition')
     .eq('is_live', true)
     .limit(200);
 
   if (error || !rows) {
-    return NextResponse.json({ error: 'Failed to load products.' }, { status: 500 });
+    return NextResponse.json({ error: error?.message || 'Failed to load products.' }, { status: 500 });
   }
 
   let indexed = 0;
   for (const row of rows) {
+    const desc = [row.form, row.indications, row.composition].filter(Boolean).join(' • ');
     const text = buildProductEmbeddingText({
       id: row.id,
       name: row.name,
       brand: row.brand,
       category: row.category,
-      description: row.description,
+      description: desc || null,
       packSize: row.pack_size,
-      activeIngredients: Array.isArray(row.active_ingredients) ? row.active_ingredients : null,
+      activeIngredients: null,
     });
     const vector = await generateTextEmbedding(text, 'RETRIEVAL_DOCUMENT').catch(() => null);
     if (!vector) continue;
