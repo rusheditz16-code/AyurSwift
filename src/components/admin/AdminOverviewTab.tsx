@@ -869,11 +869,36 @@ export function AdminOverviewTab({
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-gray-900">Unmet Customer Searches (0 Results)</h3>
-            <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
-              What to Stock Next
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-gray-900">Unmet Customer Searches &amp; AI Vector Search</h3>
+            <button
+              type="button"
+              onClick={async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                const orig = btn.textContent;
+                btn.textContent = 'Syncing AI Vectors...';
+                try {
+                  const res = await fetch('/api/admin/reindex-vectors', { method: 'POST' });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok) {
+                    btn.textContent = `Synced ${data.indexed ?? 0}/${data.total ?? 0} SKUs ✓`;
+                  } else {
+                    btn.textContent = data.error || 'Sync failed';
+                  }
+                } catch {
+                  btn.textContent = 'Network error';
+                } finally {
+                  window.setTimeout(() => {
+                    btn.disabled = false;
+                    if (orig) btn.textContent = orig;
+                  }, 4500);
+                }
+              }}
+              className="px-2.5 py-1 rounded-full bg-[#134E3A] hover:bg-[#0D3A2B] text-white text-[10.5px] font-extrabold transition cursor-pointer disabled:opacity-60"
+            >
+              Sync AI Vector Search
+            </button>
           </div>
           {(() => {
             const zeroSearches = loadZeroResultSearches().slice(0, 6);
