@@ -1,26 +1,41 @@
 import type { MetadataRoute } from 'next';
+import { getCachedPublicCatalog } from '@/lib/catalogCache';
+import { INITIAL_PRODUCTS } from '@/lib/initialData';
 
-const LAST_MODIFIED = new Date('2026-12-10T00:00:00.000Z');
+const SITE_URL = 'https://www.ayurswift.in';
+const LAST_MODIFIED = new Date('2026-12-15T00:00:00.000Z');
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const catalogResult = await getCachedPublicCatalog().catch(() => null);
+  const products = catalogResult?.products ?? INITIAL_PRODUCTS.filter((p) => p.isLive);
+
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: 'https://www.ayurswift.in/',
+      url: `${SITE_URL}/`,
       lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 1,
     },
     {
-      url: 'https://www.ayurswift.in/privacy',
+      url: `${SITE_URL}/privacy`,
       lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
     {
-      url: 'https://www.ayurswift.in/terms',
+      url: `${SITE_URL}/terms`,
       lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
   ];
+
+  const productRoutes: MetadataRoute.Sitemap = products.slice(0, 200).map((p) => ({
+    url: `${SITE_URL}/product/${encodeURIComponent(p.id)}`,
+    lastModified: LAST_MODIFIED,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
+
+  return [...staticRoutes, ...productRoutes];
 }
