@@ -237,7 +237,6 @@ export function CartDrawer({
   const [riderTip, setRiderTip] = useState<number>(0);
   const [orderNotes, setOrderNotes] = useState<string>('');
   const [scheduledDate, setScheduledDate] = useState<string>('');
-  const [referralCode, setReferralCode] = useState<string>('');
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [gpsStatus, setGpsStatus] = useState<string>('');
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
@@ -722,7 +721,6 @@ export function CartDrawer({
         orderNotes.trim() ? `Note: ${orderNotes.trim()}` : '',
         scheduledDate ? `Scheduled: ${scheduledDate}` : '',
         riderTip > 0 ? `Rider Tip: ₹${riderTip}` : '',
-        referralCode.trim() ? `Ref: ${referralCode.trim().toUpperCase()}` : '',
       ]
         .filter(Boolean)
         .join(' | ');
@@ -1334,27 +1332,15 @@ export function CartDrawer({
                       />
                     </div>
 
-                    {/* Future-Date Delivery Picker & Referral Code */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Schedule future date</label>
-                        <input
-                          type="date"
-                          value={scheduledDate}
-                          onChange={(e) => setScheduledDate(e.target.value)}
-                          className="w-full px-2 py-1 text-[11px] rounded-lg border border-gray-200"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Referral code (Give ₹50)</label>
-                        <input
-                          type="text"
-                          value={referralCode}
-                          onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                          placeholder="AYURXXXX"
-                          className="w-full px-2 py-1 text-[11px] rounded-lg border border-gray-200 uppercase"
-                        />
-                      </div>
+                    {/* Future-Date Delivery Picker */}
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Schedule future date (optional)</label>
+                      <input
+                        type="date"
+                        value={scheduledDate}
+                        onChange={(e) => setScheduledDate(e.target.value)}
+                        className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-gray-200"
+                      />
                     </div>
                   </div>
                   <div className="text-[10.5px] text-gray-500 pt-0.5">

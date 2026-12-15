@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { generateReferralCode, getCustomerStreakBadge } from '@/lib/customerPrefs';
+import { getCustomerStreakBadge } from '@/lib/customerPrefs';
 import {
   X,
   PhoneCall,
@@ -351,37 +351,18 @@ export function AccountModal({
         <div className="p-4 sm:p-5 space-y-4 text-xs text-gray-700 overflow-y-auto overscroll-contain thin-scrollbar flex-1 bg-[#F8F6F1]">
           {activeTab === 'TRACKING' ? (
             <div className="space-y-3.5">
-              {/* Milestone Streak & Referral Program */}
+              {/* Milestone Streak Badge */}
               {(() => {
                 const deliveredCount = orders.filter((o) => o.orderStatus !== 'CANCELLED').length;
                 const streak = getCustomerStreakBadge(deliveredCount);
-                const refPhone = orders[0]?.customerPhone || '9999999999';
-                const refCode = generateReferralCode(refPhone);
                 return (
-                  <div className="p-3 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#FEF3C7]/60 border border-[#A7F3D0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${streak.toneClass}`}>
-                          {streak.title}
-                        </span>
-                        <span className="text-[10.5px] font-bold text-[#065F46]">
-                          {streak.multiplierText}
-                        </span>
-                      </div>
-                      <p className="text-[11px] font-semibold text-gray-800">
-                        Give ₹50, Get ₹50 • Your Code: <strong className="font-mono text-[#0C831F]">{refCode}</strong>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const msg = `Order authentic Ayurvedic products on AyurSwift with my code ${refCode} and get ₹50 off! https://www.ayurswift.in`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-[#0C831F] text-white text-[11px] font-extrabold hover:bg-[#096B18] transition shrink-0 cursor-pointer"
-                    >
-                      Invite on WhatsApp
-                    </button>
+                  <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] flex items-center justify-between gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full border text-[10.5px] font-extrabold ${streak.toneClass}`}>
+                      {streak.title}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#134E3A]">
+                      {streak.multiplierText}
+                    </span>
                   </div>
                 );
               })()}
