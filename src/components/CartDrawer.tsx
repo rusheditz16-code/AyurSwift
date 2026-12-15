@@ -1908,12 +1908,12 @@ export function CartDrawer({
                 </div>
               </button>
             ) : checkoutStep < 3 ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-stretch gap-2">
                 {checkoutStep > 1 && (
                   <button
                     type="button"
                     onClick={() => setCheckoutStep((prev) => (prev === 3 ? 2 : 1))}
-                    className="px-4 py-3 rounded-2xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0"
+                    className="h-11 px-3.5 rounded-xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0 flex items-center justify-center"
                   >
                     ← Back
                   </button>
@@ -1921,27 +1921,27 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={() => setCheckoutStep((prev) => (prev === 1 ? 2 : 3))}
-                  className="flex-1 bg-[#0C831F] hover:bg-[#096B19] text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+                  className="flex-1 h-11 bg-[#134E3A] hover:bg-[#0D3A2B] text-white rounded-xl px-3.5 flex items-center justify-between transition-all shadow-md shadow-[#134E3A]/20 active:scale-[0.98] cursor-pointer"
                 >
-                  <div className="text-left leading-tight">
-                    <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
-                    <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                  <div className="text-left leading-none">
+                    <div className="text-sm font-extrabold tabular-nums">₹{grandTotal}</div>
+                    <div className="text-[9px] font-semibold text-emerald-100 uppercase tracking-wider mt-0.5">
                       STEP {checkoutStep} OF 3
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-sm">
+                  <div className="flex items-center gap-1 font-extrabold text-xs sm:text-sm">
                     <span>{checkoutStep === 1 ? 'Next: Bill & Offers' : 'Next: Address & Pay'}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </button>
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-2">
+                <div className="flex items-stretch gap-2">
                   <button
                     type="button"
                     onClick={() => setCheckoutStep(2)}
-                    className="px-4 py-3 rounded-2xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0"
+                    className="h-11 px-3.5 rounded-xl border border-gray-300 bg-white text-gray-800 font-extrabold text-xs hover:bg-gray-50 transition cursor-pointer shrink-0 flex items-center justify-center"
                   >
                     ← Back
                   </button>
@@ -1949,17 +1949,17 @@ export function CartDrawer({
                     type="submit"
                     form="ayurswift-checkout-form"
                     disabled={isSubmitting}
-                    className="flex-1 bg-[#0C831F] hover:bg-[#096B19] disabled:opacity-60 text-white rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-lg shadow-[#0C831F]/25 active:scale-[0.98] cursor-pointer"
+                    className="flex-1 h-11 bg-[#134E3A] hover:bg-[#0D3A2B] disabled:opacity-60 text-white rounded-xl px-3.5 flex items-center justify-between transition-all shadow-md shadow-[#134E3A]/20 active:scale-[0.98] cursor-pointer"
                   >
-                    <div className="text-left leading-tight">
-                      <div className="text-base font-extrabold tabular-nums">₹{grandTotal}</div>
-                      <div className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">
+                    <div className="text-left leading-none">
+                      <div className="text-sm font-extrabold tabular-nums">₹{grandTotal}</div>
+                      <div className="text-[9px] font-semibold text-emerald-100 uppercase tracking-wider mt-0.5">
                         PAY VIA {paymentMethod}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 font-extrabold text-sm">
+                    <div className="flex items-center gap-1 font-extrabold text-xs sm:text-sm">
                       <span>{isSubmitting ? 'Confirming...' : 'Place Order'}</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </button>
                 </div>
