@@ -157,6 +157,11 @@ export default function PrivacyPolicyPage() {
             <div>
               <strong>Registered Operations:</strong> Bhavnagar, Gujarat — 364001, India
             </div>
+            <div className="pt-0.5">
+              <Link href="/grievance" className="text-[#134E3A] font-bold underline">
+                File or Track a Grievance / Data Request →
+              </Link>
+            </div>
           </div>
         </section>
 

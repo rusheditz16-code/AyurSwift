@@ -206,7 +206,10 @@ export default function TermsPage() {
               <strong>Registered Operations:</strong> Bhavnagar, Gujarat — 364001, India
             </div>
             <div className="text-[11px] text-[#5C5346] pt-0.5">
-              All genuine grievances are acknowledged within 48 hours and resolved within 15 days.
+              All genuine grievances are acknowledged automatically with a Ticket ID and resolved within 15 days.{' '}
+              <Link href="/grievance" className="text-[#134E3A] font-bold underline">
+                Open Automated Grievance Portal →
+              </Link>
             </div>
           </div>
         </section>

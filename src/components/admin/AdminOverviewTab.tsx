@@ -924,6 +924,118 @@ export function AdminOverviewTab({
           })()}
         </div>
       </div>
+
+      {/* Automated Grievance Officer Queue */}
+      <GrievanceAdminQueue />
+    </div>
+  );
+}
+
+interface AdminGrievanceRow {
+  id: string;
+  order_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  issue_type: string;
+  description: string;
+  status: string;
+  created_at: string;
+}
+
+function GrievanceAdminQueue() {
+  const [tickets, setTickets] = useState<AdminGrievanceRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/admin/grievances')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active) return;
+        setTickets(Array.isArray(d?.grievances) ? d.grievances : []);
+        setLoaded(true);
+      })
+      .catch(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const markResolved = async (id: string) => {
+    const res = await fetch('/api/admin/grievances', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        status: 'RESOLVED',
+        resolutionNote: 'Resolved by AyurSwift Grievance Officer.',
+      }),
+    });
+    if (res.ok) {
+      setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'RESOLVED' } : t)));
+    }
+  };
+
+  if (!loaded) return null;
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-extrabold text-gray-900">
+          Automated Grievance Officer Queue ({tickets.filter((t) => t.status !== 'RESOLVED').length} Open)
+        </h3>
+        <a
+          href="/grievance"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-bold text-[#134E3A] hover:underline"
+        >
+          Open Public Portal →
+        </a>
+      </div>
+      {tickets.length === 0 ? (
+        <p className="text-xs text-gray-500">No grievance tickets filed yet. All customer complaints auto-acknowledge with a Ticket ID.</p>
+      ) : (
+        <div className="space-y-2">
+          {tickets.slice(0, 8).map((t) => (
+            <div key={t.id} className="p-2.5 rounded-xl bg-gray-50 border border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <div className="font-bold text-gray-900">
+                  <span className="font-mono text-[#134E3A]">{t.id}</span> • {t.customer_name} ({t.issue_type})
+                </div>
+                <p className="text-[11px] text-gray-600 truncate max-w-md">{t.description}</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={`https://wa.me/91${t.customer_phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                    `Namaste ${t.customer_name}, regarding your AyurSwift Grievance Ticket #${t.id}: `
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-gray-800 text-[10.5px] font-bold hover:bg-gray-100"
+                >
+                  WhatsApp
+                </a>
+                {t.status !== 'RESOLVED' ? (
+                  <button
+                    type="button"
+                    onClick={() => markResolved(t.id)}
+                    className="px-2.5 py-1 rounded-lg bg-[#134E3A] text-white text-[10.5px] font-bold hover:bg-[#0D3A2B] cursor-pointer"
+                  >
+                    Mark Resolved
+                  </button>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                    RESOLVED
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
