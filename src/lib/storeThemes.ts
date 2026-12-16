@@ -51,7 +51,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'all',
     tabLabel: 'All',
-    eyebrow: 'ROYAL AYURVEDIC APOTHECARY',
+    eyebrow: 'AYURSWIFT APOTHECARY',
     headline: 'Authentic Ayurvedic Wellness',
     subheadline: '100% genuine sealed packs • Fast Bhavnagar slots & All-India delivery',
     isDarkHeader: false,
@@ -86,7 +86,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'skin',
     tabLabel: 'Skin & Hair',
-    eyebrow: 'KUMKUMADI ROSE • GLOW RITUALS',
+    eyebrow: 'SKIN & HAIR CARE',
     headline: 'Radiant Skin, Face & Hair Care',
     subheadline: 'Face washes, Haldi-Chandan, Rose Water, Henna & herbal shampoos',
     isDarkHeader: false,
@@ -121,7 +121,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'grooming',
     tabLabel: 'Bath & Deo',
-    eyebrow: 'ROYAL INDIGO • FRESHNESS & GROOMING',
+    eyebrow: 'BATH, DEO & GROOMING',
     headline: 'Luxury Deodorants, Bath & Oral Care',
     subheadline: 'Long-lasting body sprays, Neem-Haldi bath soaps & herbal oral hygiene',
     isDarkHeader: true,
@@ -156,7 +156,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'vitamins',
     tabLabel: 'Tonics & Care',
-    eyebrow: 'SAFFRON KESARI • DAILY VITALITY',
+    eyebrow: 'TONICS & DAILY VITALITY',
     headline: 'Herbal Tonics, Vitamins & Energy',
     subheadline: 'Brahmi, Shankhpushpi, Iron-Calcium syrups, Moringa, Jamun & Karela',
     isDarkHeader: false,
@@ -191,7 +191,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'winter',
     tabLabel: 'Cold & Flu',
-    eyebrow: 'ALPINE SAPPHIRE • BREATHE EASY',
+    eyebrow: 'COLD, COUGH & IMMUNITY',
     headline: 'Fast Cough, Cold & Throat Relief',
     subheadline: 'Tulsi-Ardusa cough syrups, honey-vasaka remedies & instant inhalers',
     isDarkHeader: false,
@@ -226,7 +226,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'pain',
     tabLabel: 'Pain Relief',
-    eyebrow: 'THERAPEUTIC WARMTH • DEEP RELIEF',
+    eyebrow: 'JOINT & MUSCLE RELIEF',
     headline: 'Instant Joint, Back & Muscle Comfort',
     subheadline: 'Fast-acting pain sprays, Ayurvedic massage oils & strong herbal balms',
     isDarkHeader: false,
@@ -261,7 +261,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'digestion',
     tabLabel: 'Digestion',
-    eyebrow: 'FRESH PUDINA JADE • COOL GUT CARE',
+    eyebrow: 'DIGESTION & GUT CARE',
     headline: 'Cooling Acidity & Digestive Relief',
     subheadline: 'Natural Sat-Isabgol husk, Pudina pearls & Nimbu Masala Sodacool',
     isDarkHeader: false,
@@ -296,7 +296,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'deals',
     tabLabel: 'Top Deals',
-    eyebrow: 'IMPERIAL SAVINGS • UP TO 80% OFF',
+    eyebrow: 'TOP DEALS • UP TO 80% OFF',
     headline: 'Mega Value & Super Saver Zone',
     subheadline: 'Highest verified MRP discounts across authentic sealed packs',
     isDarkHeader: true,
