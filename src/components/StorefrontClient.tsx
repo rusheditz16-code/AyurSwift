@@ -19,7 +19,6 @@ import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
 import { MobileFirstImpressionStrip } from '@/components/MobileFirstImpressionStrip';
-import { triggerHaptic } from '@/lib/haptics';
 import { TopBrandsRail } from '@/components/TopBrandsRail';
 import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
 import type {
@@ -1158,34 +1157,8 @@ export function StorefrontClient({
         updated = [...currentCart, { product, quantity: 1 }];
       }
       saveCart(updated);
-      triggerHaptic('light');
     },
     [saveCart, showToast]
-  );
-
-  const handleAddCombo = useCallback(
-    (comboItems: Product[]) => {
-      const currentCart = [...cartRef.current];
-      let addedCount = 0;
-      for (const product of comboItems) {
-        if (!product.isLive || product.stockQuantity <= 0) continue;
-        const idx = currentCart.findIndex((i) => i.product.id === product.id);
-        if (idx >= 0) {
-          if (currentCart[idx].quantity < product.stockQuantity) {
-            currentCart[idx] = { product, quantity: currentCart[idx].quantity + 1 };
-            addedCount++;
-          }
-        } else {
-          currentCart.push({ product, quantity: 1 });
-          addedCount++;
-        }
-      }
-      if (addedCount > 0) {
-        saveCart(currentCart);
-        triggerHaptic('success');
-      }
-    },
-    [saveCart]
   );
 
   const handleBuyNow = useCallback(
@@ -1207,7 +1180,6 @@ export function StorefrontClient({
 
   const handleUpdateQuantity = useCallback(
     (productId: string, quantity: number) => {
-      triggerHaptic('light');
       const currentCart = cartRef.current;
       if (quantity <= 0) {
         saveCart(currentCart.filter((item) => item.product.id !== productId));
@@ -1717,16 +1689,13 @@ export function StorefrontClient({
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 flex-1 w-full space-y-5 sm:space-y-8">
-        {/* Mobile-First Trust Strip, Symptom Quick-Chips & 1-Tap Saver Combo */}
+        {/* Mobile-First Trust Strip & Symptom Quick-Chips */}
         <MobileFirstImpressionStrip
           activeTheme={activeTheme}
           activeThemeId={activeThemeId}
-          products={products}
           nextSlotCountdown={nextSlotCountdown}
           cityFreeDeliveryAbove={settings.cityFreeDeliveryAbove}
-          cartQuantityById={cartQuantityById}
           onSelectTheme={handleSelectTheme}
-          onAddCombo={handleAddCombo}
           onOpenLocationModal={() => setIsLocationModalOpen(true)}
         />
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
