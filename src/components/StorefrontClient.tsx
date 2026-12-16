@@ -19,6 +19,8 @@ import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
 import { MobileFirstImpressionStrip } from '@/components/MobileFirstImpressionStrip';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { AyurConciergeDrawer } from '@/components/AyurConciergeDrawer';
 import { TopBrandsRail } from '@/components/TopBrandsRail';
 import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
 import type {
@@ -1161,6 +1163,38 @@ export function StorefrontClient({
     [saveCart, showToast]
   );
 
+  const repeatLastOrderItems = useMemo(() => {
+    if (recentOrders.length === 0) return [];
+    const lastOrder = recentOrders[0];
+    return lastOrder.items
+      .map((it) => products.find((p) => p.id === it.productId && p.isLive && p.stockQuantity > 0))
+      .filter((p): p is Product => Boolean(p));
+  }, [recentOrders, products]);
+
+  const handleAddMultipleToCart = useCallback(
+    (itemsToAdd: Product[]) => {
+      const currentCart = [...cartRef.current];
+      let addedCount = 0;
+      for (const product of itemsToAdd) {
+        if (!product.isLive || product.stockQuantity <= 0) continue;
+        const idx = currentCart.findIndex((i) => i.product.id === product.id);
+        if (idx >= 0) {
+          if (currentCart[idx].quantity < product.stockQuantity) {
+            currentCart[idx] = { product, quantity: currentCart[idx].quantity + 1 };
+            addedCount++;
+          }
+        } else {
+          currentCart.push({ product, quantity: 1 });
+          addedCount++;
+        }
+      }
+      if (addedCount > 0) {
+        saveCart(currentCart);
+      }
+    },
+    [saveCart]
+  );
+
   const handleBuyNow = useCallback(
     (product: Product) => {
       if (!product.isLive || product.stockQuantity <= 0) {
@@ -1649,6 +1683,7 @@ export function StorefrontClient({
       </Suspense>
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
+      <PullToRefresh onRefresh={() => syncLiveCatalog(true, true)} />
       <AppInstallAndPermissionGate />
       <Header
         cart={cart}
@@ -1698,6 +1733,39 @@ export function StorefrontClient({
           onSelectTheme={handleSelectTheme}
           onOpenLocationModal={() => setIsLocationModalOpen(true)}
         />
+
+        {/* 1-Tap Repeat Last Order Concierge Card (Returning Customers Only) */}
+        {repeatLastOrderItems.length > 0 && cart.length === 0 && activeThemeId === 'all' && (
+          <div className="rounded-2xl border border-[#D8CEBC] bg-gradient-to-r from-[#FAF6EC] via-white to-[#ECF4F1] p-3 shadow-[0_6px_20px_rgba(15,81,50,0.06)] flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-black uppercase tracking-wider text-[#0F5132]">
+                1-Tap Repeat Last Order
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-gray-900 truncate">
+                {repeatLastOrderItems.map((p) => p.name.split(' ')[0]).slice(0, 3).join(', ')}
+                {repeatLastOrderItems.length > 3 ? ` +${repeatLastOrderItems.length - 3} more` : ''}
+              </div>
+              <div className="text-[11px] font-bold text-gray-500">
+                {repeatLastOrderItems.length} authentic{' '}
+                {repeatLastOrderItems.length === 1 ? 'item' : 'items'} • ₹
+                {repeatLastOrderItems.reduce((s, p) => s + p.sellingPrice, 0)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                handleAddMultipleToCart(repeatLastOrderItems);
+                openCart(true);
+              }}
+              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#0F5132] hover:bg-[#0A3A23] text-white text-xs font-extrabold shadow-xs active:scale-95 transition-all cursor-pointer"
+            >
+              <span>
+                Reorder ₹{repeatLastOrderItems.reduce((s, p) => s + p.sellingPrice, 0)}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
         {cart.length > 0 && !isCartOpen && (
           <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] shadow-[0_6px_24px_rgba(19,78,58,0.05)] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2721,6 +2789,15 @@ export function StorefrontClient({
           <span>Profile</span>
         </button>
       </nav>
+
+      {/* Luxury Floating AI Wellness Concierge */}
+      <AyurConciergeDrawer
+        products={products}
+        cartQuantityById={cartQuantityById}
+        hasFloatingCartBar={cart.length > 0 && !isCartOpen}
+        onAddProducts={handleAddMultipleToCart}
+        onViewDetails={handleViewDetails}
+      />
 
       {/* Signature Apothecary Seal Trust Strip */}
       <section aria-label="AyurSwift Apothecary Guarantee" className="max-w-7xl mx-auto px-3 sm:px-5 mt-10">
