@@ -279,42 +279,29 @@ export function filterProductsForTheme(products: Product[], themeId: StoreThemeI
   }
 
   return products.filter((p) => {
-    const text = `${p.name} ${p.category} ${p.indications} ${p.composition} ${p.form}`.toLowerCase();
+    const cat = p.category.toLowerCase();
     switch (themeId) {
       case 'winter':
-        return (
-          p.category.toLowerCase().includes('immunity') ||
-          p.category.toLowerCase().includes('cold') ||
-          /\b(cough|kof|cold|tulsi|ardusa|inhaler|inhelar|sudocoff|throat|honey|balm)\b/.test(text)
-        );
+        return cat.includes('immunity') || cat.includes('cold');
       case 'skin':
         return (
-          p.category.toLowerCase().includes('skin') ||
-          p.category.toLowerCase().includes('face') ||
-          p.category.toLowerCase().includes('deodorant') ||
-          p.category.toLowerCase().includes('hair') ||
-          p.category.toLowerCase().includes('bath') ||
-          p.category.toLowerCase().includes('soap') ||
-          p.category.toLowerCase().includes('personal') ||
-          /\b(soap|face\s*wash|scrub|shampoo|lotion|rose|aloe|neem|charcoal|ubtan|shikakai|aritha|antifungal|deo|body\s*spray)\b/.test(
-            text
-          )
+          cat.includes('skin') ||
+          cat.includes('face') ||
+          cat.includes('deodorant') ||
+          cat.includes('hair') ||
+          cat.includes('bath') ||
+          cat.includes('soap') ||
+          cat.includes('personal')
         );
       case 'pain':
-        return (
-          p.category.toLowerCase().includes('pain') ||
-          p.category.toLowerCase().includes('joint') ||
-          (/\b(balm|pain|diclo|spray|oil|headache|joint|muscle)\b/.test(text) &&
-            !/\b(body\s*spray|deo|deodorant)\b/.test(text))
-        );
+        return cat.includes('pain') || cat.includes('joint');
       case 'digestion':
         return (
-          p.category.toLowerCase().includes('digestion') ||
-          p.category.toLowerCase().includes('vitamin') ||
-          p.category.toLowerCase().includes('liver') ||
-          /\b(pudina|isabgol|soda|acidity|gas|digestion|glucose|glucolade|vitalux|iron|haematinic|calcium|brahmi|shankhpushpi|energy)\b/.test(
-            text
-          )
+          cat.includes('digestion') ||
+          cat.includes('acidity') ||
+          cat.includes('diabetes') ||
+          cat.includes('vitamin') ||
+          cat.includes('liver')
         );
       default:
         return true;
