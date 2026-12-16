@@ -1207,6 +1207,7 @@ export function StorefrontClient({
 
   const handleUpdateQuantity = useCallback(
     (productId: string, quantity: number) => {
+      triggerHaptic('light');
       const currentCart = cartRef.current;
       if (quantity <= 0) {
         saveCart(currentCart.filter((item) => item.product.id !== productId));
