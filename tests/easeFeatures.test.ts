@@ -124,7 +124,7 @@ test('autoSuggestProductMetadata infers accurate category, form, actives, and do
   assert.match(cough.composition, /Vasaka/);
 
   const soap = autoSuggestProductMetadata('J Fresh Haldi & Chandan Soap', 'J Fresh', '100 g');
-  assert.equal(soap.category, 'Skin & Hair');
+  assert.equal(soap.category, 'Bath & Soaps');
   assert.match(soap.composition, /Haldi/);
   assert.match(soap.composition, /Chandan/);
   assert.match(soap.dosage, /lather gently/i);

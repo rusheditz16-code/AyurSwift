@@ -1,11 +1,18 @@
 export type ProductCategory = 
   | 'Joint & Muscle Pain'
-  | 'Digestion & Acidity'
   | 'Immunity & Cold'
-  | 'Skin & Hair'
+  | 'Digestion & Acidity'
   | 'Vitamins & Supplements'
+  | 'Diabetes & Herbal Care'
+  | 'Skin Care'
+  | 'Hair Care'
+  | 'Bath & Soaps'
+  | 'Oral Care'
+  | 'Personal Care'
+  | 'Value Combos'
+  | 'Liver & Detox'
   | 'Daily Wellness'
-  | 'Liver & Detox';
+  | 'Skin & Hair';
 
 export type BrandName = 
   | 'Dabur'

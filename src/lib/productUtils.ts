@@ -104,12 +104,18 @@ export function isBrandFilterable(brand: string): boolean {
   return !PLACEHOLDER_BRAND_PATTERNS.some((rx) => rx.test(trimmed));
 }
 
-const CANONICAL_CATEGORIES = [
+export const CANONICAL_CATEGORIES = [
   'Joint & Muscle Pain',
-  'Digestion & Acidity',
   'Immunity & Cold',
-  'Skin & Hair',
+  'Digestion & Acidity',
   'Vitamins & Supplements',
+  'Diabetes & Herbal Care',
+  'Skin Care',
+  'Hair Care',
+  'Bath & Soaps',
+  'Oral Care',
+  'Personal Care',
+  'Value Combos',
   'Liver & Detox',
   'Daily Wellness',
 ];
@@ -274,7 +280,13 @@ export function autoSuggestProductMetadata(
   let category = 'Daily Wellness';
   let indications = 'Daily Ayurvedic wellness and family care';
 
-  if (/\b(cough|kof|ardusa|tulsi|cold|inhaler|inhelar|sudocoff|throat)\b/i.test(combined)) {
+  if (/\bcombo\b|\bpack of\s*[2-9]\d*/i.test(combined)) {
+    category = 'Value Combos';
+    indications = 'Value combo pack for complete daily family wellness and savings';
+  } else if (/\b(toothpaste|toothbrush|dentist|dental|vajradanti|oral)\b/i.test(combined)) {
+    category = 'Oral Care';
+    indications = 'Complete daily oral & dental hygiene care for strong teeth and healthy gums';
+  } else if (/\b(cough|kof|ardusa|tulsi|cold|inhaler|inhelar|sudocoff|throat)\b/i.test(combined)) {
     category = 'Immunity & Cold';
     indications = 'Relieves cough, sore throat, nasal congestion, and seasonal cold';
   } else if (/\b(balm|pain|diclo|ortho|moov|joint|muscle|spray)\b/i.test(combined) && !/\b(body\s*spray|deo|deodorant)\b/i.test(combined)) {
@@ -283,20 +295,30 @@ export function autoSuggestProductMetadata(
   } else if (/\b(isabgol|pudina|soda|acidity|gas|digestion|constipation|churna|triphala|hing)\b/i.test(combined)) {
     category = 'Digestion & Acidity';
     indications = 'Supports smooth digestion and relieves acidity, gas, bloating, and indigestion';
-  } else if (/\b(soap|face\s*wash|scrub|shampoo|lotion|rose\s*water|aloe|aloevera|antifungal|clocip|leezole|deo|deodorant|body\s*spray|oil)\b/i.test(combined)) {
-    category = 'Skin & Hair';
-    if (/\bshampoo\b/i.test(combined)) {
-      indications = 'Cleanses scalp gently, strengthens roots, and promotes healthy lustrous hair';
-    } else if (/\b(face\s*wash|scrub)\b/i.test(combined)) {
+  } else if (/\b(jamun|karela|bitter\s*gourd|diabet|sugar|madhunashini)\b/i.test(combined)) {
+    category = 'Diabetes & Herbal Care';
+    indications = 'Traditional Ayurvedic herbal powder supporting healthy blood sugar & metabolism';
+  } else if (/\b(deo|deodorant|body\s*spray|swabs|cotton)\b/i.test(combined)) {
+    category = 'Personal Care';
+    indications = /\b(swabs|cotton)\b/i.test(combined)
+      ? 'Gentle daily personal hygiene & grooming essential'
+      : 'Long-lasting all-day freshness and body odour protection';
+  } else if (/\bsoap\b/i.test(combined)) {
+    category = 'Bath & Soaps';
+    indications = 'Gently cleanses, refreshes, and nourishes skin naturally for daily bathing';
+  } else if (/\b(shampoo|bhringraj|shikakai|aritha|henna|methi|hair\s*oil)\b/i.test(combined)) {
+    category = 'Hair Care';
+    indications = 'Cleanses scalp gently, strengthens roots, and promotes healthy lustrous hair';
+  } else if (/\b(face\s*wash|scrub|lotion|cream|rose\s*water|aloe|aloevera|antifungal|clocip|leezole|multani|mitti|skin)\b/i.test(combined)) {
+    category = 'Skin Care';
+    if (/\b(face\s*wash|scrub)\b/i.test(combined)) {
       indications = 'Deeply cleanses pores, removes dirt & excess oil, and keeps skin fresh';
     } else if (/\b(antifungal|clocip|leezole)\b/i.test(combined)) {
       indications = 'Protects against fungal skin infections, sweat rash, itching, and irritation';
-    } else if (/\b(deo|deodorant|body\s*spray)\b/i.test(combined)) {
-      indications = 'Long-lasting all-day freshness and body odour protection';
     } else {
-      indications = 'Nourishes, cleanses, and protects skin naturally for daily hygiene';
+      indications = 'Nourishes, hydrates, and protects skin naturally for daily skincare';
     }
-  } else if (/\b(iron|haematinic|calcium|vitamin|glucose|glucolade|vitalux|brahmi|shankhpushpi|tonic|energy)\b/i.test(combined)) {
+  } else if (/\b(iron|haematinic|calcium|vitamin|glucose|glucolade|vitalux|brahmi|shankhpushpi|moringa|saragavapan|tonic|energy)\b/i.test(combined)) {
     category = 'Vitamins & Supplements';
     if (/\b(glucose|glucolade|vitalux|energy)\b/i.test(combined)) {
       indications = 'Instant energy replenishment, hydration, and fatigue recovery';
@@ -308,9 +330,6 @@ export function autoSuggestProductMetadata(
   } else if (/\b(liver|liv|detox)\b/i.test(combined)) {
     category = 'Liver & Detox';
     indications = 'Supports healthy liver function, metabolism, and natural detoxification';
-  } else if (/\b(toothpaste|toothbrush|dentist|dental|swabs|cotton)\b/i.test(combined)) {
-    category = 'Daily Wellness';
-    indications = 'Complete daily oral & personal hygiene care for the whole family';
   }
 
   const matchedActives = KNOWN_HERB_ACTIVES.filter((h) => h.regex.test(combined)).map(

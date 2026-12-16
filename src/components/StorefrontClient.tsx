@@ -104,6 +104,7 @@ import {
   SYMPTOM_RELIEF_PILLS,
 } from '@/lib/deliverySlots';
 import {
+  CANONICAL_CATEGORIES,
   normalizeProductMetadata,
   formatShortCategoryLabel,
   isBrandFilterable,
@@ -188,45 +189,99 @@ const CATEGORY_CARDS = [
     title: 'Joint & Pain',
     sub: 'Balms, oils & sprays',
     icon: Activity,
-    bg: 'bg-emerald-50',
-    iconColor: 'text-[#0C831F]',
-    border: 'border-emerald-200/80',
+    bg: 'bg-amber-50',
+    iconColor: 'text-amber-700',
+    border: 'border-amber-200/80',
+  },
+  {
+    id: 'Immunity & Cold',
+    title: 'Immunity & Cold',
+    sub: 'Cough syrups & inhalers',
+    icon: ShieldPlus,
+    bg: 'bg-sky-50',
+    iconColor: 'text-sky-700',
+    border: 'border-sky-200/80',
   },
   {
     id: 'Digestion & Acidity',
     title: 'Digestion',
-    sub: 'Churna, husk & pearls',
+    sub: 'Isabgol, pudina & soda',
     icon: Leaf,
     bg: 'bg-teal-50',
     iconColor: 'text-teal-700',
     border: 'border-teal-200/80',
   },
   {
-    id: 'Immunity & Cold',
-    title: 'Immunity',
-    sub: 'Chyawanprash & syrups',
-    icon: ShieldPlus,
-    bg: 'bg-amber-50',
-    iconColor: 'text-amber-700',
-    border: 'border-amber-200/80',
-  },
-  {
-    id: 'Skin & Hair',
-    title: 'Skin & Hair',
-    sub: 'Aloe gel, paste & oil',
-    icon: Sparkles,
-    bg: 'bg-emerald-50',
-    iconColor: 'text-[#0C831F]',
-    border: 'border-emerald-200/80',
-  },
-  {
     id: 'Vitamins & Supplements',
-    title: 'Vitamins',
-    sub: 'Iron, zinc & vitality',
+    title: 'Vitamins & Energy',
+    sub: 'Iron, calcium & glucose',
     icon: HeartPulse,
     bg: 'bg-rose-50',
     iconColor: 'text-rose-700',
     border: 'border-rose-200/80',
+  },
+  {
+    id: 'Diabetes & Herbal Care',
+    title: 'Herbal & Diabetes',
+    sub: 'Jamun & karela powders',
+    icon: Leaf,
+    bg: 'bg-emerald-50',
+    iconColor: 'text-emerald-700',
+    border: 'border-emerald-200/80',
+  },
+  {
+    id: 'Skin Care',
+    title: 'Skin Care',
+    sub: 'Face wash, aloe & creams',
+    icon: Sparkles,
+    bg: 'bg-pink-50',
+    iconColor: 'text-pink-700',
+    border: 'border-pink-200/80',
+  },
+  {
+    id: 'Hair Care',
+    title: 'Hair Care',
+    sub: 'Shampoo, henna & herbs',
+    icon: Droplets,
+    bg: 'bg-purple-50',
+    iconColor: 'text-purple-700',
+    border: 'border-purple-200/80',
+  },
+  {
+    id: 'Bath & Soaps',
+    title: 'Bath & Soaps',
+    sub: 'Neem, haldi & herbal soaps',
+    icon: Sparkles,
+    bg: 'bg-lime-50',
+    iconColor: 'text-lime-700',
+    border: 'border-lime-200/80',
+  },
+  {
+    id: 'Oral Care',
+    title: 'Oral Care',
+    sub: 'Toothpaste & toothbrushes',
+    icon: CheckCircle2,
+    bg: 'bg-cyan-50',
+    iconColor: 'text-cyan-700',
+    border: 'border-cyan-200/80',
+  },
+  {
+    id: 'Personal Care',
+    title: 'Personal Care',
+    sub: 'Deodorants & daily hygiene',
+    icon: Package,
+    bg: 'bg-indigo-50',
+    iconColor: 'text-indigo-700',
+    border: 'border-indigo-200/80',
+  },
+  {
+    id: 'Value Combos',
+    title: 'Value Combos',
+    sub: 'Family saver bundles',
+    icon: Zap,
+    bg: 'bg-yellow-50',
+    iconColor: 'text-yellow-700',
+    border: 'border-yellow-200/80',
   },
   {
     id: 'Liver & Detox',
@@ -242,9 +297,9 @@ const CATEGORY_CARDS = [
     title: 'Daily Wellness',
     sub: 'Revitalizers & churna',
     icon: HeartPulse,
-    bg: 'bg-sky-50',
-    iconColor: 'text-sky-700',
-    border: 'border-sky-200/80',
+    bg: 'bg-emerald-50',
+    iconColor: 'text-[#0C831F]',
+    border: 'border-emerald-200/80',
   },
 ];
 
@@ -781,10 +836,17 @@ export function StorefrontClient({
     [products]
   );
 
-  const availableCategories = useMemo(
-    () => Array.from(new Set(inStockProducts.map((p) => p.category))),
-    [inStockProducts]
-  );
+  const availableCategories = useMemo(() => {
+    const present = Array.from(new Set(inStockProducts.map((p) => p.category)));
+    return present.sort((a, b) => {
+      const idxA = CANONICAL_CATEGORIES.indexOf(a);
+      const idxB = CANONICAL_CATEGORIES.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b);
+    });
+  }, [inStockProducts]);
 
   const availableBrands = useMemo(
     () => Array.from(new Set(inStockProducts.map((p) => p.brand))).filter(isBrandFilterable),
@@ -1735,7 +1797,7 @@ export function StorefrontClient({
                 id="health-concern-heading"
                 className="font-extrabold text-sm sm:text-[15px] text-[#181B18] tracking-tight"
               >
-                Shop by Concern
+                Shop by Category
               </h2>
               <button
                 type="button"
@@ -2218,6 +2280,85 @@ export function StorefrontClient({
                   Request on WhatsApp
                 </button>
               </div>
+            </div>
+          ) : !isFilterActive && activeThemeId === 'all' && sortBy === 'FEATURED' && visibleCategoryCards.length > 1 ? (
+            <div ref={catalogGridRef} className="space-y-8">
+              {visibleCategoryCards.map((cat, catIdx) => {
+                const catProducts = filteredProducts.filter(
+                  (p) => p.category.toLowerCase() === cat.id.toLowerCase()
+                );
+                if (catProducts.length === 0) return null;
+                const Icon = cat.icon;
+                const previewProducts = catProducts.slice(0, 4);
+                const hasMore = catProducts.length > 4;
+
+                return (
+                  <div
+                    key={cat.id}
+                    className="space-y-3 pt-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EFEAE0]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`w-8 h-8 rounded-xl ${cat.bg} border ${cat.border} ${cat.iconColor} flex items-center justify-center shrink-0`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-extrabold text-sm sm:text-base text-[#181B18] tracking-tight truncate">
+                              {cat.id}
+                            </h3>
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DAC6] text-[#5C5346] tabular-nums shrink-0">
+                              {catProducts.length}
+                            </span>
+                          </div>
+                          {cat.sub && (
+                            <p className="text-[11px] text-[#5C5346] font-medium truncate">
+                              {cat.sub}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectCategory(cat.id, 'zoom');
+                          scrollToCatalog();
+                        }}
+                        className={`text-xs font-extrabold inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-transparent hover:border-[#E5DAC6] hover:bg-white transition-all cursor-pointer shrink-0 ${activeTheme.stageEyebrowClass}`}
+                      >
+                        <span>{hasMore ? `View all ${catProducts.length}` : 'Explore'}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                      {previewProducts.map((product, idx) => {
+                        const qty = cartQuantityById.get(product.id) ?? 0;
+                        return (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            quantityInCart={qty}
+                            onAddToCart={handleAddToCart}
+                            onUpdateQuantity={handleUpdateQuantity}
+                            onViewDetails={handleViewDetails}
+                            onBuyNow={handleBuyNow}
+                            dispatchType={activeDispatchType}
+                            priority={catIdx === 0 && idx < 4}
+                            theme={activeTheme}
+                            isWishlisted={wishlistIds.includes(product.id)}
+                            onToggleWishlist={handleToggleWishlist}
+                            onShareProduct={handleShareProduct}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="space-y-5">

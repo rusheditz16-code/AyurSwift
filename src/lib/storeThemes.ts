@@ -290,7 +290,12 @@ export function filterProductsForTheme(products: Product[], themeId: StoreThemeI
       case 'skin':
         return (
           p.category.toLowerCase().includes('skin') ||
+          p.category.toLowerCase().includes('face') ||
+          p.category.toLowerCase().includes('deodorant') ||
           p.category.toLowerCase().includes('hair') ||
+          p.category.toLowerCase().includes('bath') ||
+          p.category.toLowerCase().includes('soap') ||
+          p.category.toLowerCase().includes('personal') ||
           /\b(soap|face\s*wash|scrub|shampoo|lotion|rose|aloe|neem|charcoal|ubtan|shikakai|aritha|antifungal|deo|body\s*spray)\b/.test(
             text
           )

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { X, Upload, Plus, TrendingUp, Loader2, Eye, EyeOff, Sparkles } from 'lucide-react';
-import { autoSuggestProductMetadata, inferAccurateProductForm } from '@/lib/productUtils';
+import { autoSuggestProductMetadata, CANONICAL_CATEGORIES, inferAccurateProductForm } from '@/lib/productUtils';
 import { Product } from '@/types';
 
 const PRESET_BRANDS = [
@@ -18,15 +18,7 @@ const PRESET_BRANDS = [
   'Charak',
 ];
 
-const PRESET_CATEGORIES = [
-  'Joint & Muscle Pain',
-  'Digestion & Acidity',
-  'Immunity & Cold',
-  'Skin & Hair',
-  'Vitamins & Supplements',
-  'Liver & Detox',
-  'Daily Wellness',
-];
+const PRESET_CATEGORIES = CANONICAL_CATEGORIES;
 
 interface AdminProductDrawerProps {
   isOpen: boolean;
