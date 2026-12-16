@@ -255,11 +255,11 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-right select-none"
+            className="pointer-events-none absolute inset-x-0 top-0 h-40 sm:inset-0 sm:h-full w-full object-cover object-center sm:object-right opacity-85 sm:opacity-100 select-none"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/20 sm:bg-gradient-to-r sm:from-black/55 sm:via-black/20 sm:to-transparent"
           />
         </>
       )}
@@ -267,18 +267,18 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
 
       <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
         {/* Compact Blinkit-Plus Zone Title Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
+        <div className="flex items-start sm:items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <div
-              className={`animate-cat-text-reveal inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.13em] ${theme.stageEyebrowClass}`}
+              className={`animate-cat-text-reveal inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.12em] ${theme.stageEyebrowClass}`}
             >
-              <Sparkles className="w-3 h-3" />
-              <span>{theme.eyebrow}</span>
+              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span className="truncate">{theme.eyebrow}</span>
               <span>•</span>
-              <span>{products.length} items</span>
+              <span className="shrink-0">{products.length} items</span>
             </div>
             <h1
-              className={`animate-cat-text-reveal text-lg sm:text-2xl font-black tracking-tight leading-tight ${theme.stageTitleClass}`}
+              className={`animate-cat-text-reveal text-base sm:text-2xl font-black tracking-tight leading-snug sm:leading-tight ${theme.stageTitleClass}`}
             >
               {theme.headline}
             </h1>
@@ -289,7 +289,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             </p>
           </div>
 
-          <div className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0">
+          <div className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
             {theme.stageHighlightPill && (
               <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide text-white/95 border border-white/25 bg-black/25 backdrop-blur-xs shadow-2xs">
                 <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
@@ -299,15 +299,15 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             <button
               type="button"
               onClick={onExploreAll}
-              className={`tap-spring inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer ${theme.accentBadgeClass}`}
+              className={`tap-spring inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${theme.accentBadgeClass}`}
             >
               <span>See All ({products.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </button>
             <button
               type="button"
               onClick={onResetTheme}
-              className="tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-white/25 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs transition-[transform,background-color] duration-150 cursor-pointer"
+              className="hidden sm:inline-flex tap-spring items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-white/25 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs transition-[transform,background-color] duration-150 cursor-pointer"
               title="Return to All Ayurvedic Classic view"
             >
               <RotateCcw className="w-3 h-3" />
@@ -316,9 +316,9 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
           </div>
         </div>
 
-        {/* Compact 6-Column Visual Showcase Tiles */}
+        {/* Mobile: Smooth Horizontal Swipe Rail | Desktop: 6-Column Visual Showcase */}
         {featuredTiles.length > 0 && (
-          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
+          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2.5 pb-1 -mx-1 px-1 lg:grid lg:grid-cols-6 lg:overflow-visible lg:pb-0 lg:mx-0 lg:px-0">
             {featuredTiles.map((product, idx) => {
               const photo =
                 (product.images && product.images.find((u) => isVerifiedProductImageUrl(u))) ||
@@ -335,7 +335,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                 <div
                   key={`zone-tile-${theme.id}-${product.id}`}
                   style={{ animationDelay: `${idx * 14}ms` }}
-                  className={`${tileAnimCls} rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-1.5 sm:p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-150 hover:-translate-y-0.5`}
+                  className={`${tileAnimCls} w-[132px] sm:w-[152px] shrink-0 snap-start lg:w-auto rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-150 hover:-translate-y-0.5`}
                 >
                   <button
                     type="button"
