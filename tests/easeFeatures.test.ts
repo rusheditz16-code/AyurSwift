@@ -141,7 +141,7 @@ test('autoSuggestProductMetadata infers accurate category, form, actives, and do
 });
 
 test('STORE_THEMES and filterProductsForTheme scope products accurately across mood zones', () => {
-  assert.equal(STORE_THEMES.length, 6);
+  assert.equal(STORE_THEMES.length, 8);
 
   const catalog: Product[] = [
     makeProduct({ id: 'w1', name: 'Kofjit Herbal Cough Syrup', category: 'Immunity & Cold', mrp: 100, sellingPrice: 35 }),

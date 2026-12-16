@@ -129,6 +129,8 @@ const THEME_VISUAL_ACCENTS: Record<
   pain: { accentHex: '#B45309', glowRgba: 'rgba(180, 83, 9, 0.25)', motif: 'warmth' },
   digestion: { accentHex: '#059669', glowRgba: 'rgba(5, 150, 105, 0.25)', motif: 'mint' },
   deals: { accentHex: '#D97706', glowRgba: 'rgba(250, 204, 21, 0.3)', motif: 'festive' },
+  grooming: { accentHex: '#C9A25B', glowRgba: 'rgba(201, 162, 91, 0.28)', motif: 'festive' },
+  vitamins: { accentHex: '#134E3A', glowRgba: 'rgba(19, 78, 58, 0.28)', motif: 'leaves' },
 };
 
 function getCategoryVisualAccent(catName: string): {
@@ -837,13 +839,17 @@ export function StorefrontClient({
   );
 
   const availableCategories = useMemo(() => {
+    const counts: Record<string, number> = {};
+    inStockProducts.forEach((p) => {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    });
     const present = Array.from(new Set(inStockProducts.map((p) => p.category)));
     return present.sort((a, b) => {
+      const diff = (counts[b] || 0) - (counts[a] || 0);
+      if (diff !== 0) return diff;
       const idxA = CANONICAL_CATEGORIES.indexOf(a);
       const idxB = CANONICAL_CATEGORIES.indexOf(b);
       if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
       return a.localeCompare(b);
     });
   }, [inStockProducts]);

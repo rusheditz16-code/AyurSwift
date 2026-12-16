@@ -2,8 +2,10 @@ import { Product } from '@/types';
 
 export type StoreThemeId =
   | 'all'
-  | 'winter'
   | 'skin'
+  | 'grooming'
+  | 'vitamins'
+  | 'winter'
   | 'pain'
   | 'digestion'
   | 'deals';
@@ -256,6 +258,76 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     navBottomActiveClass: 'text-[#FACC15]',
     motif: 'festive',
   },
+  {
+    id: 'grooming',
+    tabLabel: 'Bath & Deo',
+    eyebrow: 'LUXURY GROOMING & FRAGRANCES',
+    headline: 'Obsidian Grooming & Bath',
+    subheadline: 'Signature deodorants, herbal bath soaps & daily freshness essentials.',
+    isDarkHeader: true,
+    headerBgClass: 'bg-gradient-to-b from-[#0E1318] via-[#17212B] to-[#1F2C38]',
+    headerBorderClass: 'border-[#C9A25B]/30',
+    navStripBgClass: 'bg-[#0E1318]/90',
+    activeTabBarClass: 'bg-[#C9A25B]',
+    activeTabTextClass: 'text-[#F5DFA8]',
+    inactiveTabTextClass: 'text-slate-300/80 hover:text-white',
+    pageBgClass: 'bg-[#F8F6F1]',
+    stageBgClass: 'bg-gradient-to-br from-[#121921] via-[#1B2632] to-[#0E141B]',
+    stageBorderClass: 'border-[#C9A25B]/35',
+    stageTitleClass: 'text-[#F5DFA8]',
+    stageEyebrowClass: 'text-[#C9A25B]',
+    stageSubtextClass: 'text-slate-200/85',
+    tileBgClass: 'bg-white/10 hover:bg-white/15',
+    tileBorderClass: 'border-[#C9A25B]/30',
+    tileTextClass: 'text-white',
+    tilePriceClass: 'text-[#F5DFA8]',
+    accentBadgeClass: 'bg-[#C9A25B] text-[#11161C]',
+    sectionBgClass: 'bg-gradient-to-r from-[#F7F4EE] via-white to-[#F2EFE8]',
+    sectionBorderClass: 'border-[#C9A25B]/35',
+    cardAccentClass: 'border-[#E6DFD3] hover:border-[#C9A25B]/70',
+    pillActiveClass: 'bg-[#17212B] border-[#17212B] ring-2 ring-[#C9A25B]/35 text-[#F5DFA8]',
+    ctaBtnClass: 'bg-[#17212B] hover:bg-[#0E1318] text-[#F5DFA8] border-[#0E1318]',
+    addBtnClass: 'bg-[#FAF7F0] hover:bg-[#17212B] text-[#17212B] hover:text-[#F5DFA8] border-[#C9A25B]/50 hover:border-[#17212B]',
+    brandTextClass: 'text-[#8C6A2B]',
+    navBottomBgClass: 'bg-[#121921]/95 border-[#C9A25B]/30 text-slate-200',
+    navBottomActiveClass: 'text-[#F5DFA8]',
+    motif: 'festive',
+  },
+  {
+    id: 'vitamins',
+    tabLabel: 'Tonics & Care',
+    eyebrow: 'ROYAL VITALITY & SUPPLEMENTS',
+    headline: 'Herbal Tonics & Vitality',
+    subheadline: 'Ayurvedic syrups, moringa, jamun, karela & daily energy formulas.',
+    isDarkHeader: true,
+    headerBgClass: 'bg-gradient-to-b from-[#0E3629] via-[#134E3A] to-[#1A634B]',
+    headerBorderClass: 'border-[#D4A13E]/35',
+    navStripBgClass: 'bg-[#0E3629]/90',
+    activeTabBarClass: 'bg-[#D4A13E]',
+    activeTabTextClass: 'text-[#FDE68A]',
+    inactiveTabTextClass: 'text-emerald-100/80 hover:text-white',
+    pageBgClass: 'bg-[#F9F6F0]',
+    stageBgClass: 'bg-gradient-to-br from-[#0E3629] via-[#134E3A] to-[#1F5E47]',
+    stageBorderClass: 'border-[#D4A13E]/40',
+    stageTitleClass: 'text-[#FDE68A]',
+    stageEyebrowClass: 'text-[#E7C271]',
+    stageSubtextClass: 'text-emerald-100/85',
+    tileBgClass: 'bg-white/10 hover:bg-white/15',
+    tileBorderClass: 'border-[#D4A13E]/30',
+    tileTextClass: 'text-white',
+    tilePriceClass: 'text-[#FDE68A]',
+    accentBadgeClass: 'bg-[#D4A13E] text-[#12261E]',
+    sectionBgClass: 'bg-gradient-to-r from-[#FAF6EC] via-white to-[#ECF4F1]',
+    sectionBorderClass: 'border-[#D4A13E]/35',
+    cardAccentClass: 'border-[#E6DFD3] hover:border-[#134E3A]/60',
+    pillActiveClass: 'bg-[#134E3A] border-[#134E3A] ring-2 ring-[#D4A13E]/35 text-[#FDE68A]',
+    ctaBtnClass: 'bg-[#134E3A] hover:bg-[#0D3A2B] text-[#FDE68A] border-[#0D3A2B]',
+    addBtnClass: 'bg-[#ECF4F1] hover:bg-[#134E3A] text-[#134E3A] hover:text-[#FDE68A] border-[#134E3A]/40 hover:border-[#134E3A]',
+    brandTextClass: 'text-[#134E3A]',
+    navBottomBgClass: 'bg-[#0E3629]/95 border-[#D4A13E]/30 text-emerald-100',
+    navBottomActiveClass: 'text-[#FDE68A]',
+    motif: 'leaves',
+  },
 ];
 
 export function getStoreTheme(id: StoreThemeId): StoreThemeConfig {
@@ -287,11 +359,21 @@ export function filterProductsForTheme(products: Product[], themeId: StoreThemeI
         return (
           cat.includes('skin') ||
           cat.includes('face') ||
+          cat.includes('hair')
+        );
+      case 'grooming':
+        return (
           cat.includes('deodorant') ||
-          cat.includes('hair') ||
           cat.includes('bath') ||
           cat.includes('soap') ||
+          cat.includes('oral') ||
           cat.includes('personal')
+        );
+      case 'vitamins':
+        return (
+          cat.includes('vitamin') ||
+          cat.includes('diabetes') ||
+          cat.includes('supplement')
         );
       case 'pain':
         return cat.includes('pain') || cat.includes('joint');
@@ -299,8 +381,6 @@ export function filterProductsForTheme(products: Product[], themeId: StoreThemeI
         return (
           cat.includes('digestion') ||
           cat.includes('acidity') ||
-          cat.includes('diabetes') ||
-          cat.includes('vitamin') ||
           cat.includes('liver')
         );
       default:

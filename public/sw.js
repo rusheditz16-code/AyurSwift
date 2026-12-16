@@ -1,7 +1,7 @@
 /* AyurSwift Service Worker — Instant App Shell, Immutable Assets, Offline Fallback & Web Push */
 
 const IMG_CACHE_NAME = 'ayurswift-img-cache-v2';
-const SHELL_CACHE_NAME = 'ayurswift-shell-v33';
+const SHELL_CACHE_NAME = 'ayurswift-shell-v34';
 const MAX_CACHED_IMAGES = 200;
 const PREWARM_BRAND_ASSETS = [
   '/ayurswift-logo.png',
