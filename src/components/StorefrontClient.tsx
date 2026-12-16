@@ -123,14 +123,14 @@ const THEME_VISUAL_ACCENTS: Record<
   StoreThemeId,
   { accentHex: string; glowRgba: string; motif: StoreThemeConfig['motif'] }
 > = {
-  all: { accentHex: '#C9A25B', glowRgba: 'rgba(201, 162, 91, 0.28)', motif: 'leaves' },
-  winter: { accentHex: '#8EC5FF', glowRgba: 'rgba(142, 197, 255, 0.28)', motif: 'snow' },
-  skin: { accentHex: '#E8B4BC', glowRgba: 'rgba(232, 180, 188, 0.28)', motif: 'blossom' },
-  pain: { accentHex: '#F59E0B', glowRgba: 'rgba(245, 158, 11, 0.28)', motif: 'warmth' },
-  digestion: { accentHex: '#5EEAD4', glowRgba: 'rgba(94, 234, 212, 0.28)', motif: 'mint' },
-  deals: { accentHex: '#D97706', glowRgba: 'rgba(250, 204, 21, 0.3)', motif: 'festive' },
-  grooming: { accentHex: '#C9A25B', glowRgba: 'rgba(201, 162, 91, 0.28)', motif: 'festive' },
-  vitamins: { accentHex: '#F2C14E', glowRgba: 'rgba(242, 193, 78, 0.28)', motif: 'leaves' },
+  all: { accentHex: '#0F5132', glowRgba: 'rgba(15, 81, 50, 0.28)', motif: 'leaves' },
+  skin: { accentHex: '#BE185D', glowRgba: 'rgba(190, 24, 93, 0.28)', motif: 'blossom' },
+  grooming: { accentHex: '#E5C158', glowRgba: 'rgba(229, 193, 88, 0.28)', motif: 'festive' },
+  vitamins: { accentHex: '#D97706', glowRgba: 'rgba(217, 119, 6, 0.28)', motif: 'leaves' },
+  winter: { accentHex: '#0284C7', glowRgba: 'rgba(2, 132, 199, 0.28)', motif: 'snow' },
+  pain: { accentHex: '#EA580C', glowRgba: 'rgba(234, 88, 12, 0.28)', motif: 'warmth' },
+  digestion: { accentHex: '#059669', glowRgba: 'rgba(5, 150, 105, 0.28)', motif: 'mint' },
+  deals: { accentHex: '#EAB308', glowRgba: 'rgba(234, 179, 8, 0.30)', motif: 'festive' },
 };
 
 function getCategoryVisualAccent(catName: string): {
@@ -230,6 +230,24 @@ const CATEGORY_CARDS = [
     bg: 'bg-emerald-50',
     iconColor: 'text-emerald-700',
     border: 'border-emerald-200/80',
+  },
+  {
+    id: 'Face Wash & Scrubs',
+    title: 'Face Wash & Scrubs',
+    sub: 'Cleansers, scrubs & toners',
+    icon: Sparkles,
+    bg: 'bg-rose-50',
+    iconColor: 'text-rose-700',
+    border: 'border-rose-200/80',
+  },
+  {
+    id: 'Deodorants & Fragrances',
+    title: 'Deodorants & Sprays',
+    sub: 'Long-lasting body sprays',
+    icon: Droplets,
+    bg: 'bg-indigo-50',
+    iconColor: 'text-indigo-700',
+    border: 'border-indigo-200/80',
   },
   {
     id: 'Skin Care',
@@ -888,7 +906,9 @@ export function StorefrontClient({
           ...theme,
         };
       });
-    return [...presetCards, ...customCards];
+    return [...presetCards, ...customCards].sort(
+      (a, b) => (categoryCounts[b.id] || 0) - (categoryCounts[a.id] || 0)
+    );
   }, [availableCategories, categoryCounts]);
 
   const isFilterActive =
@@ -1891,25 +1911,25 @@ export function StorefrontClient({
             {(
               [
                 {
-                  id: 'winter',
-                  badge: 'SEASONAL CARE',
-                  title: 'Cold, Cough & Immunity',
-                  tone: 'from-[#E6F4FE] to-[#F4FAFF] border-[#BAE6FD] text-[#0C4A6E]',
-                  pill: 'bg-[#0284C7] text-white',
-                },
-                {
-                  id: 'pain',
-                  badge: 'FAST COMFORT',
-                  title: 'Pain & Joint Relief',
-                  tone: 'from-[#FEF6DB] to-[#FFFDF5] border-[#FDE68A] text-[#78350F]',
-                  pill: 'bg-[#B45309] text-white',
-                },
-                {
                   id: 'skin',
                   badge: 'BOTANICAL GLOW',
-                  title: 'Herbal Skin & Hair',
-                  tone: 'from-[#FFEFF4] to-[#FFF9FB] border-[#FBCFE8] text-[#831843]',
+                  title: 'Skin, Face & Hair Care',
+                  tone: 'from-[#FFE4EC] to-[#FFF9FB] border-[#FBCFE8] text-[#831843]',
                   pill: 'bg-[#BE185D] text-white',
+                },
+                {
+                  id: 'grooming',
+                  badge: 'LUXURY GROOMING',
+                  title: 'Bath Soaps, Deos & Oral',
+                  tone: 'from-[#0F172A] to-[#1E3252] border-[#E5C158]/40 text-[#FEF3C7]',
+                  pill: 'bg-[#E5C158] text-[#0F172A]',
+                },
+                {
+                  id: 'vitamins',
+                  badge: 'DAILY VITALITY',
+                  title: 'Herbal Tonics & Vitamins',
+                  tone: 'from-[#FEF0C4] to-[#FFFDF5] border-[#FDE68A] text-[#78350F]',
+                  pill: 'bg-[#D97706] text-white',
                 },
               ] as const
             ).map((col) => {
@@ -1984,7 +2004,7 @@ export function StorefrontClient({
             )}
 
             <CompactHorizontalShelf
-              title="Top Picks For Skin & Hair"
+              title="Top Picks For Skin, Face & Hair"
               products={productsByTheme.skin || []}
               cartQuantityById={cartQuantityById}
               deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
@@ -1996,26 +2016,38 @@ export function StorefrontClient({
             />
 
             <CompactHorizontalShelf
-              title="Top Picks For Cold & Immunity"
-              products={productsByTheme.winter || []}
+              title="Top Picks For Bath, Deos & Grooming"
+              products={productsByTheme.grooming || []}
+              cartQuantityById={cartQuantityById}
+              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onViewDetails={handleViewDetails}
+              onViewAll={() => handleSelectTheme('grooming')}
+              theme={activeTheme}
+            />
+
+            <CompactHorizontalShelf
+              title="Top Picks For Herbal Tonics & Vitality"
+              products={productsByTheme.vitamins || []}
+              cartQuantityById={cartQuantityById}
+              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onViewDetails={handleViewDetails}
+              onViewAll={() => handleSelectTheme('vitamins')}
+              theme={activeTheme}
+            />
+
+            <CompactHorizontalShelf
+              title="Top Picks For Cold, Pain & Digestion"
+              products={[...(productsByTheme.winter || []), ...painAndDigestionProducts]}
               cartQuantityById={cartQuantityById}
               deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
               onAddToCart={handleAddToCart}
               onUpdateQuantity={handleUpdateQuantity}
               onViewDetails={handleViewDetails}
               onViewAll={() => handleSelectTheme('winter')}
-              theme={activeTheme}
-            />
-
-            <CompactHorizontalShelf
-              title="Top Picks For Pain & Digestion"
-              products={painAndDigestionProducts}
-              cartQuantityById={cartQuantityById}
-              deliveryBadgeText={isLocal ? nextSlotCountdown.shortText : DELIVERY_PROMISE.courierTimeShort}
-              onAddToCart={handleAddToCart}
-              onUpdateQuantity={handleUpdateQuantity}
-              onViewDetails={handleViewDetails}
-              onViewAll={() => handleSelectTheme('pain')}
               theme={activeTheme}
             />
           </div>

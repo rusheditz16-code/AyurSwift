@@ -284,11 +284,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             <button
               type="button"
               onClick={onResetTheme}
-              className={`tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-[transform,background-color] duration-150 cursor-pointer ${
-                theme.isDarkHeader
-                  ? 'border-emerald-300/35 bg-white/10 text-white hover:bg-white/20'
-                  : 'border-black/10 bg-white/85 text-gray-800 hover:bg-white'
-              }`}
+              className="tap-spring inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-white/25 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xs transition-[transform,background-color] duration-150 cursor-pointer"
               title="Return to All Ayurvedic Classic view"
             >
               <RotateCcw className="w-3 h-3" />
@@ -364,11 +360,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                         ₹{product.sellingPrice}
                       </span>
                       {product.mrp > product.sellingPrice && (
-                        <span
-                          className={`hidden sm:inline ml-1 text-[9.5px] line-through tabular-nums ${
-                            theme.isDarkHeader ? 'text-white/60' : 'text-gray-400'
-                          }`}
-                        >
+                        <span className="hidden sm:inline ml-1 text-[9.5px] line-through tabular-nums text-gray-400">
                           ₹{product.mrp}
                         </span>
                       )}
@@ -378,11 +370,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                       <button
                         type="button"
                         onClick={() => onAddToCart(product)}
-                        className={`px-2 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-extrabold cursor-pointer transition-all active:scale-95 shrink-0 ${
-                          theme.isDarkHeader
-                            ? 'bg-[#FACC15] hover:bg-[#FDE047] text-[#1B2A21]'
-                            : theme.addBtnClass
-                        } border`}
+                        className={`px-2 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-extrabold cursor-pointer transition-all active:scale-95 shrink-0 border ${theme.addBtnClass}`}
                         aria-label={`Add ${product.name} to cart`}
                       >
                         +ADD

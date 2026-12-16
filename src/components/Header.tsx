@@ -21,13 +21,15 @@ import {
   Flame,
   Leaf,
   Mic,
+  Droplets,
+  HeartPulse,
 } from 'lucide-react';
 import { CartItem, DeliveryType, MerchantSettings, Product } from '@/types';
 import { DELIVERY_PROMISE, isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { NextSlotCountdownInfo } from '@/lib/deliverySlots';
 import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils';
 import { POPULAR_SYMPTOM_CHIPS, smartSearchProducts } from '@/lib/searchUtils';
-import { getStoreTheme, STORE_THEMES, StoreThemeId } from '@/lib/storeThemes';
+import { filterProductsForTheme, getStoreTheme, STORE_THEMES, StoreThemeId } from '@/lib/storeThemes';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 
 interface HeaderProps {
@@ -296,6 +298,20 @@ export function Header({
     return Array.from(new Set(inStock.map((p) => p.category)));
   }, [availableCategories, inStock]);
 
+  const orderedThemes = useMemo(() => {
+    const allTheme = STORE_THEMES.find((t) => t.id === 'all');
+    const dealsTheme = STORE_THEMES.find((t) => t.id === 'deals');
+    const categoryThemes = STORE_THEMES.filter((t) => t.id !== 'all' && t.id !== 'deals').sort(
+      (a, b) =>
+        filterProductsForTheme(inStock, b.id).length - filterProductsForTheme(inStock, a.id).length
+    );
+    return [
+      ...(allTheme ? [allTheme] : []),
+      ...categoryThemes,
+      ...(dealsTheme ? [dealsTheme] : []),
+    ];
+  }, [inStock]);
+
   const { matchedProducts, matchedCategories, matchedBrands } = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
@@ -327,15 +343,21 @@ export function Header({
       {/* Connected JioMart-Style Mode Switcher Tabs + Calm Utility Bar */}
       <div
         className={`w-full transition-colors duration-150 ${
-          isDark
-            ? 'bg-[#071E13] text-emerald-100'
+          activeThemeId === 'grooming'
+            ? 'bg-[#090F1C] text-amber-100'
+            : activeThemeId === 'deals'
+            ? 'bg-[#26050F] text-amber-100'
+            : activeThemeId === 'skin'
+            ? 'bg-[#701238] text-white'
+            : activeThemeId === 'vitamins'
+            ? 'bg-[#78350F] text-white'
             : activeThemeId === 'winter'
             ? 'bg-[#0C4A6E] text-white'
-            : activeThemeId === 'skin'
-            ? 'bg-[#831843] text-white'
             : activeThemeId === 'pain'
-            ? 'bg-[#78350F] text-white'
-            : 'bg-[#12261C] text-[#F4EDE1]'
+            ? 'bg-[#7C2D12] text-white'
+            : activeThemeId === 'digestion'
+            ? 'bg-[#064E3B] text-white'
+            : 'bg-[#0F3D29] text-[#F5EFE6]'
         }`}
       >
         <div className="max-w-7xl mx-auto px-2.5 sm:px-5 pt-1.5 flex items-end justify-between gap-3">
@@ -358,12 +380,14 @@ export function Header({
                   label: 'Ayurveda',
                   icon: Leaf,
                   isActive:
-                    activeThemeId === 'winter' ||
                     activeThemeId === 'skin' ||
+                    activeThemeId === 'grooming' ||
+                    activeThemeId === 'vitamins' ||
+                    activeThemeId === 'winter' ||
                     activeThemeId === 'pain' ||
                     activeThemeId === 'digestion',
                   onClick: () => {
-                    if (onSelectTheme) onSelectTheme('digestion');
+                    if (onSelectTheme) onSelectTheme(orderedThemes[1]?.id || 'skin');
                   },
                 },
                 {
@@ -934,15 +958,19 @@ export function Header({
               </>
             )}
 
-            {STORE_THEMES.map((themeItem) => {
+            {orderedThemes.map((themeItem) => {
               const isSelected = activeThemeId === themeItem.id;
               const IconComp =
                 themeItem.id === 'all'
                   ? LayoutGrid
-                  : themeItem.id === 'winter'
-                  ? Snowflake
                   : themeItem.id === 'skin'
                   ? Sparkles
+                  : themeItem.id === 'grooming'
+                  ? Droplets
+                  : themeItem.id === 'vitamins'
+                  ? HeartPulse
+                  : themeItem.id === 'winter'
+                  ? Snowflake
                   : themeItem.id === 'pain'
                   ? Flame
                   : themeItem.id === 'digestion'
