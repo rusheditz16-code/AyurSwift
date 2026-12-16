@@ -1066,6 +1066,38 @@ export function Header({
           </div>
         )}
       </nav>
+      {/* Subtle 2px theme-colored scroll progress hairline */}
+      <HeaderScrollHairline barClass={activeTheme.activeTabBarClass} />
     </header>
+  );
+}
+
+function HeaderScrollHairline({ barClass }: { barClass: string }) {
+  const [progress, setProgress] = React.useState(0);
+  React.useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+        setProgress(Math.min(1, Math.max(0, window.scrollY / max)));
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+  if (progress <= 0.01) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none h-[2px] w-full bg-black/[0.04] overflow-hidden">
+      <div
+        className={`h-full w-full origin-left transition-transform duration-75 ${barClass}`}
+        style={{ transform: `scaleX(${progress})` }}
+      />
+    </div>
   );
 }

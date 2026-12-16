@@ -18,6 +18,8 @@ import { CategoryFilter } from '@/components/CategoryFilter';
 import type { SortKey } from '@/components/CategoryFilter';
 import type { LocationInfo } from '@/components/LocationModal';
 import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
+import { MobileFirstImpressionStrip } from '@/components/MobileFirstImpressionStrip';
+import { triggerHaptic } from '@/lib/haptics';
 import { TopBrandsRail } from '@/components/TopBrandsRail';
 import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
 import type {
@@ -1156,8 +1158,34 @@ export function StorefrontClient({
         updated = [...currentCart, { product, quantity: 1 }];
       }
       saveCart(updated);
+      triggerHaptic('light');
     },
     [saveCart, showToast]
+  );
+
+  const handleAddCombo = useCallback(
+    (comboItems: Product[]) => {
+      const currentCart = [...cartRef.current];
+      let addedCount = 0;
+      for (const product of comboItems) {
+        if (!product.isLive || product.stockQuantity <= 0) continue;
+        const idx = currentCart.findIndex((i) => i.product.id === product.id);
+        if (idx >= 0) {
+          if (currentCart[idx].quantity < product.stockQuantity) {
+            currentCart[idx] = { product, quantity: currentCart[idx].quantity + 1 };
+            addedCount++;
+          }
+        } else {
+          currentCart.push({ product, quantity: 1 });
+          addedCount++;
+        }
+      }
+      if (addedCount > 0) {
+        saveCart(currentCart);
+        triggerHaptic('success');
+      }
+    },
+    [saveCart]
   );
 
   const handleBuyNow = useCallback(
@@ -1687,7 +1715,19 @@ export function StorefrontClient({
       />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-4 sm:pt-5 flex-1 w-full space-y-6 sm:space-y-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 flex-1 w-full space-y-5 sm:space-y-8">
+        {/* Mobile-First Trust Strip, Symptom Quick-Chips & 1-Tap Saver Combo */}
+        <MobileFirstImpressionStrip
+          activeTheme={activeTheme}
+          activeThemeId={activeThemeId}
+          products={products}
+          nextSlotCountdown={nextSlotCountdown}
+          cityFreeDeliveryAbove={settings.cityFreeDeliveryAbove}
+          cartQuantityById={cartQuantityById}
+          onSelectTheme={handleSelectTheme}
+          onAddCombo={handleAddCombo}
+          onOpenLocationModal={() => setIsLocationModalOpen(true)}
+        />
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
         {cart.length > 0 && !isCartOpen && (
           <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] shadow-[0_6px_24px_rgba(19,78,58,0.05)] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2593,8 +2633,15 @@ export function StorefrontClient({
                 </div>
 
                 <div className="text-left leading-tight min-w-0">
-                  <div className="font-extrabold text-sm tabular-nums truncate">
-                    {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
+                  <div className="flex items-center gap-1.5 font-extrabold text-sm tabular-nums truncate">
+                    <span>
+                      {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
+                    </span>
+                    {cartSavings > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[#FEF08A] text-[9.5px] font-black shrink-0">
+                        Saved ₹{cartSavings}
+                      </span>
+                    )}
                   </div>
                   <div className="text-[10.5px] text-emerald-100 font-semibold truncate">
                     {amountToMinOrder > 0
