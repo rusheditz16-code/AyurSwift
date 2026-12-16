@@ -123,14 +123,14 @@ const THEME_VISUAL_ACCENTS: Record<
   StoreThemeId,
   { accentHex: string; glowRgba: string; motif: StoreThemeConfig['motif'] }
 > = {
-  all: { accentHex: '#0C831F', glowRgba: 'rgba(12, 131, 31, 0.24)', motif: 'leaves' },
-  winter: { accentHex: '#0284C7', glowRgba: 'rgba(2, 132, 199, 0.26)', motif: 'snow' },
-  skin: { accentHex: '#BE185D', glowRgba: 'rgba(190, 24, 93, 0.24)', motif: 'blossom' },
-  pain: { accentHex: '#B45309', glowRgba: 'rgba(180, 83, 9, 0.25)', motif: 'warmth' },
-  digestion: { accentHex: '#059669', glowRgba: 'rgba(5, 150, 105, 0.25)', motif: 'mint' },
+  all: { accentHex: '#C9A25B', glowRgba: 'rgba(201, 162, 91, 0.28)', motif: 'leaves' },
+  winter: { accentHex: '#8EC5FF', glowRgba: 'rgba(142, 197, 255, 0.28)', motif: 'snow' },
+  skin: { accentHex: '#E8B4BC', glowRgba: 'rgba(232, 180, 188, 0.28)', motif: 'blossom' },
+  pain: { accentHex: '#F59E0B', glowRgba: 'rgba(245, 158, 11, 0.28)', motif: 'warmth' },
+  digestion: { accentHex: '#5EEAD4', glowRgba: 'rgba(94, 234, 212, 0.28)', motif: 'mint' },
   deals: { accentHex: '#D97706', glowRgba: 'rgba(250, 204, 21, 0.3)', motif: 'festive' },
   grooming: { accentHex: '#C9A25B', glowRgba: 'rgba(201, 162, 91, 0.28)', motif: 'festive' },
-  vitamins: { accentHex: '#134E3A', glowRgba: 'rgba(19, 78, 58, 0.28)', motif: 'leaves' },
+  vitamins: { accentHex: '#F2C14E', glowRgba: 'rgba(242, 193, 78, 0.28)', motif: 'leaves' },
 };
 
 function getCategoryVisualAccent(catName: string): {
