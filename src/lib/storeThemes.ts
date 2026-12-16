@@ -44,6 +44,8 @@ export interface StoreThemeConfig {
   brandTextClass: string;
   navBottomBgClass: string;
   navBottomActiveClass: string;
+  stageBgImage?: string;
+  stageHighlightPill?: string;
   motif: 'leaves' | 'snow' | 'blossom' | 'warmth' | 'mint' | 'festive';
 }
 
@@ -116,6 +118,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#BE185D]',
     navBottomBgClass: 'bg-[#FFF5F8]/95 border-[#FBCFE8]',
     navBottomActiveClass: 'text-[#BE185D]',
+    stageBgImage: '/themes/skin-stage.webp',
+    stageHighlightPill: '100% Herbal Glow • Authentic Care',
     motif: 'blossom',
   },
   {
@@ -151,6 +155,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#1E3A8A]',
     navBottomBgClass: 'bg-[#0C1424]/95 border-[#E5C158]/30 text-slate-200',
     navBottomActiveClass: 'text-[#FDE68A]',
+    stageBgImage: '/themes/grooming-stage.webp',
+    stageHighlightPill: 'Fresh Everyday Luxury • Sealed Packs',
     motif: 'festive',
   },
   {
@@ -186,6 +192,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#B45309]',
     navBottomBgClass: 'bg-[#FFFBEB]/95 border-[#FDE68A]',
     navBottomActiveClass: 'text-[#B45309]',
+    stageBgImage: '/themes/vitamins-stage.webp',
+    stageHighlightPill: 'Daily Vitality • 100% Natural',
     motif: 'leaves',
   },
   {
@@ -221,6 +229,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#0369A1]',
     navBottomBgClass: 'bg-[#F0F9FF]/95 border-[#BAE6FD]',
     navBottomActiveClass: 'text-[#0284C7]',
+    stageBgImage: '/themes/winter-stage.webp',
+    stageHighlightPill: 'Quick Immunity Boost • 100% Natural Relief',
     motif: 'snow',
   },
   {
@@ -256,6 +266,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#C2410C]',
     navBottomBgClass: 'bg-[#FFF7ED]/95 border-[#FED7AA]',
     navBottomActiveClass: 'text-[#C2410C]',
+    stageBgImage: '/themes/pain-stage.webp',
+    stageHighlightPill: 'Fast-Acting Herbal Relief',
     motif: 'warmth',
   },
   {
@@ -291,6 +303,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#047857]',
     navBottomBgClass: 'bg-[#F0FDF4]/95 border-[#BBF7D0]',
     navBottomActiveClass: 'text-[#047857]',
+    stageBgImage: '/themes/digestion-stage.webp',
+    stageHighlightPill: 'Cooling Gut & Acidity Care',
     motif: 'mint',
   },
   {
@@ -326,6 +340,8 @@ export const STORE_THEMES: StoreThemeConfig[] = [
     brandTextClass: 'text-[#991B1B]',
     navBottomBgClass: 'bg-[#380816]/95 border-[#FACC15]/30 text-rose-100',
     navBottomActiveClass: 'text-[#FACC15]',
+    stageBgImage: '/themes/deals-stage.webp',
+    stageHighlightPill: 'Verified MRP Savings • Up to 80% OFF',
     motif: 'festive',
   },
 ];

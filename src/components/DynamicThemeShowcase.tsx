@@ -246,6 +246,23 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
       aria-label={`${theme.headline} showcase`}
       className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-150 ${stageAnimCls}`}
     >
+      {theme.stageBgImage && (
+        <>
+          <img
+            src={theme.stageBgImage}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-right select-none"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent"
+          />
+        </>
+      )}
       <ThemeMotifBackdrop motif={theme.motif} />
 
       <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
@@ -273,6 +290,12 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
           </div>
 
           <div className="animate-cat-text-reveal flex items-center gap-1.5 shrink-0">
+            {theme.stageHighlightPill && (
+              <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide text-white/95 border border-white/25 bg-black/25 backdrop-blur-xs shadow-2xs">
+                <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+                <span>{theme.stageHighlightPill}</span>
+              </span>
+            )}
             <button
               type="button"
               onClick={onExploreAll}
