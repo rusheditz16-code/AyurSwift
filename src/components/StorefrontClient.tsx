@@ -1724,14 +1724,11 @@ export function StorefrontClient({
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 flex-1 w-full space-y-5 sm:space-y-8">
-        {/* Mobile-First Trust Strip & Symptom Quick-Chips */}
+        {/* Mobile-First Symptom Quick-Chips */}
         <MobileFirstImpressionStrip
           activeTheme={activeTheme}
           activeThemeId={activeThemeId}
-          nextSlotCountdown={nextSlotCountdown}
-          cityFreeDeliveryAbove={settings.cityFreeDeliveryAbove}
           onSelectTheme={handleSelectTheme}
-          onOpenLocationModal={() => setIsLocationModalOpen(true)}
         />
 
         {/* 1-Tap Repeat Last Order Concierge Card (Returning Customers Only) */}
