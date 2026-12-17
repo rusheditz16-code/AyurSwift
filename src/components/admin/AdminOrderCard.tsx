@@ -518,15 +518,15 @@ export function AdminOrderCard({
             </div>
           )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {nextStatus && nextLabel ? (
             <button
               type="button"
               onClick={() => onUpdateOrderStatus(order.id, nextStatus)}
-              className="flex-1 py-2 px-2.5 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
+              className="flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer shadow-xs"
             >
               <span>{nextLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           ) : (
             <select
@@ -534,7 +534,7 @@ export function AdminOrderCard({
               onChange={(e) =>
                 onUpdateOrderStatus(order.id, e.target.value as Order['orderStatus'])
               }
-              className={`flex-1 text-xs rounded-xl px-2.5 py-2 font-bold border focus:outline-none cursor-pointer ${
+              className={`flex-1 min-w-[110px] text-xs rounded-xl px-2.5 py-2 font-bold border focus:outline-none cursor-pointer ${
                 dark
                   ? 'bg-slate-900 border-slate-700 text-slate-200'
                   : 'bg-slate-50 border-slate-200 text-slate-800'
@@ -558,13 +558,13 @@ export function AdminOrderCard({
                   navigator.clipboard?.writeText(gpsPin).catch(() => {});
                 }}
                 title={`Copy exact GPS Pin (${gpsPin}) to paste directly into Rapido Drop Location`}
-                className={`py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1 transition-all cursor-pointer active:scale-95 border ${
+                className={`py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95 border ${
                   dark
                     ? 'bg-emerald-900/40 hover:bg-emerald-800/60 text-emerald-200 border-emerald-700/60'
                     : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
                 }`}
               >
-                <MapPin className="w-3.5 h-3.5" />
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span>GPS Pin</span>
               </button>
             );
@@ -574,7 +574,7 @@ export function AdminOrderCard({
             type="button"
             onClick={() => onCopyForRapido(order)}
             title="1-Click Copy Drop Details for Rapido"
-            className={`py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1 transition-all cursor-pointer active:scale-95 border ${
+            className={`py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95 border ${
               isCopied
                 ? 'bg-emerald-600 text-white border-emerald-600'
                 : dark
@@ -582,51 +582,31 @@ export function AdminOrderCard({
                 : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200'
             }`}
           >
-            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {isCopied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
             <span>{isCopied ? 'Copied' : 'Rapido'}</span>
           </button>
         </div>
 
-        {/* Secondary Row */}
-        <div className="flex items-center justify-between gap-1 pt-1">
-          <div className="flex items-center gap-1">
+        {/* Secondary Utility Row — Cleanly Wrapped Inside Card */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t ${
+            dark ? 'border-slate-800' : 'border-slate-100'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => onWhatsAppCustomer(order)}
               title="Send Stage-Aware WhatsApp Update"
-              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 dark
                   ? 'border-slate-800 bg-slate-900 text-emerald-400 hover:bg-slate-800'
                   : 'border-slate-200 bg-white text-emerald-700 hover:bg-emerald-50'
               }`}
             >
-              <MessageCircle className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3 shrink-0" />
               <span>WhatsApp</span>
             </button>
-
-            <div className="hidden sm:inline-flex items-center rounded-lg border border-emerald-500/25 overflow-hidden">
-              {(
-                [
-                  { label: 'Confirm', stage: 'PACKED' as const },
-                  { label: 'Out', stage: 'DISPATCHED' as const },
-                  { label: 'Done', stage: 'DELIVERED' as const },
-                ]
-              ).map((q) => (
-                <button
-                  key={q.stage}
-                  type="button"
-                  onClick={() => onWhatsAppCustomer(order, q.stage)}
-                  title={`Send "${q.label}" WhatsApp status message to ${order.customerName}`}
-                  className={`px-1.5 py-1 text-[9.5px] font-extrabold cursor-pointer transition-colors ${
-                    dark
-                      ? 'bg-slate-900 text-emerald-300 hover:bg-emerald-500/20'
-                      : 'bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100'
-                  }`}
-                >
-                  {q.label}
-                </button>
-              ))}
-            </div>
 
             <button
               type="button"
@@ -636,13 +616,13 @@ export function AdminOrderCard({
                   : onOpenBill(order, 'THERMAL')
               }
               title="1-Click Print Compact Bill on Epson TM-T88IV"
-              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 dark
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                   : 'border-emerald-200 bg-emerald-50 text-[#0C831F] hover:bg-emerald-100'
               }`}
             >
-              <Printer className="w-3 h-3" />
+              <Printer className="w-3 h-3 shrink-0" />
               <span>POS Print</span>
             </button>
 
