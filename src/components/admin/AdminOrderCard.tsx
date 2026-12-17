@@ -6,6 +6,7 @@ import {
   Receipt,
   Printer,
   Copy,
+  MapPin,
   Check,
   MessageCircle,
   Trash2,
@@ -16,6 +17,7 @@ import {
   StickyNote,
 } from 'lucide-react';
 import { Order } from '@/types';
+import { extractOrderGpsCoords } from '@/lib/adminStore';
 import { formatDeliverySlotForDisplay } from '@/lib/deliverySlots';
 
 interface AdminOrderCardProps {
@@ -545,6 +547,28 @@ export function AdminOrderCard({
               <option value="CANCELLED">Cancelled</option>
             </select>
           )}
+
+          {(() => {
+            const gpsPin = extractOrderGpsCoords(order);
+            if (!gpsPin) return null;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(gpsPin).catch(() => {});
+                }}
+                title={`Copy exact GPS Pin (${gpsPin}) to paste directly into Rapido Drop Location`}
+                className={`py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1 transition-all cursor-pointer active:scale-95 border ${
+                  dark
+                    ? 'bg-emerald-900/40 hover:bg-emerald-800/60 text-emerald-200 border-emerald-700/60'
+                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>GPS Pin</span>
+              </button>
+            );
+          })()}
 
           <button
             type="button"

@@ -112,12 +112,23 @@ export function generateSmartAdminWhatsAppUrl(
 }
 
 // Format Rapido drop info in 1 tap for rider dispatch
+export function extractOrderGpsCoords(order: Order): string | null {
+  const haystack = `${order.landmark || ''} ${order.deliveryAddress || ''}`;
+  const m = haystack.match(/(-?\d{1,2}\.\d{3,7})\s*,\s*(-?\d{1,3}\.\d{3,7})/);
+  if (!m) return null;
+  return `${m[1]}, ${m[2]}`;
+}
+
 export function formatRapidoDropText(order: Order): string {
   const cleanPhone = order.customerPhone.replace(/\D/g, '').slice(-10);
   const slotPart = order.deliverySlot ? `\nSlot: ${order.deliverySlot}` : '';
+  const gpsCoords = extractOrderGpsCoords(order);
+  const gpsPart = gpsCoords
+    ? `\nGPS Pin: ${gpsCoords}\nMap: https://maps.google.com/?q=${gpsCoords.replace(/\s+/g, '')}`
+    : '';
   return `Drop to: ${order.customerName}
 Phone: ${cleanPhone}${slotPart}
-Address: ${order.deliveryAddress}${order.landmark ? ', Landmark: ' + order.landmark : ''}, ${order.city} - ${order.pincode}
+Address: ${order.deliveryAddress}${order.landmark ? ', Landmark: ' + order.landmark : ''}, ${order.city} - ${order.pincode}${gpsPart}
 Order: ${order.id} | Collect: ${order.paymentMethod === 'COD' ? '₹' + order.totalAmount + ' (COD)' : 'PAID (UPI)'}`;
 }
 
