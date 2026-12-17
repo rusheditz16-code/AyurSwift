@@ -386,3 +386,80 @@ export function triggerSilkBotanicalAddToCart(options?: {
 
   window.requestAnimationFrame(animateFlight);
 }
+
+/**
+ * 1. Wishlist Heart "Gold Petal Pop" — rose-gold sparkles & tiny petals from tapped heart.
+ */
+export function triggerWishlistHeartBurst(): void {
+  if (typeof window === 'undefined' || prefersReducedMotion()) return;
+  if (!ensureCanvas()) return;
+  const now = performance.now();
+  const origin = lastPointerOrigin && now - lastPointerOrigin.ts < 850 ? lastPointerOrigin : null;
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? window.innerHeight / 2;
+  const roseGold = ['#E11D48', '#FB7185', '#D4AF37', '#F3E5AB'];
+
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+    const speed = 1.4 + Math.random() * 2.2;
+    particles.push({
+      type: i % 2 === 0 ? 'sparkle' : 'leaf',
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.6,
+      size: i % 2 === 0 ? 2.5 + Math.random() * 2 : 3.2 + Math.random() * 2,
+      alpha: 0.95,
+      decay: 0.022 + Math.random() * 0.01,
+      color: roseGold[i % roseGold.length],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.16,
+      drag: 0.95,
+    });
+  }
+  startLoop();
+}
+
+/**
+ * 2. Free-Delivery Unlock & Coupon Applied "Gold Celebration Burst".
+ */
+export function triggerGoldCelebrationBurst(x?: number, y?: number): void {
+  if (typeof window === 'undefined' || prefersReducedMotion()) return;
+  if (!ensureCanvas()) return;
+  const cx = x ?? window.innerWidth / 2;
+  const cy = y ?? window.innerHeight * 0.35;
+
+  for (let i = 0; i < 22; i++) {
+    const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.3;
+    const speed = 2.0 + Math.random() * 3.8;
+    const isLeaf = i % 3 === 0;
+    particles.push({
+      type: isLeaf ? 'leaf' : 'sparkle',
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.2,
+      size: isLeaf ? 4.2 + Math.random() * 3 : 2.8 + Math.random() * 2.4,
+      alpha: 0.98,
+      decay: 0.015 + Math.random() * 0.008,
+      color: isLeaf
+        ? LEAF_PALETTE[i % LEAF_PALETTE.length]
+        : GOLD_PALETTE[i % GOLD_PALETTE.length],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.14,
+      drag: 0.96,
+    });
+  }
+  startLoop();
+}
+
+/**
+ * 3. Order Placed "Apothecary Wax-Seal Celebration" — twin emerald & antique-gold showers.
+ */
+export function triggerOrderPlacedCelebration(): void {
+  if (typeof window === 'undefined' || prefersReducedMotion()) return;
+  triggerGoldCelebrationBurst(window.innerWidth * 0.35, window.innerHeight * 0.28);
+  window.setTimeout(() => {
+    triggerGoldCelebrationBurst(window.innerWidth * 0.65, window.innerHeight * 0.28);
+  }, 160);
+}

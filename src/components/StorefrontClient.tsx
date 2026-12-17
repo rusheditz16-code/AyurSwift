@@ -24,6 +24,8 @@ import { AyurConciergeDrawer } from '@/components/AyurConciergeDrawer';
 import {
   initSilkBotanicalTracker,
   triggerSilkBotanicalAddToCart,
+  triggerWishlistHeartBurst,
+  triggerOrderPlacedCelebration,
 } from '@/lib/silkBotanicalCartAnimation';
 import { TopBrandsRail } from '@/components/TopBrandsRail';
 import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
@@ -1108,9 +1110,11 @@ export function StorefrontClient({
 
   const handleToggleWishlist = useCallback((productId: string) => {
     setWishlistIds((prev) => {
-      const next = prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [productId, ...prev];
+      const adding = !prev.includes(productId);
+      if (adding) triggerWishlistHeartBurst();
+      const next = adding
+        ? [productId, ...prev]
+        : prev.filter((id) => id !== productId);
       saveIdListToStorage(WISHLIST_STORAGE_KEY, next);
       return next;
     });
@@ -1632,6 +1636,7 @@ export function StorefrontClient({
 
     setIsCartOpen(false);
     setActiveOrder(order);
+    triggerOrderPlacedCelebration();
     setRecentOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 10));
     syncLiveCatalog(true, true);
     void syncExistingPushForOrders([order.id], 'PLACED');

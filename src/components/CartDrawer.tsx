@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { triggerGoldCelebrationBurst } from '@/lib/silkBotanicalCartAnimation';
 import {
   X,
   Plus,
@@ -589,6 +590,9 @@ export function CartDrawer({
         const data = await res.json();
         setPromoCouponState(data);
         setAppliedCouponCode(data.valid && data.code ? data.code : '');
+        if (data.valid) {
+          triggerGoldCelebrationBurst();
+        }
       }
     } catch {
       setPromoCouponState({
