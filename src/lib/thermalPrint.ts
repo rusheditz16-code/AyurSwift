@@ -255,16 +255,16 @@ export function buildThermalReceiptHtml(
   const paddingCss = compactMode ? '0.8mm 0.5mm 1.5mm' : '1.5mm 1mm 2.5mm';
 
   const logoBlockHtml = showLogo
-    ? `<div class="center" style="margin-bottom:3px;">
-        <div style="display:inline-flex;align-items:center;justify-content:center;gap:${is58 ? '5px' : '7px'};">
-          <svg xmlns="http://www.w3.org/2000/svg" width="${is58 ? '26' : '32'}" height="${is58 ? '26' : '32'}" viewBox="0 0 40 40" fill="none" style="display:block;flex-shrink:0;">
-            <circle cx="20" cy="20" r="18" stroke="#000000" stroke-width="2.6" />
-            <path d="M20 9C14.5 12.5 11.5 17.5 12.5 24.5C16.5 23.8 20.5 20.8 22.8 16.5C21.2 21.8 17.8 26.2 13.2 28.8C16.8 30.8 23.2 30.2 26.8 25.5C30.2 21 29.2 13.5 20 9Z" fill="#000000" />
-            <path d="M12.5 28.5L23.5 15.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+    ? `<div class="center" style="margin-bottom:4px;-webkit-font-smoothing:none;">
+        <div style="display:inline-flex;align-items:center;justify-content:center;gap:${is58 ? '6px' : '8px'};padding:2px 6px;border-bottom:2px solid #000000;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="${is58 ? '28' : '34'}" height="${is58 ? '28' : '34'}" viewBox="0 0 40 40" fill="none" shape-rendering="geometricPrecision" style="display:block;flex-shrink:0;">
+            <circle cx="20" cy="20" r="17.5" stroke="#000000" stroke-width="3.2" />
+            <path d="M20 8.5C13.8 12.2 10.8 17.8 12.2 25.2C16.8 24.2 20.8 20.8 23.2 16.2C21.5 22 17.8 26.8 13 29.2C17.2 31.4 23.8 30.6 27.4 25.6C30.8 20.8 29.6 13 20 8.5Z" fill="#000000" />
+            <path d="M12.5 29L24 15.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
           </svg>
           <div style="text-align:left;line-height:1;">
-            <div style="font-family:Georgia,'Times New Roman',serif;font-size:${is58 ? '18px' : '22px'};font-weight:900;letter-spacing:0.6px;color:#000000;">AyurSwift</div>
-            <div style="font-family:'Segoe UI',Arial,sans-serif;font-size:${is58 ? '6.5px' : '7.5px'};font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:#000000;margin-top:2px;">TRADITION MEETS SPEED</div>
+            <div style="font-family:Arial,Helvetica,sans-serif;font-size:${is58 ? '19px' : '24px'};font-weight:900;letter-spacing:1.2px;color:#000000;">AYURSWIFT</div>
+            <div style="font-family:Arial,Helvetica,sans-serif;font-size:${is58 ? '7px' : '8px'};font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#000000;margin-top:2px;">TRADITION MEETS SPEED</div>
           </div>
         </div>
       </div>`
