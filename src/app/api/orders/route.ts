@@ -15,6 +15,7 @@ import {
 } from '@/lib/deliverySlots';
 import { doesSenderMatchCustomerName } from '@/lib/upiNotificationParser';
 import { consumeCheckoutRewards, evaluateCheckoutRewards } from '@/lib/loyaltyStore';
+import { evaluatePromoCoupon } from '@/lib/promoCoupons';
 import { notifyAdminsNewOrderPush, notifyOrderStatusPush } from '@/lib/webPushServer';
 import {
   checkMemoryRateLimit,
@@ -1067,9 +1068,26 @@ export async function POST(request: NextRequest) {
         });
 
     const deliveryFee = rewards.effectiveDeliveryFee;
-    const rewardDiscount = Number((rewards.coinDiscountRs + rewards.couponDiscountRs).toFixed(2));
+    let promoCouponCodeApplied: string | null = null;
+    let promoCouponDiscountRs = 0;
+    if (!isAdmin && !rewards.couponCodeApplied && typeof body.couponCode === 'string' && body.couponCode.trim()) {
+      const promoCheck = await evaluatePromoCoupon({
+        code: body.couponCode,
+        phone: customerPhone,
+        subtotal,
+      });
+      if (promoCheck.valid && promoCheck.code && promoCheck.discountRs > 0) {
+        promoCouponCodeApplied = promoCheck.code;
+        promoCouponDiscountRs = promoCheck.discountRs;
+      }
+    }
+    const rewardDiscount = Number(
+      (rewards.coinDiscountRs + rewards.couponDiscountRs + promoCouponDiscountRs).toFixed(2)
+    );
     const totalAmount = Math.max(1, Number((subtotal + deliveryFee - rewardDiscount).toFixed(2)));
     const adminNote = isAdmin && body.adminNote ? sanitizeText(body.adminNote, 250) : undefined;
+    const promoAuditNote = promoCouponCodeApplied ? `COUPON:${promoCouponCodeApplied}` : undefined;
+    const combinedAdminNote = [adminNote, promoAuditNote].filter(Boolean).join(' | ') || undefined;
     const orderId = generateSecureOrderId();
     const assignedInvoiceNumber = precomputedSeqInvoice || formatInvoiceNumber(orderId, createdAtIso);
 
@@ -1092,7 +1110,7 @@ export async function POST(request: NextRequest) {
       paymentStatus: 'PENDING',
       orderStatus: 'NEW',
       rapidoCopied: false,
-      ...(adminNote ? { adminNote } : {}),
+      ...(combinedAdminNote ? { adminNote: combinedAdminNote } : {}),
       createdAt: createdAtIso,
     };
 

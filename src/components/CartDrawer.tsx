@@ -150,6 +150,14 @@ export function CartDrawer({
   const [useCoins, setUseCoins] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCouponCode, setAppliedCouponCode] = useState('');
+  const [promoCouponState, setPromoCouponState] = useState<{
+    valid: boolean;
+    code: string | null;
+    discountRs: number;
+    remainingSlots: number;
+    message: string;
+  } | null>(null);
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [activeScratchCard, setActiveScratchCard] = useState<ScratchCardRecord | null>(null);
   const solvedGuardRef = useRef<SolvedCheckoutGuard | null>(null);
   const guardSolvingPromiseRef = useRef<Promise<SolvedCheckoutGuard | null> | null>(null);
@@ -529,13 +537,69 @@ export function CartDrawer({
   const loyalty = hasValidLoyaltyPhone ? loyaltyState : null;
 
   const matchedCoupon = useMemo(() => {
-    if (!loyalty || !appliedCouponCode) return null;
-    return (
-      loyalty.activeCoupons.find(
+    if (!appliedCouponCode) return null;
+    if (loyalty) {
+      const vip = loyalty.activeCoupons.find(
         (c) => !c.used && c.code.toUpperCase() === appliedCouponCode.toUpperCase() && subtotal >= c.minOrderValue
-      ) || null
+      );
+      if (vip) return vip;
+    }
+    if (
+      promoCouponState?.valid &&
+      promoCouponState.code &&
+      promoCouponState.code.toUpperCase() === appliedCouponCode.toUpperCase()
+    ) {
+      return {
+        code: promoCouponState.code,
+        amount: promoCouponState.discountRs,
+        minOrderValue: 149,
+        used: false,
+      };
+    }
+    return null;
+  }, [loyalty, appliedCouponCode, subtotal, promoCouponState]);
+
+  const handleApplyCouponCode = async (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) {
+      setAppliedCouponCode('');
+      setPromoCouponState(null);
+      return;
+    }
+    setCouponInput(code);
+    // Check VIP loyalty coupons first
+    const vipMatch = loyalty?.activeCoupons.find(
+      (c) => !c.used && c.code.toUpperCase() === code && subtotal >= c.minOrderValue
     );
-  }, [loyalty, appliedCouponCode, subtotal]);
+    if (vipMatch) {
+      setAppliedCouponCode(vipMatch.code);
+      setPromoCouponState(null);
+      return;
+    }
+    setValidatingCoupon(true);
+    try {
+      const res = await fetch(
+        `/api/coupons/validate?code=${encodeURIComponent(code)}&subtotal=${encodeURIComponent(
+          String(subtotal)
+        )}&phone=${encodeURIComponent(cleanLoyaltyPhone)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setPromoCouponState(data);
+        setAppliedCouponCode(data.valid && data.code ? data.code : '');
+      }
+    } catch {
+      setPromoCouponState({
+        valid: false,
+        code: null,
+        discountRs: 0,
+        remainingSlots: 0,
+        message: 'Could not verify coupon right now. Please try again.',
+      });
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
 
   const couponDiscountRs = matchedCoupon ? Math.min(matchedCoupon.amount, Math.max(0, subtotal - 1)) : 0;
 
@@ -1210,6 +1274,69 @@ export function CartDrawer({
                   )}
                 </div>
               )}
+
+              {/* Public Promo Coupon Code Box (Always Visible) */}
+              <div className="bg-white rounded-2xl border border-emerald-200/90 p-3 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F5132]">
+                    <Tag className="w-3.5 h-3.5 text-[#0F5132]" />
+                    <span>Apply Coupon Code</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (matchedCoupon?.code === 'FIRST50') {
+                        setAppliedCouponCode('');
+                        setPromoCouponState(null);
+                        setCouponInput('');
+                      } else {
+                        void handleApplyCouponCode('FIRST50');
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold border transition-colors cursor-pointer ${
+                      matchedCoupon?.code === 'FIRST50'
+                        ? 'bg-[#0F5132] text-white border-[#0F5132]'
+                        : 'bg-emerald-50 text-[#0F5132] border-emerald-300 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {matchedCoupon?.code === 'FIRST50' ? 'FIRST50 • ₹50 OFF ✓' : 'Tap: FIRST50 (₹50 OFF)'}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <Tag className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Enter coupon code (e.g. FIRST50)"
+                      className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={validatingCoupon}
+                    onClick={() => void handleApplyCouponCode(couponInput)}
+                    className="px-3 py-1.5 rounded-lg bg-[#1B2A21] hover:bg-[#0C831F] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    {validatingCoupon ? '...' : 'Apply'}
+                  </button>
+                </div>
+
+                {promoCouponState && (
+                  <div
+                    className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg ${
+                      promoCouponState.valid
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-900 border border-amber-200'
+                    }`}
+                  >
+                    {promoCouponState.valid ? '✓ ' : ''}
+                    {promoCouponState.message}
+                  </div>
+                )}
+              </div>
 
               {/* Bill Details Card */}
               <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 shadow-2xs">
