@@ -1163,14 +1163,6 @@ export function StorefrontClient({
     [saveCart, showToast]
   );
 
-  const repeatLastOrderItems = useMemo(() => {
-    if (recentOrders.length === 0) return [];
-    const lastOrder = recentOrders[0];
-    return lastOrder.items
-      .map((it) => products.find((p) => p.id === it.productId && p.isLive && p.stockQuantity > 0))
-      .filter((p): p is Product => Boolean(p));
-  }, [recentOrders, products]);
-
   const handleAddMultipleToCart = useCallback(
     (itemsToAdd: Product[]) => {
       const currentCart = [...cartRef.current];
@@ -1730,39 +1722,6 @@ export function StorefrontClient({
           activeThemeId={activeThemeId}
           onSelectTheme={handleSelectTheme}
         />
-
-        {/* 1-Tap Repeat Last Order Concierge Card (Returning Customers Only) */}
-        {repeatLastOrderItems.length > 0 && cart.length === 0 && activeThemeId === 'all' && (
-          <div className="rounded-2xl border border-[#D8CEBC] bg-gradient-to-r from-[#FAF6EC] via-white to-[#ECF4F1] p-3 shadow-[0_6px_20px_rgba(15,81,50,0.06)] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-[10px] font-black uppercase tracking-wider text-[#0F5132]">
-                1-Tap Repeat Last Order
-              </div>
-              <div className="text-xs sm:text-sm font-extrabold text-gray-900 truncate">
-                {repeatLastOrderItems.map((p) => p.name.split(' ')[0]).slice(0, 3).join(', ')}
-                {repeatLastOrderItems.length > 3 ? ` +${repeatLastOrderItems.length - 3} more` : ''}
-              </div>
-              <div className="text-[11px] font-bold text-gray-500">
-                {repeatLastOrderItems.length} authentic{' '}
-                {repeatLastOrderItems.length === 1 ? 'item' : 'items'} • ₹
-                {repeatLastOrderItems.reduce((s, p) => s + p.sellingPrice, 0)}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                handleAddMultipleToCart(repeatLastOrderItems);
-                openCart(true);
-              }}
-              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#0F5132] hover:bg-[#0A3A23] text-white text-xs font-extrabold shadow-xs active:scale-95 transition-all cursor-pointer"
-            >
-              <span>
-                Reorder ₹{repeatLastOrderItems.reduce((s, p) => s + p.sellingPrice, 0)}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
         {cart.length > 0 && !isCartOpen && (
           <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] shadow-[0_6px_24px_rgba(19,78,58,0.05)] flex flex-wrap items-center justify-between gap-2 text-xs">

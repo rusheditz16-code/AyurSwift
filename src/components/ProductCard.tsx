@@ -183,17 +183,17 @@ export const ProductCard = React.memo(function ProductCard({
 
         {/* Pinned Baseline Footer */}
         <div className="pt-1.5 sm:pt-2 mt-auto border-t border-[#EFEAE0] flex flex-col gap-1 sm:gap-1.5">
-          <div className="flex flex-wrap items-baseline gap-x-1 sm:gap-x-1.5 gap-y-0.5 leading-tight">
-            <span className="font-extrabold text-xs sm:text-[15px] text-[#181B18] tabular-nums">
+          <div className="flex flex-nowrap items-baseline gap-1 sm:gap-1.5 leading-tight whitespace-nowrap overflow-hidden">
+            <span className="font-extrabold text-[11.5px] sm:text-[15px] text-[#181B18] tabular-nums shrink-0">
               ₹{product.sellingPrice}
             </span>
             {product.mrp > product.sellingPrice && (
-              <span className="text-[9.5px] sm:text-[10.5px] text-[#8A8277] line-through tabular-nums">
+              <span className="text-[9px] sm:text-[10.5px] text-[#8A8277] line-through tabular-nums shrink-0">
                 ₹{product.mrp}
               </span>
             )}
             {discountPercent > 0 && (
-              <span className="sm:hidden text-[9px] font-extrabold text-[#0C831F] tabular-nums">
+              <span className="sm:hidden text-[8.5px] font-extrabold text-[#0C831F] tabular-nums truncate">
                 {discountPercent}% off
               </span>
             )}
