@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Sparkles, X, Send, Plus, Check, ArrowRight, Loader2, Leaf } from 'lucide-react';
+import {
+  Sparkles,
+  X,
+  Send,
+  Plus,
+  Check,
+  ArrowRight,
+  Loader2,
+  Leaf,
+  Mic,
+  MicOff,
+  Stethoscope,
+} from 'lucide-react';
 import { Product } from '@/types';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 
@@ -12,9 +24,10 @@ interface ConciergeRecommendation {
 }
 
 interface ConciergeResult {
-  mode: 'gemini' | 'smart_fallback';
+  mode: 'ai' | 'smart_fallback';
+  understoodSymptom: string;
   summary: string;
-  lifestyleTip: string;
+  ayurvedicTips: string[];
   recommendations: ConciergeRecommendation[];
 }
 
@@ -27,12 +40,24 @@ interface AyurConciergeDrawerProps {
 }
 
 const CONCIERGE_PROMPTS = [
-  'Khansi aur gala kharab hai',
-  'Acidity & gas relief',
-  'Joint & back pain',
-  'Glowing skin & face wash',
-  'Daily energy & immunity',
+  { label: '🤧 Khansi & Gala Kharab', query: 'Khansi aur gala kharab hai' },
+  { label: '🔥 Acidity & Gas', query: 'Pet me gas aur acidity hai' },
+  { label: '🦴 Joint & Back Pain', query: 'Ghutne aur kamar me dard hai' },
+  { label: '✨ Glowing Skin & Pimples', query: 'Chehre par pimples aur glowing skin chahiye' },
+  { label: '💆 Hair Fall & Dandruff', query: 'Baal jhad rahe hain aur dandruff hai' },
+  { label: '⚡ Weakness & Low Energy', query: 'Kamjori lagti hai aur energy chahiye' },
 ];
+
+type BrowserSpeechRecognition = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+};
 
 export function AyurConciergeDrawer({
   products,
@@ -45,10 +70,13 @@ export function AyurConciergeDrawer({
   const [inputQuery, setInputQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const [result, setResult] = useState<ConciergeResult | null>(null);
   const [dragY, setDragY] = useState(0);
   const dragStartRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
   const productById = useMemo(
     () => new Map(products.map((p) => [p.id, p])),
@@ -58,6 +86,7 @@ export function AyurConciergeDrawer({
   const runConcierge = useCallback(async (q: string) => {
     const trimmed = q.trim();
     if (trimmed.length < 2) return;
+    setVoiceError('');
     setActiveQuery(trimmed);
     setLoading(true);
     if (abortRef.current) abortRef.current.abort();
@@ -83,6 +112,52 @@ export function AyurConciergeDrawer({
       }
     }
   }, []);
+
+  const handleVoiceToggle = useCallback(() => {
+    setVoiceError('');
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => BrowserSpeechRecognition;
+      webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceError('Voice input is not supported on this browser. Please type your symptom.');
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (event) => {
+        const spoken = event.results?.[0]?.[0]?.transcript?.trim() || '';
+        if (spoken) {
+          setInputQuery(spoken);
+          void runConcierge(spoken);
+        }
+      };
+      rec.onerror = () => {
+        setIsListening(false);
+        setVoiceError('Could not hear clearly. Tap the mic and try speaking again.');
+      };
+      rec.onend = () => {
+        setIsListening(false);
+      };
+      recognitionRef.current = rec;
+      setIsListening(true);
+      rec.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError('Please allow microphone permission to speak your symptom.');
+    }
+  }, [isListening, runConcierge]);
 
   const matchedItems = useMemo(() => {
     if (!result) return [];
@@ -118,17 +193,12 @@ export function AyurConciergeDrawer({
 
   return (
     <>
-      {/* Sleek Floating Luxury Concierge Pill */}
+      {/* Sleek Floating Ayur AI Pill */}
       {!isOpen && (
         <button
           type="button"
-          onClick={() => {
-            setIsOpen(true);
-            if (!result && !loading) {
-              void runConcierge(CONCIERGE_PROMPTS[0]);
-            }
-          }}
-          aria-label="Open AyurSwift AI Wellness Concierge"
+          onClick={() => setIsOpen(true)}
+          aria-label="Open AyurSwift AI"
           className={`fixed right-3 sm:right-5 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] border border-[#C9A25B]/60 shadow-[0_10px_28px_rgba(11,46,30,0.32)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer ${
             hasFloatingCartBar ? 'bottom-[138px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
           }`}
@@ -138,7 +208,7 @@ export function AyurConciergeDrawer({
         </button>
       )}
 
-      {/* Thumb-Swipeable Luxury Bottom Sheet */}
+      {/* Thumb-Swipeable Bottom Sheet */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px]">
           <button
@@ -151,7 +221,7 @@ export function AyurConciergeDrawer({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="AyurSwift AI Wellness Concierge"
+            aria-label="AyurSwift AI"
             style={{ transform: dragY > 0 ? `translateY(${dragY}px)` : undefined }}
             className="relative z-10 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#FAF8F4] border border-[#E2D6C3] shadow-2xl overflow-hidden transition-transform duration-150"
           >
@@ -170,10 +240,10 @@ export function AyurConciergeDrawer({
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F5DFA8]">
                   <Sparkles className="w-3 h-3" />
-                  <span>AyurSwift AI • Gemini Wellness Pharmacist</span>
+                  <span>AyurSwift AI</span>
                 </div>
                 <h2 className="text-base sm:text-lg font-black tracking-tight leading-tight">
-                  Describe your symptom in English, Hindi or Gujarati
+                  Speak or type your symptom
                 </h2>
               </div>
               <button
@@ -188,151 +258,195 @@ export function AyurConciergeDrawer({
 
             {/* Body */}
             <div className="p-4 space-y-3.5 max-h-[72vh] overflow-y-auto">
-              {/* Search Form */}
+              {/* Input + Voice Mic + Send */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   void runConcierge(inputQuery);
                 }}
-                className="relative flex items-center gap-2"
+                className="relative flex items-center gap-1.5"
               >
                 <input
                   type="text"
                   value={inputQuery}
                   onChange={(e) => setInputQuery(e.target.value)}
-                  placeholder='e.g. "khansi aur gala kharab", "pet ma gas", "joint pain"...'
+                  placeholder='Speak or type: "khansi", "pet ma gas", "joint pain"...'
                   className="flex-1 pl-3.5 pr-3 py-2.5 rounded-2xl bg-white border border-[#DDD1BE] text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0F5132]/30"
                 />
                 <button
+                  type="button"
+                  onClick={handleVoiceToggle}
+                  aria-label={isListening ? 'Stop voice input' : 'Speak your symptom'}
+                  className={`shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-2xl border transition-all cursor-pointer ${
+                    isListening
+                      ? 'bg-red-600 text-white border-red-600 animate-pulse'
+                      : 'bg-white border-[#DDD1BE] text-[#0F5132] hover:bg-[#ECF4F1]'
+                  }`}
+                >
+                  {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
+                <button
                   type="submit"
                   disabled={loading || inputQuery.trim().length < 2}
-                  className="shrink-0 inline-flex items-center justify-center px-3.5 py-2.5 rounded-2xl bg-[#0F5132] hover:bg-[#0A3A23] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer transition-colors"
+                  aria-label="Ask Ayur AI"
+                  className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-[#0F5132] hover:bg-[#0A3A23] disabled:opacity-50 text-white cursor-pointer transition-colors"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </form>
 
-              {/* Quick Prompts */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {CONCIERGE_PROMPTS.map((p) => {
-                  const selected = activeQuery === p;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => {
-                        setInputQuery(p);
-                        void runConcierge(p);
-                      }}
-                      className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
-                        selected
-                          ? 'bg-[#0F5132] text-white border-[#0F5132]'
-                          : 'bg-white border-[#E2D6C3] text-gray-700 hover:border-[#0F5132]/40'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  );
-                })}
+              {isListening && (
+                <div className="text-[11px] font-bold text-red-600 flex items-center gap-1.5 px-1">
+                  <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
+                  <span>Listening… speak your symptom in English, Hindi, or Gujarati</span>
+                </div>
+              )}
+
+              {voiceError && (
+                <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+                  {voiceError}
+                </div>
+              )}
+
+              {/* Symptom Options Grid (Always visible so user can pick any symptom cleanly) */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">
+                  {result ? 'Or check another symptom' : 'Choose a symptom or speak above'}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CONCIERGE_PROMPTS.map((item) => {
+                    const selected = activeQuery === item.query;
+                    return (
+                      <button
+                        key={item.query}
+                        type="button"
+                        onClick={() => {
+                          setInputQuery(item.query);
+                          void runConcierge(item.query);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#0F5132] text-white border-[#0F5132]'
+                            : 'bg-white border-[#E2D6C3] text-gray-800 hover:border-[#0F5132]/50'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Loading State */}
               {loading && (
                 <div className="rounded-2xl border border-[#DFD3BE] bg-white p-4 flex items-center gap-3 text-xs font-bold text-[#0F5132]">
                   <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#B88A44]" />
-                  <span>Analyzing your symptoms & matching 100% in-stock authentic remedies…</span>
+                  <span>Understanding your symptom & checking exact in-stock Ayurvedic remedies…</span>
                 </div>
               )}
 
-              {/* AI Guidance + Curated Routine Cards */}
+              {/* AI Analysis + Exact Matched Products OR Pure Ayurvedic Tips */}
               {!loading && result && (
                 <div className="space-y-3">
-                  <div className="rounded-2xl bg-[#ECF4F1] border border-[#CBE4D2] p-3 text-xs font-semibold text-[#134E3A] leading-relaxed">
-                    {result.summary}
+                  <div className="rounded-2xl bg-[#ECF4F1] border border-[#CBE4D2] p-3 space-y-1">
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#0F5132]">
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>Understood: {result.understoodSymptom}</span>
+                    </div>
+                    <p className="text-xs font-semibold text-[#134E3A] leading-relaxed">
+                      {result.summary}
+                    </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500">
-                      AI-Matched Authentic Remedies ({matchedItems.length})
-                    </div>
-                    {matchedItems.map(({ product, reason, usageTip }) => (
-                      <div
-                        key={product.id}
-                        className="p-2.5 rounded-2xl bg-white border border-[#E6DFD3] shadow-2xs space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsOpen(false);
-                              onViewDetails(product);
-                            }}
-                            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-                          >
-                            <div className="w-12 h-12 rounded-xl bg-[#FAF8F4] border border-[#E6DFD3] overflow-hidden shrink-0">
-                              {isVerifiedProductImageUrl(product.imageUrl) && (
-                                <img
-                                  src={product.imageUrl}
-                                  alt={product.name}
-                                  width={48}
-                                  height={48}
-                                  className="w-full h-full object-cover"
-                                />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-extrabold text-gray-900 line-clamp-1">
-                                {product.name}
-                              </div>
-                              <div className="text-[10.5px] text-gray-500 truncate">
-                                {product.brand} • {product.packSize}
-                              </div>
-                              <div className="text-xs font-black text-[#0F5132] tabular-nums mt-0.5">
-                                ₹{product.sellingPrice}{' '}
-                                {product.mrp > product.sellingPrice && (
-                                  <span className="text-[10px] font-semibold line-through text-gray-400">
-                                    ₹{product.mrp}
-                                  </span>
+                  {matchedItems.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-gray-500">
+                        Available Matching Remedies ({matchedItems.length})
+                      </div>
+                      {matchedItems.map(({ product, reason, usageTip }) => (
+                        <div
+                          key={product.id}
+                          className="p-2.5 rounded-2xl bg-white border border-[#E6DFD3] shadow-2xs space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsOpen(false);
+                                onViewDetails(product);
+                              }}
+                              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                            >
+                              <div className="w-12 h-12 rounded-xl bg-[#FAF8F4] border border-[#E6DFD3] overflow-hidden shrink-0">
+                                {isVerifiedProductImageUrl(product.imageUrl) && (
+                                  <img
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    width={48}
+                                    height={48}
+                                    className="w-full h-full object-cover"
+                                  />
                                 )}
                               </div>
-                            </div>
-                          </button>
+                              <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-gray-900 line-clamp-1">
+                                  {product.name}
+                                </div>
+                                <div className="text-[10.5px] text-gray-500 truncate">
+                                  {product.brand} • {product.packSize}
+                                </div>
+                                <div className="text-xs font-black text-[#0F5132] tabular-nums mt-0.5">
+                                  ₹{product.sellingPrice}{' '}
+                                  {product.mrp > product.sellingPrice && (
+                                    <span className="text-[10px] font-semibold line-through text-gray-400">
+                                      ₹{product.mrp}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => onAddProducts([product])}
-                            className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#ECF4F1] hover:bg-[#0F5132] text-[#0F5132] hover:text-white border border-[#0F5132]/30 text-[11px] font-extrabold transition-colors cursor-pointer"
-                          >
-                            {(cartQuantityById.get(product.id) ?? 0) > 0 ? 'Added ✓' : '+ADD'}
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => onAddProducts([product])}
+                              className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#ECF4F1] hover:bg-[#0F5132] text-[#0F5132] hover:text-white border border-[#0F5132]/30 text-[11px] font-extrabold transition-colors cursor-pointer"
+                            >
+                              {(cartQuantityById.get(product.id) ?? 0) > 0 ? 'Added ✓' : '+ADD'}
+                            </button>
+                          </div>
 
-                        <div className="pt-1.5 border-t border-gray-100 text-[11px] space-y-0.5">
-                          <div className="font-bold text-[#0F5132]">Why it fits: {reason}</div>
-                          <div className="text-gray-600">Usage: {usageTip}</div>
+                          <div className="pt-1.5 border-t border-gray-100 text-[11px] space-y-0.5">
+                            <div className="font-bold text-[#0F5132]">Why it fits: {reason}</div>
+                            <div className="text-gray-600">Usage: {usageTip}</div>
+                          </div>
                         </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {result.ayurvedicTips.length > 0 && (
+                    <div className="rounded-2xl bg-[#FAF6EC] border border-[#E6DFD3] p-3 space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[#0F5132]">
+                        <Leaf className="w-3.5 h-3.5" />
+                        <span>Best Ayurvedic Home Tips for Relief</span>
                       </div>
-                    ))}
-                  </div>
-
-                  {result.lifestyleTip && (
-                    <div className="rounded-xl bg-[#FAF6EC] border border-[#E6DFD3] px-3 py-2 flex items-start gap-2 text-[11px] text-[#5C5346]">
-                      <Leaf className="w-3.5 h-3.5 text-[#0F5132] shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="text-gray-800">Ayurvedic Tip:</strong> {result.lifestyleTip}
-                      </span>
+                      <ul className="space-y-1 text-[11.5px] text-[#4A4237] leading-relaxed list-disc pl-4">
+                        {result.ayurvedicTips.map((tip, idx) => (
+                          <li key={idx}>{tip}</li>
+                        ))}
+                      </ul>
                     </div>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Footer 1-Tap Add Routine CTA */}
+            {/* Footer 1-Tap Add Routine CTA (Only when matching products exist) */}
             {routineProducts.length > 0 && !loading && (
               <div className="p-3.5 bg-white border-t border-[#E6DFD3] flex items-center justify-between gap-3">
                 <div className="leading-tight">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                    Complete Routine
+                    Matched Routine
                   </div>
                   <div className="text-sm font-black text-[#0F5132] tabular-nums">
                     ₹{routineTotal}{' '}

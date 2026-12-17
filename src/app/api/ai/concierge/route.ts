@@ -11,9 +11,10 @@ interface ConciergeRecommendation {
 }
 
 interface ConciergeResponsePayload {
-  mode: 'gemini' | 'smart_fallback';
+  mode: 'ai' | 'smart_fallback';
+  understoodSymptom: string;
   summary: string;
-  lifestyleTip: string;
+  ayurvedicTips: string[];
   recommendations: ConciergeRecommendation[];
 }
 
@@ -55,23 +56,131 @@ async function loadLiveInStockCatalog(): Promise<Product[]> {
   return INITIAL_PRODUCTS.filter((p) => p.isLive && p.stockQuantity > 0);
 }
 
+interface SymptomRule {
+  keywords: string[];
+  understood: string;
+  categoryMatch: (p: Product) => boolean;
+  tips: string[];
+}
+
+const SYMPTOM_RULES: SymptomRule[] = [
+  {
+    keywords: ['khansi', 'cough', 'gala', 'throat', 'sardi', 'cold', 'zukam', 'flu', 'sneeze', 'nak', 'nose', 'balgam', 'phlegm', 'sharadi'],
+    understood: 'Cough, Sore Throat & Cold Relief',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name} ${p.indications}`.toLowerCase();
+      return t.includes('cold') || t.includes('cough') || t.includes('immunity') || t.includes('inhaler') || t.includes('tulsi') || t.includes('ardusa') || t.includes('vasaka') || t.includes('kof');
+    },
+    tips: [
+      'Sip warm water boiled with fresh Tulsi leaves, crushed ginger, and a pinch of black pepper 2–3 times daily.',
+      'Gargle with warm salt + turmeric water before bedtime to soothe throat irritation.',
+      'Avoid cold drinks, curd at night, and fried foods until throat congestion clears.',
+    ],
+  },
+  {
+    keywords: ['gas', 'acidity', 'pet', 'stomach', 'digestion', 'kabj', 'constipation', 'bloating', 'indigestion', 'jalan', 'acid'],
+    understood: 'Acidity, Gas & Digestive Comfort',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name} ${p.indications}`.toLowerCase();
+      return t.includes('digestion') || t.includes('acidity') || t.includes('pudina') || t.includes('isabgol') || t.includes('soda') || t.includes('liver') || t.includes('gas');
+    },
+    tips: [
+      'Chew ½ teaspoon of roasted fennel (saunf) with a tiny piece of mishri after meals.',
+      'Drink lukewarm water in the morning and avoid lying down immediately after eating.',
+      'Limit overly spicy, oily, and late-night heavy meals to calm Pitta.',
+    ],
+  },
+  {
+    keywords: ['dard', 'pain', 'ghutne', 'knee', 'joint', 'kamar', 'back', 'muscle', 'sprain', 'moch', 'headache', 'sir', 'body ache', 'dukhavo'],
+    understood: 'Joint, Back & Muscle Pain Relief',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name} ${p.indications}`.toLowerCase();
+      return t.includes('pain') || t.includes('joint') || t.includes('balm') || t.includes('spray') || t.includes('oil');
+    },
+    tips: [
+      'Apply gentle warm fomentation (hot water bag) on the painful joint for 10 minutes before massaging herbal oil.',
+      'Add a pinch of turmeric + dry ginger (sonth) to warm milk at night to reduce stiffness.',
+      'Avoid sitting in one posture for too long; do light stretching.',
+    ],
+  },
+  {
+    keywords: ['skin', 'pimple', 'acne', 'face', 'chehra', 'glow', 'dark spot', 'tan', 'dry skin', 'cream', 'face wash'],
+    understood: 'Skin Clarity, Glow & Face Care',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name}`.toLowerCase();
+      return t.includes('skin') || t.includes('face') || t.includes('cream') || t.includes('rose') || t.includes('aloe') || t.includes('charcoal');
+    },
+    tips: [
+      'Wash your face gently twice daily with lukewarm water and avoid harsh scrubbing.',
+      'Stay hydrated with 8+ glasses of water and include seasonal fruits for natural skin radiance.',
+      'Apply pure rose water or aloe vera gel at night to calm skin inflammation.',
+    ],
+  },
+  {
+    keywords: ['hair', 'baal', 'dandruff', 'hair fall', 'jhad', 'scalp', 'shampoo', 'henna', 'mehndi'],
+    understood: 'Hair Strength & Scalp Care',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name}`.toLowerCase();
+      return t.includes('hair') || t.includes('shampoo') || t.includes('henna') || t.includes('shikakai') || t.includes('amla');
+    },
+    tips: [
+      'Massage your scalp gently with lukewarm herbal oil twice a week to boost root circulation.',
+      'Avoid very hot water on the scalp and comb hair gently when dry.',
+      'Include iron- and protein-rich foods like soaked almonds, amla, and leafy greens.',
+    ],
+  },
+  {
+    keywords: ['energy', 'kamjori', 'weakness', 'tired', 'fatigue', 'vitamin', 'iron', 'calcium', 'sugar', 'diabetes', 'immunity', 'tonic', 'thakan'],
+    understood: 'Daily Vitality, Energy & Nutrition',
+    categoryMatch: (p) => {
+      const t = `${p.category} ${p.name}`.toLowerCase();
+      return t.includes('vitamin') || t.includes('energy') || t.includes('tonic') || t.includes('syrup') || t.includes('moringa') || t.includes('karela') || t.includes('jamun') || t.includes('diabetes') || t.includes('iron');
+    },
+    tips: [
+      'Start your morning with warm water, soaked almonds/raisins, and 15 minutes of morning sunlight.',
+      'Maintain a consistent sleep schedule (7–8 hours) so your body restores Ojas (vital energy).',
+      'Eat fresh, warm home-cooked meals at regular times instead of skipping breakfast.',
+    ],
+  },
+];
+
 function buildFallbackResponse(query: string, catalog: Product[]): ConciergeResponsePayload {
-  const matched = smartSearchProducts(catalog, query);
-  const picks = (matched.length > 0 ? matched : catalog).slice(0, 3);
+  const qLower = query.toLowerCase();
+  const matchedRule = SYMPTOM_RULES.find((rule) =>
+    rule.keywords.some((kw) => qLower.includes(kw))
+  );
+
+  let picks: Product[] = [];
+  if (matchedRule) {
+    picks = catalog.filter(matchedRule.categoryMatch).slice(0, 3);
+  } else {
+    // Only use smartSearchProducts if it actually finds a high-relevance match; NEVER dump random catalog items
+    picks = smartSearchProducts(catalog, query).slice(0, 3);
+  }
+
+  const understoodSymptom = matchedRule ? matchedRule.understood : query;
+  const tips = matchedRule
+    ? matchedRule.tips
+    : [
+        'Drink warm water through the day and eat light, freshly cooked meals.',
+        'Get adequate rest and avoid cold, overly oily, or processed foods while recovering.',
+        'If your symptom is severe, persistent, or accompanied by high fever, please consult a qualified doctor.',
+      ];
+
   return {
     mode: 'smart_fallback',
+    understoodSymptom,
     summary:
-      matched.length > 0
-        ? `Based on "${query}", here are the most relevant authentic Ayurvedic remedies currently in stock.`
-        : `Here are our top-rated authentic Ayurvedic essentials currently in stock for daily wellness.`,
-    lifestyleTip:
-      'Stay hydrated with warm water, avoid cold/fried foods during recovery, and consult a doctor if symptoms persist.',
+      picks.length > 0
+        ? `We understood your concern (${understoodSymptom}) and matched ${picks.length} authentic in-stock Ayurvedic ${picks.length === 1 ? 'remedy' : 'remedies'} for you.`
+        : `We understood your concern (${understoodSymptom}). We don't currently have a specific in-stock medicine for this exact symptom, so here are the best Ayurvedic home tips for relief.`,
+    ayurvedicTips: tips,
     recommendations: picks.map((p) => ({
       productId: p.id,
       reason: p.indications
-        ? `Targeted for ${p.indications.slice(0, 90)}`
-        : `Authentic ${p.category} formulation from ${p.brand}.`,
-      usageTip: 'Follow the dosage printed on the sealed pack or as advised by your physician.',
+        ? `Specifically suited for ${p.indications.slice(0, 85)}`
+        : `Authentic ${p.category} remedy from ${p.brand}.`,
+      usageTip: p.dosage || 'Follow the dosage printed on the sealed pack or as advised by your doctor.',
     })),
   };
 }
@@ -93,10 +202,14 @@ export async function POST(request: NextRequest) {
   if (catalog.length === 0) {
     return NextResponse.json({
       mode: 'smart_fallback',
-      summary: 'Our catalog is refreshing right now. Please try again in a moment.',
-      lifestyleTip: 'Drink warm water and rest well.',
+      understoodSymptom: query,
+      summary: 'Our live catalog is refreshing right now. Here are helpful Ayurvedic tips in the meantime.',
+      ayurvedicTips: [
+        'Drink warm water and rest well.',
+        'Consult a doctor if symptoms persist or worsen.',
+      ],
       recommendations: [],
-    });
+    } satisfies ConciergeResponsePayload);
   }
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -114,19 +227,23 @@ export async function POST(request: NextRequest) {
     )
     .join('\n');
 
-  const systemPrompt = `You are AyurSwift AI, an expert Ayurvedic pharmacy concierge for Bhavnagar, Gujarat.
-Understand queries in English, Hindi, Hinglish, and Gujarati (e.g. "khansi", "gala kharab", "pet ma gas", "ghutne ka dard", "hair fall", "pimples", "kamjori").
-STRICT RULES:
-1. Recommend ONLY 1 to 3 products whose exact "id" appears in the LIVE CATALOG below. NEVER invent products or IDs.
-2. Pick products with 100% clinical/symptom relevance. If the user asks for cough/cold, ONLY pick cough/cold/immunity products — never unrelated soaps or creams.
-3. Keep "summary" warm, concise (1 sentence), and safe (never claim to cure serious diseases).
-4. Keep each "reason" and "usageTip" crisp (max 15 words each).
-5. Return ONLY valid JSON matching:
+  const systemPrompt = `You are AyurSwift AI, an advanced Ayurvedic symptom analyst for Bhavnagar, Gujarat.
+Understand customer symptoms deeply in English, Hindi, Hinglish, or Gujarati (e.g. "khansi aur gala kharab hai", "pet ma gas thay che", "ghutne ka dard", "baal jhad rahe hain", "bukhar", "sar dard", "neend nahi aati").
+
+STRICT ACCURACY RULES (100% PRECISION):
+1. First deeply understand the user's exact symptom and name it clearly in "understoodSymptom" (3-6 words).
+2. Search the LIVE CATALOG below ONLY for products that genuinely, directly treat that EXACT symptom.
+3. NEVER recommend an unrelated product (e.g. NEVER recommend Henna, Soap, Face Wash, or Deodorant for cough/cold/fever/stomach/pain!).
+4. If NO product in the LIVE CATALOG genuinely treats the user's exact symptom (for example: high fever, insomnia, migraine, eye infection, toothache, etc.), you MUST return "recommendations": [] (EMPTY ARRAY) and explain politely in "summary" that we don't currently stock a specific medicine for that symptom, while giving 3-4 genuinely helpful, safe Ayurvedic home remedies & lifestyle tips in "ayurvedicTips".
+5. Only recommend 1 to 3 products whose exact "id" exists in LIVE CATALOG. Never invent IDs.
+6. Always include 3 practical, safe, specific Ayurvedic home remedies / lifestyle tips in "ayurvedicTips" tailored to the user's symptom.
+7. Return ONLY valid JSON matching:
 {
-  "summary": "string",
-  "lifestyleTip": "string",
+  "understoodSymptom": "string",
+  "summary": "string (1-2 warm, clear sentences)",
+  "ayurvedicTips": ["tip 1", "tip 2", "tip 3"],
   "recommendations": [
-    { "productId": "exact_id_from_catalog", "reason": "why it fits", "usageTip": "short usage tip" }
+    { "productId": "exact_id_from_catalog", "reason": "max 15 words why it fits this exact symptom", "usageTip": "max 15 words usage guidance" }
   ]
 }
 
@@ -135,7 +252,7 @@ ${compactCatalog}`;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 9000);
+    const timeout = setTimeout(() => controller.abort(), 9500);
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
         apiKey
@@ -148,11 +265,11 @@ ${compactCatalog}`;
           contents: [
             {
               role: 'user',
-              parts: [{ text: `${systemPrompt}\n\nCUSTOMER QUERY: "${query}"` }],
+              parts: [{ text: `${systemPrompt}\n\nCUSTOMER SYMPTOM: "${query}"` }],
             },
           ],
           generationConfig: {
-            temperature: 0.2,
+            temperature: 0.15,
             responseMimeType: 'application/json',
           },
         }),
@@ -177,20 +294,32 @@ ${compactCatalog}`;
       )
       .slice(0, 3);
 
-    if (validRecs.length === 0) {
-      return NextResponse.json(buildFallbackResponse(query, catalog));
-    }
+    const tips = Array.isArray(parsed.ayurvedicTips)
+      ? parsed.ayurvedicTips
+          .map((t) => (typeof t === 'string' ? t.trim() : ''))
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
 
     return NextResponse.json({
-      mode: 'gemini',
+      mode: 'ai',
+      understoodSymptom:
+        typeof parsed.understoodSymptom === 'string' && parsed.understoodSymptom.trim()
+          ? parsed.understoodSymptom.trim()
+          : query,
       summary:
         typeof parsed.summary === 'string' && parsed.summary.trim()
           ? parsed.summary.trim()
-          : `Curated authentic Ayurvedic routine for "${query}".`,
-      lifestyleTip:
-        typeof parsed.lifestyleTip === 'string' && parsed.lifestyleTip.trim()
-          ? parsed.lifestyleTip.trim()
-          : 'Stay hydrated with warm water and follow the pack dosage instructions.',
+          : validRecs.length > 0
+          ? `Matched ${validRecs.length} authentic Ayurvedic remedies for your symptom.`
+          : `We don't currently stock a specific medicine for "${query}", so here are the best Ayurvedic home tips for relief.`,
+      ayurvedicTips:
+        tips.length > 0
+          ? tips
+          : [
+              'Stay hydrated with warm water and eat light, freshly cooked meals.',
+              'Rest well and consult a qualified doctor if symptoms persist.',
+            ],
       recommendations: validRecs.map((r) => ({
         productId: r.productId,
         reason: typeof r.reason === 'string' ? r.reason.trim() : 'Matched to your symptom.',
