@@ -255,7 +255,19 @@ export function buildThermalReceiptHtml(
   const paddingCss = compactMode ? '0.8mm 0.5mm 1.5mm' : '1.5mm 1mm 2.5mm';
 
   const logoBlockHtml = showLogo
-    ? `<div class="center" style="margin-bottom:2px;"><img src="/ayurswift-logo.png" alt="${escapeHtml(data.billing.sellerLegalName)}" style="height:${is58 ? '46px' : '56px'};width:auto;max-width:100%;object-fit:contain;filter:grayscale(100%) contrast(185%);margin:0 auto;display:block;" /></div>`
+    ? `<div class="center" style="margin-bottom:3px;">
+        <div style="display:inline-flex;align-items:center;justify-content:center;gap:${is58 ? '5px' : '7px'};">
+          <svg xmlns="http://www.w3.org/2000/svg" width="${is58 ? '26' : '32'}" height="${is58 ? '26' : '32'}" viewBox="0 0 40 40" fill="none" style="display:block;flex-shrink:0;">
+            <circle cx="20" cy="20" r="18" stroke="#000000" stroke-width="2.6" />
+            <path d="M20 9C14.5 12.5 11.5 17.5 12.5 24.5C16.5 23.8 20.5 20.8 22.8 16.5C21.2 21.8 17.8 26.2 13.2 28.8C16.8 30.8 23.2 30.2 26.8 25.5C30.2 21 29.2 13.5 20 9Z" fill="#000000" />
+            <path d="M12.5 28.5L23.5 15.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <div style="text-align:left;line-height:1;">
+            <div style="font-family:Georgia,'Times New Roman',serif;font-size:${is58 ? '18px' : '22px'};font-weight:900;letter-spacing:0.6px;color:#000000;">AyurSwift</div>
+            <div style="font-family:'Segoe UI',Arial,sans-serif;font-size:${is58 ? '6.5px' : '7.5px'};font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:#000000;margin-top:2px;">TRADITION MEETS SPEED</div>
+          </div>
+        </div>
+      </div>`
     : `<div class="store-title center">${escapeHtml(data.billing.sellerLegalName)}</div>`;
 
   const complianceHtml = data.complianceLine
