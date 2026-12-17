@@ -182,38 +182,38 @@ export const ProductCard = React.memo(function ProductCard({
         </h3>
 
         {/* Pinned Baseline Footer */}
-        <div className="pt-1.5 sm:pt-2 mt-auto border-t border-[#EFEAE0] flex flex-col gap-1 sm:gap-1.5">
-          <div className="flex flex-nowrap items-baseline gap-1 sm:gap-1.5 leading-tight whitespace-nowrap overflow-hidden">
-            <span className="font-extrabold text-[11.5px] sm:text-[15px] text-[#181B18] tabular-nums shrink-0">
+        <div className="pt-2 mt-auto border-t border-[#EFEAE0] flex flex-col gap-1.5">
+          <div className="flex flex-nowrap items-baseline gap-1.5 leading-tight whitespace-nowrap overflow-hidden">
+            <span className="font-extrabold text-[14px] sm:text-[15px] text-[#181B18] tabular-nums shrink-0">
               ₹{product.sellingPrice}
             </span>
             {product.mrp > product.sellingPrice && (
-              <span className="text-[9px] sm:text-[10.5px] text-[#8A8277] line-through tabular-nums shrink-0">
+              <span className="text-[10.5px] text-[#8A8277] line-through tabular-nums shrink-0">
                 ₹{product.mrp}
               </span>
             )}
             {discountPercent > 0 && (
-              <span className="sm:hidden text-[8.5px] font-extrabold text-[#0C831F] tabular-nums truncate">
+              <span className="sm:hidden text-[10px] font-extrabold text-[#0C831F] tabular-nums truncate">
                 {discountPercent}% off
               </span>
             )}
           </div>
 
           {quantityInCart === 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-1.5 w-full">
+            <div className="grid grid-cols-2 gap-1.5 w-full">
               <button
                 type="button"
                 onClick={() => onAddToCart(product)}
-                className={`h-7 sm:h-8.5 rounded-lg sm:rounded-xl border font-extrabold text-[10.5px] sm:text-[11.5px] tracking-wide transition-colors duration-200 active:scale-95 flex items-center justify-center gap-0.5 sm:gap-1 cursor-pointer ${addBtnCls}`}
+                className={`h-8.5 rounded-xl border font-extrabold text-[11.5px] tracking-wide transition-colors duration-200 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${addBtnCls}`}
                 aria-label={`Add ${product.name} to cart`}
               >
-                <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>ADD</span>
               </button>
               <button
                 type="button"
                 onClick={() => (onBuyNow ? onBuyNow(product) : onAddToCart(product))}
-                className={`hidden sm:flex h-8.5 rounded-xl font-extrabold text-[11.5px] tracking-wide shadow-2xs transition-[transform,background-color,box-shadow] duration-150 active:scale-95 items-center justify-center gap-1 cursor-pointer ${ctaBtnCls}`}
+                className={`h-8.5 rounded-xl font-extrabold text-[11.5px] tracking-wide shadow-2xs transition-[transform,background-color,box-shadow] duration-150 active:scale-95 flex items-center justify-center gap-1 cursor-pointer ${ctaBtnCls}`}
                 aria-label={`Buy ${product.name} now`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -222,33 +222,32 @@ export const ProductCard = React.memo(function ProductCard({
             </div>
           ) : (
             <div
-              className={`w-full h-7 sm:h-8.5 flex items-center justify-between px-0.5 sm:px-1 rounded-lg sm:rounded-xl shadow-2xs overflow-hidden animate-badge-pop transition-colors duration-200 ${ctaBtnCls}`}
+              className={`w-full h-8.5 flex items-center justify-between px-1 rounded-xl shadow-2xs overflow-hidden animate-badge-pop transition-colors duration-200 ${ctaBtnCls}`}
               role="group"
               aria-label={`Quantity in cart for ${product.name}`}
             >
               <button
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart - 1)}
-                className="w-6 sm:w-8 h-6 sm:h-7 rounded-md sm:rounded-lg hover:bg-black/15 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-8 h-7 rounded-lg hover:bg-black/15 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Decrease quantity for ${product.name}`}
               >
-                <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
               <span
-                className="text-[10.5px] sm:text-[11.5px] font-extrabold tabular-nums"
+                className="text-[11.5px] font-extrabold tabular-nums"
                 aria-live="polite"
               >
-                <span>{quantityInCart}</span>
-                <span className="hidden sm:inline"> in Cart</span>
+                {quantityInCart} in Cart
               </span>
               <button
                 type="button"
                 onClick={() => onUpdateQuantity(product.id, quantityInCart + 1)}
                 disabled={quantityInCart >= product.stockQuantity}
-                className="w-6 sm:w-8 h-6 sm:h-7 rounded-md sm:rounded-lg hover:bg-black/15 disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
+                className="w-8 h-7 rounded-lg hover:bg-black/15 disabled:opacity-40 transition-colors active:scale-90 flex items-center justify-center cursor-pointer"
                 aria-label={`Increase quantity for ${product.name}`}
               >
-                <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               </button>
             </div>
           )}
