@@ -1453,15 +1453,62 @@ export function CartDrawer({
                       />
                     </div>
 
-                    {/* Future-Date Delivery Picker */}
-                    <div>
-                      <label className="block text-[10.5px] font-bold text-gray-600 mb-0.5">Schedule future date (optional)</label>
+                    {/* Future-Date Delivery Picker + Available Slots */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[10.5px] font-bold text-gray-600">
+                          Schedule future date (optional)
+                        </label>
+                        {scheduledDate && (
+                          <button
+                            type="button"
+                            onClick={() => setScheduledDate('')}
+                            className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                          >
+                            Clear date
+                          </button>
+                        )}
+                      </div>
                       <input
                         type="date"
+                        min={new Date().toISOString().slice(0, 10)}
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-gray-200"
+                        className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-gray-200 focus:outline-none focus:border-[#0C831F]"
                       />
+                      {scheduledDate && deliveryType === 'RAPIDO_CITY' && (
+                        <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2 space-y-1.5">
+                          <div className="text-[10px] font-extrabold text-[#0F5132]">
+                            ✓ Available Bhavnagar Slots on {scheduledDate}:
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {(
+                              [
+                                { id: '09:00-10:00', label: '9:00 AM – 10:00 AM' },
+                                { id: '10:00-11:00', label: '10:00 AM – 11:00 AM' },
+                                { id: '18:00-19:00', label: '6:00 PM – 7:00 PM' },
+                                { id: '19:00-20:00', label: '7:00 PM – 8:00 PM' },
+                              ] as const
+                            ).map((s) => {
+                              const picked = selectedSlotId === s.id;
+                              return (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  onClick={() => setSelectedSlotId(s.id)}
+                                  className={`px-2 py-1.5 rounded-lg text-[10px] font-extrabold border text-center transition-all cursor-pointer ${
+                                    picked
+                                      ? 'bg-[#0F5132] text-white border-[#0F5132]'
+                                      : 'bg-white text-gray-800 border-emerald-200 hover:border-[#0F5132]'
+                                  }`}
+                                >
+                                  {s.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="text-[10.5px] text-gray-500 pt-0.5">

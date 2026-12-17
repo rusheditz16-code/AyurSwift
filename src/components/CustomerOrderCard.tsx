@@ -138,7 +138,18 @@ export function CustomerOrderCard({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-3 shadow-2xs">
+    <div className="bg-gradient-to-b from-[#FAF8F4] via-white to-white rounded-2xl border border-[#DDD1BE] overflow-hidden shadow-[0_8px_24px_rgba(15,81,50,0.06)]">
+      {/* Classic Luxury Apothecary Receipt Strip */}
+      <div className="px-3.5 py-2 bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] flex items-center justify-between gap-2">
+        <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#F5DFA8]">
+          AyurSwift Official Order
+        </span>
+        <span className="text-[11px] font-black tabular-nums text-white">
+          ₹{order.totalAmount}
+        </span>
+      </div>
+
+      <div className="p-3.5 space-y-3">
       {/* Header Row: Copyable ID + Timestamp + Payment & Order Status */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100">
         <div className="flex items-center gap-2">
@@ -466,6 +477,7 @@ export function CustomerOrderCard({
             <span>Cancel</span>
           </button>
         )}
+      </div>
       </div>
     </div>
   );
