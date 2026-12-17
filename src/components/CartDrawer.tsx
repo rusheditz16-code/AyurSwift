@@ -1275,32 +1275,26 @@ export function CartDrawer({
                 </div>
               )}
 
-              {/* Public Promo Coupon Code Box (Always Visible) */}
-              <div className="bg-white rounded-2xl border border-emerald-200/90 p-3 space-y-2 shadow-2xs">
+              {/* Coupon Code Box (Clean, No Suggested Code) */}
+              <div className="bg-white rounded-2xl border border-gray-200/90 p-3 space-y-2 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F5132]">
                     <Tag className="w-3.5 h-3.5 text-[#0F5132]" />
-                    <span>Apply Coupon Code</span>
+                    <span>Have a Coupon Code?</span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (matchedCoupon?.code === 'FIRST50') {
+                  {matchedCoupon && (
+                    <button
+                      type="button"
+                      onClick={() => {
                         setAppliedCouponCode('');
                         setPromoCouponState(null);
                         setCouponInput('');
-                      } else {
-                        void handleApplyCouponCode('FIRST50');
-                      }
-                    }}
-                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold border transition-colors cursor-pointer ${
-                      matchedCoupon?.code === 'FIRST50'
-                        ? 'bg-[#0F5132] text-white border-[#0F5132]'
-                        : 'bg-emerald-50 text-[#0F5132] border-emerald-300 hover:bg-emerald-100'
-                    }`}
-                  >
-                    {matchedCoupon?.code === 'FIRST50' ? 'FIRST50 • ₹50 OFF ✓' : 'Tap: FIRST50 (₹50 OFF)'}
-                  </button>
+                      }}
+                      className="text-[10.5px] font-bold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -1310,7 +1304,7 @@ export function CartDrawer({
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Enter coupon code (e.g. FIRST50)"
+                      placeholder="Enter coupon code"
                       className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
                     />
                   </div>

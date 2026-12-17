@@ -12,8 +12,7 @@ export interface PromoCouponConfig {
 
 export const PROMO_COUPONS: PromoCouponConfig[] = [
   {
-    code: 'FIRST50',
-    aliases: ['AYUR50'],
+    code: 'AYUR50',
     discountRs: 50,
     minOrderValue: 149,
     maxTotalRedemptions: 10,
