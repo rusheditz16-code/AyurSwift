@@ -792,6 +792,7 @@ export function Header({
 
           <button
             type="button"
+            data-cart-target="true"
             onClick={onOpenCart}
             className={`hidden md:flex items-center gap-2 px-4 py-2 rounded-xl font-extrabold text-sm transition-all active:scale-95 cursor-pointer ${
               cartCount > 0

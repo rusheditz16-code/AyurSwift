@@ -1,0 +1,388 @@
+/**
+ * Luxury "Silk Botanical Burst" Add-to-Cart Animation Engine
+ * - 60fps HiDPI Canvas (auto-pauses rAF when idle -> 0% background CPU)
+ * - Quadratic Bezier flying product silk arc (680ms)
+ * - Origin botanical leaf & gold silk dust burst + arc trail + cart impact burst
+ * - Elastic spring bounce + gold-emerald ripple ring on visible desktop/mobile cart icon
+ * - Respects prefers-reduced-motion: reduce
+ */
+
+interface Particle {
+  type: 'leaf' | 'dust' | 'sparkle';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  decay: number;
+  color: string;
+  rot: number;
+  vrot: number;
+  drag: number;
+}
+
+const LEAF_PALETTE = ['#1B4D3E', '#2D6A4F', '#52796F', '#84A98C'];
+const GOLD_PALETTE = ['#D4AF37', '#F3E5AB', '#E8C868', '#FFF8DC'];
+
+let canvasEl: HTMLCanvasElement | null = null;
+let ctx: CanvasRenderingContext2D | null = null;
+const particles: Particle[] = [];
+let rafId: number | null = null;
+let lastPointerOrigin: { x: number; y: number; el: HTMLElement | null; ts: number } | null = null;
+let pointerTrackerAttached = false;
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Lightweight global pointer tracker so any Add-to-Cart handler automatically
+ * knows the exact button & product card that was tapped without changing signatures.
+ */
+export function initSilkBotanicalTracker(): void {
+  if (typeof window === 'undefined' || pointerTrackerAttached) return;
+  pointerTrackerAttached = true;
+  window.addEventListener(
+    'pointerdown',
+    (e: PointerEvent) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      lastPointerOrigin = {
+        x: e.clientX,
+        y: e.clientY,
+        el: target ? (target.closest('button, a, article') as HTMLElement | null) || target : null,
+        ts: performance.now(),
+      };
+    },
+    { passive: true, capture: true }
+  );
+}
+
+function ensureCanvas(): CanvasRenderingContext2D | null {
+  if (typeof document === 'undefined') return null;
+  if (!canvasEl || !document.body.contains(canvasEl)) {
+    canvasEl = document.createElement('canvas');
+    canvasEl.id = 'ayurswift-silk-botanical-canvas';
+    canvasEl.setAttribute('aria-hidden', 'true');
+    canvasEl.style.cssText =
+      'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998;';
+    document.body.appendChild(canvasEl);
+    ctx = canvasEl.getContext('2d');
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+  }
+  return ctx;
+}
+
+function resizeCanvas(): void {
+  if (!canvasEl || !ctx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvasEl.width = Math.floor(window.innerWidth * dpr);
+  canvasEl.height = Math.floor(window.innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function startLoop(): void {
+  if (rafId !== null) return;
+  const loop = () => {
+    if (!ctx || !canvasEl) {
+      rafId = null;
+      return;
+    }
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vx *= p.drag;
+      p.vy *= p.drag;
+      p.vy += p.type === 'leaf' ? 0.032 : 0.018;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0.01) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+
+      if (p.type === 'leaf') {
+        const s = p.size;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.quadraticCurveTo(s * 0.8, 0, 0, s);
+        ctx.quadraticCurveTo(-s * 0.8, 0, 0, -s);
+        ctx.fill();
+      } else if (p.type === 'sparkle') {
+        const r = p.size;
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          ctx.lineTo(0, -r);
+          ctx.lineTo(r * 0.28, -r * 0.28);
+          ctx.rotate(Math.PI / 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (particles.length > 0) {
+      rafId = window.requestAnimationFrame(loop);
+    } else {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      rafId = null;
+    }
+  };
+  rafId = window.requestAnimationFrame(loop);
+}
+
+function spawnOriginBurst(x: number, y: number): void {
+  if (!ensureCanvas()) return;
+  // 10 curved emerald/sage botanical leaves + 8 antique silk gold dust/sparkles
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.45;
+    const speed = 1.6 + Math.random() * 2.8;
+    particles.push({
+      type: 'leaf',
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.8,
+      size: 4 + Math.random() * 3.5,
+      alpha: 0.94,
+      decay: 0.017 + Math.random() * 0.008,
+      color: LEAF_PALETTE[i % LEAF_PALETTE.length],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.14,
+      drag: 0.965,
+    });
+  }
+  for (let i = 0; i < 8; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.1 + Math.random() * 2.4;
+    particles.push({
+      type: i % 2 === 0 ? 'sparkle' : 'dust',
+      x: x + (Math.random() - 0.5) * 8,
+      y: y + (Math.random() - 0.5) * 8,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.5,
+      size: i % 2 === 0 ? 2.6 + Math.random() * 2 : 1.6 + Math.random() * 1.5,
+      alpha: 0.95,
+      decay: 0.022 + Math.random() * 0.01,
+      color: GOLD_PALETTE[i % GOLD_PALETTE.length],
+      rot: Math.random() * Math.PI,
+      vrot: (Math.random() - 0.5) * 0.1,
+      drag: 0.96,
+    });
+  }
+  startLoop();
+}
+
+function spawnArcSparkle(x: number, y: number): void {
+  if (!ensureCanvas()) return;
+  particles.push({
+    type: Math.random() > 0.45 ? 'dust' : 'sparkle',
+    x: x + (Math.random() - 0.5) * 8,
+    y: y + (Math.random() - 0.5) * 8,
+    vx: (Math.random() - 0.5) * 0.6,
+    vy: (Math.random() - 0.5) * 0.6 - 0.15,
+    size: 1.5 + Math.random() * 2,
+    alpha: 0.85,
+    decay: 0.035,
+    color: GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)],
+    rot: Math.random() * Math.PI,
+    vrot: 0.06,
+    drag: 0.95,
+  });
+  startLoop();
+}
+
+function spawnImpactBurst(x: number, y: number): void {
+  if (!ensureCanvas()) return;
+  for (let i = 0; i < 12; i++) {
+    const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+    const speed = 1.4 + Math.random() * 2.6;
+    const isLeaf = i % 3 === 0;
+    particles.push({
+      type: isLeaf ? 'leaf' : 'sparkle',
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.4,
+      size: isLeaf ? 3.5 + Math.random() * 2.5 : 2.5 + Math.random() * 2.2,
+      alpha: 0.96,
+      decay: 0.02 + Math.random() * 0.01,
+      color: isLeaf
+        ? LEAF_PALETTE[i % LEAF_PALETTE.length]
+        : GOLD_PALETTE[i % GOLD_PALETTE.length],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.14,
+      drag: 0.955,
+    });
+  }
+  startLoop();
+}
+
+function findVisibleCartTarget(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-cart-target="true"]')
+  );
+  for (const el of candidates) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function triggerCartReaction(cartEl: HTMLElement | null): void {
+  if (!cartEl) return;
+  cartEl.classList.remove('silk-cart-bounce');
+  void cartEl.offsetWidth;
+  cartEl.classList.add('silk-cart-bounce');
+
+  const ripple = document.createElement('span');
+  ripple.className = 'silk-cart-ripple';
+  ripple.setAttribute('aria-hidden', 'true');
+  const prevPos = window.getComputedStyle(cartEl).position;
+  if (prevPos === 'static') cartEl.style.position = 'relative';
+  cartEl.appendChild(ripple);
+  window.setTimeout(() => ripple.remove(), 760);
+}
+
+/**
+ * Triggers the global Silk Botanical Burst Add-to-Cart animation.
+ * Safe to call rapidly across multiple products simultaneously.
+ */
+export function triggerSilkBotanicalAddToCart(options?: {
+  imageUrl?: string;
+  sourceEl?: HTMLElement | null;
+}): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const cartTarget = findVisibleCartTarget();
+  const reduced = prefersReducedMotion();
+
+  if (reduced) {
+    triggerCartReaction(cartTarget);
+    return;
+  }
+
+  // Resolve origin element (explicit sourceEl -> recent pointerdown -> center fallback)
+  const now = performance.now();
+  const recentOrigin =
+    lastPointerOrigin && now - lastPointerOrigin.ts < 850 ? lastPointerOrigin : null;
+  const originEl = options?.sourceEl || recentOrigin?.el || null;
+
+  // Apply subtle diagonal gold shimmer sweep on the clicked button
+  if (originEl && originEl.tagName === 'BUTTON') {
+    originEl.classList.remove('silk-btn-shimmer');
+    void originEl.offsetWidth;
+    originEl.classList.add('silk-btn-shimmer');
+    window.setTimeout(() => originEl.classList.remove('silk-btn-shimmer'), 680);
+  }
+
+  // Find product thumbnail inside nearest card/article for crisp aspect-preserved clone
+  const cardEl = originEl?.closest('article, [data-product-card], .group') as HTMLElement | null;
+  const thumbImg = cardEl?.querySelector('img') as HTMLImageElement | null;
+  const imgSrc = thumbImg?.currentSrc || thumbImg?.src || options?.imageUrl || '';
+
+  const originRect = (thumbImg || originEl)?.getBoundingClientRect();
+  const startX = originRect
+    ? originRect.left + originRect.width / 2
+    : recentOrigin?.x ?? window.innerWidth / 2;
+  const startY = originRect
+    ? originRect.top + originRect.height / 2
+    : recentOrigin?.y ?? window.innerHeight / 2;
+
+  // Soft gold aura ring at origin
+  const btnRect = originEl?.getBoundingClientRect();
+  const burstX = btnRect ? btnRect.left + btnRect.width / 2 : startX;
+  const burstY = btnRect ? btnRect.top + btnRect.height / 2 : startY;
+
+  const ring = document.createElement('div');
+  ring.className = 'silk-botanical-ring';
+  ring.style.left = `${burstX}px`;
+  ring.style.top = `${burstY}px`;
+  document.body.appendChild(ring);
+  window.setTimeout(() => ring.remove(), 700);
+
+  // Emit origin botanical leaves + antique silk gold dust
+  spawnOriginBurst(burstX, burstY);
+
+  if (!cartTarget) return;
+  const cartRect = cartTarget.getBoundingClientRect();
+  const endX = cartRect.left + cartRect.width / 2;
+  const endY = cartRect.top + cartRect.height / 2;
+
+  // Quadratic Bezier control point arcing gracefully upward
+  const ctrlX = (startX + endX) / 2 + (startX < endX ? -35 : 35);
+  const ctrlY = Math.min(startY, endY) - 115;
+
+  // Spawn GPU-accelerated floating product clone
+  const size = 52;
+  const clone = document.createElement('div');
+  clone.setAttribute('aria-hidden', 'true');
+  clone.style.cssText = `
+    position:fixed;left:0;top:0;width:${size}px;height:${size}px;
+    border-radius:14px;border:1.5px solid #D4AF37;overflow:hidden;
+    background:#FAF8F3;pointer-events:none;z-index:9999;will-change:transform,opacity;
+    box-shadow:0 10px 24px rgba(27,77,62,0.28),0 0 16px rgba(212,175,55,0.65);
+  `;
+  if (imgSrc) {
+    const img = document.createElement('img');
+    img.src = imgSrc;
+    img.alt = '';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    clone.appendChild(img);
+  } else {
+    clone.style.background = 'radial-gradient(circle at 35% 35%, #F3E5AB 0%, #D4AF37 55%, #1B4D3E 100%)';
+  }
+  document.body.appendChild(clone);
+
+  const duration = 680;
+  const startTime = performance.now();
+
+  const animateFlight = (tNow: number) => {
+    const raw = Math.min((tNow - startTime) / duration, 1);
+    // Smooth luxury ease-out cubic
+    const t = 1 - Math.pow(1 - raw, 3);
+
+    const x = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
+    const y = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY;
+    const scale = 1 - t * 0.65;
+    const rot = t * (startX < endX ? 14 : -14);
+    const opacity = raw > 0.82 ? Math.max(0, 1 - (raw - 0.82) / 0.18) : 1;
+
+    clone.style.transform = `translate3d(${x - size / 2}px, ${y - size / 2}px, 0) scale(${scale}) rotate(${rot}deg)`;
+    clone.style.opacity = String(opacity);
+
+    if (Math.random() < 0.72) {
+      spawnArcSparkle(x, y);
+    }
+
+    if (raw < 1) {
+      window.requestAnimationFrame(animateFlight);
+    } else {
+      clone.remove();
+      spawnImpactBurst(endX, endY);
+      triggerCartReaction(findVisibleCartTarget() || cartTarget);
+    }
+  };
+
+  window.requestAnimationFrame(animateFlight);
+}

@@ -21,6 +21,10 @@ import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
 import { MobileFirstImpressionStrip } from '@/components/MobileFirstImpressionStrip';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { AyurConciergeDrawer } from '@/components/AyurConciergeDrawer';
+import {
+  initSilkBotanicalTracker,
+  triggerSilkBotanicalAddToCart,
+} from '@/lib/silkBotanicalCartAnimation';
 import { TopBrandsRail } from '@/components/TopBrandsRail';
 import { CompactHorizontalShelf } from '@/components/CompactHorizontalShelf';
 import type {
@@ -1077,6 +1081,7 @@ export function StorefrontClient({
 
   useEffect(() => {
     let active = true;
+    initSilkBotanicalTracker();
     Promise.resolve().then(() => {
       if (!active) return;
       try {
@@ -1159,6 +1164,7 @@ export function StorefrontClient({
         updated = [...currentCart, { product, quantity: 1 }];
       }
       saveCart(updated);
+      triggerSilkBotanicalAddToCart({ imageUrl: product.imageUrl });
     },
     [saveCart, showToast]
   );
@@ -1261,6 +1267,7 @@ export function StorefrontClient({
 
   useEffect(() => {
     let active = true;
+    initSilkBotanicalTracker();
     Promise.resolve().then(() => {
       if (!active) return;
       try {
@@ -2637,6 +2644,7 @@ export function StorefrontClient({
 
           <button
             type="button"
+            data-cart-target="true"
             onClick={() => openCart()}
             className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               cartCount > 0
