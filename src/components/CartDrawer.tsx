@@ -251,7 +251,46 @@ export function CartDrawer({
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [gpsStatus, setGpsStatus] = useState<string>('');
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
-  const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem('ayurswift_last_gps_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { lat?: number; lng?: number };
+      if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+        return { lat: parsed.lat, lng: parsed.lng };
+      }
+    } catch {}
+    return null;
+  });
+
+  // Automatically fetch live GPS pin as soon as customer reaches Step 3 (Address & Pay)
+  useEffect(() => {
+    if (!isOpen || checkoutStep !== 3) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    let active = true;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (!active) return;
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setPinnedCoords(coords);
+        setGpsStatus(`✓ Live GPS Pin attached (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`);
+        try {
+          window.localStorage.setItem('ayurswift_last_gps_v1', JSON.stringify(coords));
+        } catch {}
+      },
+      () => {
+        // Silent fallback — customer can still tap Attach GPS button manually
+      },
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 120000 }
+    );
+    return () => {
+      active = false;
+    };
+  }, [isOpen, checkoutStep]);
 
   useEffect(() => {
     let active = true;
