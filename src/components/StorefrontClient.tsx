@@ -2343,7 +2343,7 @@ export function StorefrontClient({
             <div
               aria-busy="true"
               aria-label="Loading remedies"
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"
+              className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <div
@@ -2447,7 +2447,7 @@ export function StorefrontClient({
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
                       {previewProducts.map((product, idx) => {
                         const qty = cartQuantityById.get(product.id) ?? 0;
                         return (
@@ -2477,7 +2477,7 @@ export function StorefrontClient({
             <div className="space-y-5">
               <div
                 ref={catalogGridRef}
-                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+                className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4"
               >
                 {displayedProducts.map((product, idx) => {
                   const qty = cartQuantityById.get(product.id) ?? 0;

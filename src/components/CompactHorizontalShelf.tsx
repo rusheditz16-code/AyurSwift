@@ -69,7 +69,7 @@ export function CompactHorizontalShelf({
           return (
             <article
               key={`shelf-${title}-${product.id}`}
-              className="w-[136px] sm:w-[166px] shrink-0 snap-start rounded-2xl border border-[#DFD3BE] bg-white p-2 shadow-[0_4px_14px_rgba(15,81,50,0.05)] flex flex-col justify-between gap-2 group hover:border-[#B88A44]/70 transition-colors"
+              className="w-[114px] sm:w-[146px] shrink-0 snap-start rounded-xl sm:rounded-2xl border border-[#DFD3BE] bg-white p-1.5 sm:p-2 shadow-[0_4px_14px_rgba(15,81,50,0.05)] flex flex-col justify-between gap-1.5 group hover:border-[#B88A44]/70 transition-colors"
             >
               <div className="space-y-1.5">
                 {/* Unobstructed 1:1 Product Photo */}
@@ -127,7 +127,7 @@ export function CompactHorizontalShelf({
                   <button
                     type="button"
                     onClick={() => onViewDetails(product)}
-                    className="block w-full text-left text-[11.5px] sm:text-xs font-bold text-[#181B18] leading-snug line-clamp-2 min-h-[2.15rem] hover:text-[#0C831F] cursor-pointer"
+                    className="block w-full text-left text-[10.5px] sm:text-xs font-bold text-[#181B18] leading-snug line-clamp-2 min-h-[1.85rem] sm:min-h-[2.15rem] hover:text-[#0C831F] cursor-pointer"
                   >
                     {product.name}
                   </button>
@@ -135,8 +135,8 @@ export function CompactHorizontalShelf({
               </div>
 
               {/* Aligned Delivery Timestamp + Bottom Full-Width ADD Button */}
-              <div className="space-y-1.5 pt-0.5">
-                <div className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#5C5346] px-0.5">
+              <div className="space-y-1 pt-0.5">
+                <div className="inline-flex items-center gap-0.5 text-[9px] sm:text-[9.5px] font-bold text-[#5C5346] px-0.5">
                   <Zap className="w-2.5 h-2.5 text-[#0C831F] fill-[#0C831F] shrink-0" />
                   <span className="truncate">{deliveryBadgeText}</span>
                 </div>
@@ -146,13 +146,13 @@ export function CompactHorizontalShelf({
                     type="button"
                     onClick={() => onAddToCart(product)}
                     aria-label={`Add ${product.name} to cart`}
-                    className={`tap-spring w-full h-8 rounded-xl border font-black text-[11px] shadow-2xs cursor-pointer transition-colors ${addBtnCls}`}
+                    className={`tap-spring w-full h-7 sm:h-8 rounded-lg sm:rounded-xl border font-black text-[10px] sm:text-[11px] shadow-2xs cursor-pointer transition-colors ${addBtnCls}`}
                   >
                     + ADD
                   </button>
                 ) : (
                   <div
-                    className={`w-full h-8 flex items-center justify-between px-2 rounded-xl shadow-2xs font-extrabold text-[11px] ${ctaBtnCls}`}
+                    className={`w-full h-7 sm:h-8 flex items-center justify-between px-1.5 sm:px-2 rounded-lg sm:rounded-xl shadow-2xs font-extrabold text-[10.5px] sm:text-[11px] ${ctaBtnCls}`}
                   >
                     <button
                       type="button"
