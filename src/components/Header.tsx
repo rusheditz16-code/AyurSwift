@@ -347,6 +347,13 @@ export function Header({
           <Link
             href="/"
             prefetch={false}
+            onClick={() => {
+              if (onSelectTheme) onSelectTheme('all');
+              onSelectCategory('ALL');
+              if (onSelectBrand) onSelectBrand('ALL');
+              onSearchChange('');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             className="flex items-center shrink-0 group py-0.5 rounded-lg"
             aria-label="AyurSwift Home"
           >

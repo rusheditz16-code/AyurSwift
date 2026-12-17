@@ -63,6 +63,7 @@ interface CartDrawerProps {
   onAddToCart?: (product: Product) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onClearCart: () => void;
+  onViewProduct?: (product: Product) => void;
   onPlaceOrder: (orderData: {
     customerName: string;
     customerPhone: string;
@@ -100,6 +101,7 @@ export function CartDrawer({
   onAddToCart,
   onUpdateQuantity,
   onClearCart,
+  onViewProduct,
   onPlaceOrder,
   settings,
   defaultDeliveryType = 'RAPIDO_CITY',
@@ -1035,38 +1037,47 @@ export function CartDrawer({
                 <div className="divide-y divide-gray-100">
                   {cart.map((item) => (
                     <div key={item.product.id} className="p-3 flex items-center gap-3">
-                      <div className="w-13 h-13 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center shrink-0 overflow-hidden p-1">
-                        {isVerifiedProductImageUrl(item.product.imageUrl) ? (
-                          <img
-                            src={item.product.imageUrl}
-                            alt={`${item.product.name} (${item.product.packSize})`}
-                            width={52}
-                            height={52}
-                            className="w-full h-full object-contain object-center"
-                          />
-                        ) : (
-                          <MedicinePackVisual product={item.product} compact className="w-full h-full" />
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-bold text-xs sm:text-[13px] text-gray-900 line-clamp-1">
-                          {item.product.name}
-                        </h4>
-                        <div className="text-[11px] text-gray-500 font-medium">
-                          {item.product.packSize} • {item.product.brand}
-                        </div>
-                        <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <span className="font-extrabold text-xs sm:text-sm text-gray-950 tabular-nums">
-                            ₹{item.product.sellingPrice * item.quantity}
-                          </span>
-                          {item.product.mrp > item.product.sellingPrice && (
-                            <span className="text-[10.5px] text-gray-400 line-through tabular-nums">
-                              ₹{item.product.mrp * item.quantity}
-                            </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onViewProduct?.(item.product);
+                        }}
+                        className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer group rounded-xl"
+                      >
+                        <div className="w-13 h-13 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center shrink-0 overflow-hidden p-1 group-hover:border-[#0C831F]/50 transition-colors">
+                          {isVerifiedProductImageUrl(item.product.imageUrl) ? (
+                            <img
+                              src={item.product.imageUrl}
+                              alt={`${item.product.name} (${item.product.packSize})`}
+                              width={52}
+                              height={52}
+                              className="w-full h-full object-contain object-center"
+                            />
+                          ) : (
+                            <MedicinePackVisual product={item.product} compact className="w-full h-full" />
                           )}
                         </div>
-                      </div>
+
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-xs sm:text-[13px] text-gray-900 group-hover:text-[#0C831F] line-clamp-1 transition-colors">
+                            {item.product.name}
+                          </h4>
+                          <div className="text-[11px] text-gray-500 font-medium">
+                            {item.product.packSize} • {item.product.brand}
+                          </div>
+                          <div className="flex items-baseline gap-1.5 mt-0.5">
+                            <span className="font-extrabold text-xs sm:text-sm text-gray-950 tabular-nums">
+                              ₹{item.product.sellingPrice * item.quantity}
+                            </span>
+                            {item.product.mrp > item.product.sellingPrice && (
+                              <span className="text-[10.5px] text-gray-400 line-through tabular-nums">
+                                ₹{item.product.mrp * item.quantity}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
 
                       <div className="h-8 flex items-center bg-[#0C831F] text-white rounded-lg overflow-hidden shadow-2xs shrink-0">
                         <button

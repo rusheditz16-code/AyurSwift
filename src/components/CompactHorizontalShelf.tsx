@@ -69,108 +69,111 @@ export function CompactHorizontalShelf({
           return (
             <article
               key={`shelf-${title}-${product.id}`}
-              className="w-[126px] sm:w-[158px] shrink-0 snap-start flex flex-col gap-1.5 group"
+              className="w-[136px] sm:w-[166px] shrink-0 snap-start rounded-2xl border border-[#DFD3BE] bg-white p-2 shadow-[0_4px_14px_rgba(15,81,50,0.05)] flex flex-col justify-between gap-2 group hover:border-[#B88A44]/70 transition-colors"
             >
-              {/* Clean 1:1 Photo Box with Overlapping Bottom-Right ADD Pill (JioMart / Blinkit Style) */}
-              <div className="relative w-full aspect-square rounded-2xl bg-white border border-[#E6DFD3] overflow-hidden shadow-2xs">
-                {discountPct > 0 && (
-                  <span
-                    className={`absolute top-1.5 left-1.5 z-10 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md tabular-nums pointer-events-none ${badgeCls}`}
+              <div className="space-y-1.5">
+                {/* Unobstructed 1:1 Product Photo */}
+                <div className="relative w-full aspect-square rounded-xl bg-[#FAF8F4] border border-[#ECE4D7] overflow-hidden">
+                  {discountPct > 0 && (
+                    <span
+                      className={`absolute top-1.5 left-1.5 z-10 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md tabular-nums pointer-events-none ${badgeCls}`}
+                    >
+                      {discountPct}% OFF
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onViewDetails(product)}
+                    aria-label={`View ${product.name}`}
+                    className="w-full h-full block cursor-pointer"
                   >
-                    {discountPct}% OFF
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={product.name}
+                        width={160}
+                        height={160}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full p-2.5 bg-white flex items-center justify-center">
+                        <LazyMedicinePackVisual product={product} className="w-full h-full" />
+                      </div>
+                    )}
+                  </button>
+
+                  {/* Pack Size Tag (bottom-left) */}
+                  <span className="absolute bottom-1.5 left-1.5 z-10 bg-white/92 backdrop-blur-xs text-[#4A463E] text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-black/5 max-w-[78%] truncate pointer-events-none">
+                    {product.packSize}
                   </span>
-                )}
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => onViewDetails(product)}
-                  aria-label={`View ${product.name}`}
-                  className="w-full h-full block cursor-pointer"
-                >
-                  {photo ? (
-                    <img
-                      src={photo}
-                      alt={product.name}
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full p-2.5 bg-white flex items-center justify-center">
-                      <LazyMedicinePackVisual product={product} className="w-full h-full" />
-                    </div>
-                  )}
-                </button>
+                {/* Price & Fixed-Height 2-Line Title */}
+                <div className="px-0.5 space-y-1">
+                  <div className="flex items-baseline gap-1.5 tabular-nums leading-none">
+                    <span className="font-black text-[13.5px] sm:text-sm text-[#181B18]">
+                      ₹{product.sellingPrice}
+                    </span>
+                    {product.mrp > product.sellingPrice && (
+                      <span className="text-[10px] text-[#8A8277] line-through">
+                        ₹{product.mrp}
+                      </span>
+                    )}
+                  </div>
 
-                {/* Pack Size Tag (bottom-left) + Overlapping ADD / Stepper Pill (bottom-right) */}
-                <span className="absolute bottom-1.5 left-1.5 z-10 bg-white/92 backdrop-blur-xs text-[#4A463E] text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-black/5 max-w-[54%] truncate pointer-events-none">
-                  {product.packSize}
-                </span>
-
-                <div className="absolute bottom-1.5 right-1.5 z-20">
-                  {qty === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => onAddToCart(product)}
-                      aria-label={`Add ${product.name} to cart`}
-                      className={`tap-spring h-7 px-2.5 rounded-xl border font-black text-[10.5px] shadow-sm cursor-pointer transition-colors ${addBtnCls}`}
-                    >
-                      ADD
-                    </button>
-                  ) : (
-                    <div
-                      className={`h-7 flex items-center gap-0.5 px-1 rounded-xl shadow-sm font-extrabold text-[10.5px] ${ctaBtnCls}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onUpdateQuantity(product.id, qty - 1)}
-                        className="p-0.5 hover:bg-black/15 rounded cursor-pointer"
-                        aria-label={`Decrease quantity for ${product.name}`}
-                      >
-                        <Minus className="w-3 h-3 stroke-[2.5]" />
-                      </button>
-                      <span className="tabular-nums px-0.5">{qty}</span>
-                      <button
-                        type="button"
-                        onClick={() => onUpdateQuantity(product.id, qty + 1)}
-                        disabled={qty >= product.stockQuantity}
-                        className="p-0.5 hover:bg-black/15 rounded disabled:opacity-40 cursor-pointer"
-                        aria-label={`Increase quantity for ${product.name}`}
-                      >
-                        <Plus className="w-3 h-3 stroke-[2.5]" />
-                      </button>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onViewDetails(product)}
+                    className="block w-full text-left text-[11.5px] sm:text-xs font-bold text-[#181B18] leading-snug line-clamp-2 min-h-[2.15rem] hover:text-[#0C831F] cursor-pointer"
+                  >
+                    {product.name}
+                  </button>
                 </div>
               </div>
 
-              {/* Price, Title & Fast Delivery Cue */}
-              <div className="px-0.5 space-y-0.5">
-                <div className="flex items-baseline gap-1.5 tabular-nums leading-none">
-                  <span className="font-black text-[13.5px] sm:text-sm text-[#181B18]">
-                    ₹{product.sellingPrice}
-                  </span>
-                  {product.mrp > product.sellingPrice && (
-                    <span className="text-[10px] text-[#8A8277] line-through">
-                      ₹{product.mrp}
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onViewDetails(product)}
-                  className="block w-full text-left text-[11.5px] sm:text-xs font-bold text-[#181B18] leading-snug line-clamp-2 hover:text-[#0C831F] cursor-pointer"
-                >
-                  {product.name}
-                </button>
-
-                <div className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#5C5346]">
-                  <Zap className="w-2.5 h-2.5 text-[#0C831F] fill-[#0C831F]" />
+              {/* Aligned Delivery Timestamp + Bottom Full-Width ADD Button */}
+              <div className="space-y-1.5 pt-0.5">
+                <div className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#5C5346] px-0.5">
+                  <Zap className="w-2.5 h-2.5 text-[#0C831F] fill-[#0C831F] shrink-0" />
                   <span className="truncate">{deliveryBadgeText}</span>
                 </div>
+
+                {qty === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onAddToCart(product)}
+                    aria-label={`Add ${product.name} to cart`}
+                    className={`tap-spring w-full h-8 rounded-xl border font-black text-[11px] shadow-2xs cursor-pointer transition-colors ${addBtnCls}`}
+                  >
+                    + ADD
+                  </button>
+                ) : (
+                  <div
+                    className={`w-full h-8 flex items-center justify-between px-2 rounded-xl shadow-2xs font-extrabold text-[11px] ${ctaBtnCls}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onUpdateQuantity(product.id, qty - 1)}
+                      className="p-1 hover:bg-black/15 rounded cursor-pointer"
+                      aria-label={`Decrease quantity for ${product.name}`}
+                    >
+                      <Minus className="w-3 h-3 stroke-[2.5]" />
+                    </button>
+                    <span className="tabular-nums">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateQuantity(product.id, qty + 1)}
+                      disabled={qty >= product.stockQuantity}
+                      className="p-1 hover:bg-black/15 rounded disabled:opacity-40 cursor-pointer"
+                      aria-label={`Increase quantity for ${product.name}`}
+                    >
+                      <Plus className="w-3 h-3 stroke-[2.5]" />
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           );

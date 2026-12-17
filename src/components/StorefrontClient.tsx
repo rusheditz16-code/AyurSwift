@@ -1396,6 +1396,7 @@ export function StorefrontClient({
 
   const handleSelectCategory = useCallback(
     (nextCat: string, preferredDirection?: CategoryTransitionDirection) => {
+      setSelectedSymptom('ALL');
       if (nextCat === selectedCategory) return;
       let direction: CategoryTransitionDirection = preferredDirection || 'zoom';
       if (!preferredDirection && selectedCategory !== 'ALL' && nextCat !== 'ALL') {
@@ -1633,7 +1634,6 @@ export function StorefrontClient({
     setIsCartOpen(false);
     setActiveOrder(order);
     setRecentOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 10));
-    handleClearCart();
     syncLiveCatalog(true, true);
     void syncExistingPushForOrders([order.id], 'PLACED');
   };
@@ -2873,6 +2873,7 @@ export function StorefrontClient({
           onAddToCart={handleAddToCart}
           onUpdateQuantity={handleUpdateQuantity}
           onClearCart={handleClearCart}
+          onViewProduct={handleViewDetails}
           onPlaceOrder={handlePlaceOrder}
           settings={settings}
           defaultDeliveryType={activeDispatchType}
