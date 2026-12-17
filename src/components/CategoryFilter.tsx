@@ -39,7 +39,7 @@ interface CategoryFilterProps {
 }
 
 const PRICE_CHIPS = [
-  { id: 'ALL', label: 'Any Price' },
+  { id: 'ALL', label: 'All Prices' },
   { id: 'UNDER_100', label: 'Under ₹100' },
   { id: '100_TO_200', label: '₹100 – ₹200' },
   { id: 'ABOVE_200', label: 'Above ₹200' },
