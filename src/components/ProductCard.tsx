@@ -89,7 +89,7 @@ export const ProductCard = React.memo(function ProductCard({
         <div className="relative w-full aspect-square rounded-xl bg-[#F8F6F2] ring-1 ring-black/[0.04] overflow-hidden">
           {discountPercent > 0 && (
             <span
-              className={`absolute top-2 left-2 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs transition-colors duration-300 ${
+              className={`hidden sm:inline-block absolute top-2 left-2 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md tracking-wide tabular-nums pointer-events-none shadow-2xs transition-colors duration-300 ${
                 discountPercent >= 50 ? 'animate-shimmer-sweep' : ''
               } ${badgeCls}`}
             >
@@ -98,7 +98,7 @@ export const ProductCard = React.memo(function ProductCard({
           )}
 
           {onToggleWishlist && (
-            <div className="absolute top-2 right-2 z-10 flex items-center">
+            <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10 flex items-center">
               <button
                 type="button"
                 onClick={(e) => {
@@ -107,10 +107,10 @@ export const ProductCard = React.memo(function ProductCard({
                 }}
                 aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
                 aria-pressed={isWishlisted}
-                className="tap-spring w-7 h-7 rounded-full bg-white/85 backdrop-blur-xs border border-[#E6DFD3] flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105"
+                className="tap-spring w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/90 backdrop-blur-xs border border-[#E6DFD3] flex items-center justify-center shadow-2xs cursor-pointer hover:scale-105"
               >
                 <Heart
-                  className={`w-3.5 h-3.5 ${
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
                     isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-[#5C5346]'
                   }`}
                 />
@@ -190,6 +190,11 @@ export const ProductCard = React.memo(function ProductCard({
             {product.mrp > product.sellingPrice && (
               <span className="text-[9.5px] sm:text-[10.5px] text-[#8A8277] line-through tabular-nums">
                 ₹{product.mrp}
+              </span>
+            )}
+            {discountPercent > 0 && (
+              <span className="sm:hidden text-[9px] font-extrabold text-[#0C831F] tabular-nums">
+                {discountPercent}% off
               </span>
             )}
           </div>
