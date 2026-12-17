@@ -1147,3 +1147,53 @@ textarea:focus-visible,
     animation: none !important;
   }
 }
+
+@keyframes silkWhisperFloat {
+  0% { transform: translate(-50%, 6px) scale(0.88); opacity: 0; }
+  22% { transform: translate(-50%, -8px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -28px) scale(0.96); opacity: 0; }
+}
+
+@keyframes silkThankYouShow {
+  0% { transform: translate(-50%, -44%) scale(0.86); opacity: 0; }
+  16% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -56%) scale(0.96); opacity: 0; }
+}
+
+@keyframes silkThankYouLineDraw {
+  0% { transform: scaleX(0); opacity: 0; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+.silk-whisper-float {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(15, 81, 50, 0.94);
+  border: 1px solid rgba(212, 175, 55, 0.7);
+  color: #F3E5AB;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(11, 46, 30, 0.28);
+  animation: silkWhisperFloat 860ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.silk-thankyou-overlay {
+  position: fixed;
+  left: 50%;
+  top: 34%;
+  z-index: 9999;
+  pointer-events: none;
+  animation: silkThankYouShow 2200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.silk-thankyou-line {
+  transform-origin: center;
+  animation: silkThankYouLineDraw 650ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}

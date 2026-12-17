@@ -262,6 +262,17 @@ function triggerCartReaction(cartEl: HTMLElement | null): void {
   if (prevPos === 'static') cartEl.style.position = 'relative';
   cartEl.appendChild(ripple);
   window.setTimeout(() => ripple.remove(), 760);
+
+  // Subtle non-blocking gold "Added ✨" whisper rising softly above Cart
+  const r = cartEl.getBoundingClientRect();
+  const whisper = document.createElement('div');
+  whisper.className = 'silk-whisper-float';
+  whisper.setAttribute('aria-hidden', 'true');
+  whisper.textContent = 'Added ✦';
+  whisper.style.left = `${Math.min(window.innerWidth - 52, Math.max(52, r.left + r.width / 2))}px`;
+  whisper.style.top = `${Math.max(24, r.top - 10)}px`;
+  document.body.appendChild(whisper);
+  window.setTimeout(() => whisper.remove(), 880);
 }
 
 /**
@@ -454,12 +465,35 @@ export function triggerGoldCelebrationBurst(x?: number, y?: number): void {
 }
 
 /**
- * 3. Order Placed "Apothecary Wax-Seal Celebration" — twin emerald & antique-gold showers.
+ * 3. Order Placed "Apothecary Wax-Seal & Calligraphic Thank You Celebration" (2.2s, non-blocking).
  */
 export function triggerOrderPlacedCelebration(): void {
-  if (typeof window === 'undefined' || prefersReducedMotion()) return;
-  triggerGoldCelebrationBurst(window.innerWidth * 0.35, window.innerHeight * 0.28);
-  window.setTimeout(() => {
-    triggerGoldCelebrationBurst(window.innerWidth * 0.65, window.innerHeight * 0.28);
-  }, 160);
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (!prefersReducedMotion()) {
+    triggerGoldCelebrationBurst(window.innerWidth * 0.35, window.innerHeight * 0.28);
+    window.setTimeout(() => {
+      triggerGoldCelebrationBurst(window.innerWidth * 0.65, window.innerHeight * 0.28);
+    }, 160);
+  }
+
+  const existing = document.getElementById('ayurswift-thankyou-banner');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'ayurswift-thankyou-banner';
+  overlay.className = 'silk-thankyou-overlay';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.innerHTML = `
+    <div style="padding:14px 26px;border-radius:22px;background:linear-gradient(135deg,rgba(11,46,30,0.96),rgba(19,78,58,0.96));border:1.5px solid rgba(212,175,55,0.75);box-shadow:0 20px 48px rgba(11,46,30,0.42),0 0 24px rgba(212,175,55,0.28);text-align:center;backdrop-filter:blur(8px);">
+      <div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:28px;font-weight:700;letter-spacing:0.6px;background:linear-gradient(90deg,#F3E5AB,#D4AF37,#FFF8DC);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">
+        Thank You ✦
+      </div>
+      <div class="silk-thankyou-line" style="height:2px;width:110px;margin:6px auto 5px;border-radius:999px;background:linear-gradient(90deg,transparent,#D4AF37,#F3E5AB,#D4AF37,transparent);"></div>
+      <div style="font-size:10.5px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#F3E5AB;">
+        AyurSwift • Order Confirmed
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  window.setTimeout(() => overlay.remove(), 2250);
 }
