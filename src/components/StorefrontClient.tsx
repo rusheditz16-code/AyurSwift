@@ -2498,11 +2498,11 @@ export function StorefrontClient({
       {/* 8. Signature Frosted Winter Emerald Pill Cart Dock with Light Snowfall */}
       {cartCount > 0 && (
         <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
-          <div className="max-w-md mx-auto pointer-events-auto relative">
+          <div className="max-w-md mx-auto pointer-events-auto relative cart-speed-beam-wrap">
             <button
               type="button"
               onClick={() => openCart(amountToMinOrder === 0)}
-              className={`tap-spring cart-frosted-pill relative overflow-hidden w-full h-14 rounded-full pl-2.5 pr-2 flex items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer ${
+              className={`tap-spring cart-frosted-pill relative z-10 overflow-hidden w-full h-14 rounded-full pl-2.5 pr-2 flex items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer ${
                 amountToMinOrder === 0 && (!isLocal || amountToFreeDelivery === 0)
                   ? 'animate-shimmer-sweep'
                   : ''
