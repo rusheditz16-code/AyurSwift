@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Sparkles,
   X,
@@ -74,9 +74,45 @@ export function AyurConciergeDrawer({
   const [voiceError, setVoiceError] = useState('');
   const [result, setResult] = useState<ConciergeResult | null>(null);
   const [dragY, setDragY] = useState(0);
+  const [showFirstVisitHint, setShowFirstVisitHint] = useState(false);
   const dragStartRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  useEffect(() => {
+    let showTimer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!window.localStorage.getItem('ayurswift_ai_hint_seen_v1')) {
+        showTimer = setTimeout(() => {
+          setShowFirstVisitHint(true);
+          hideTimer = setTimeout(() => {
+            setShowFirstVisitHint(false);
+          }, 12000);
+        }, 1200);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return () => {
+      if (showTimer) clearTimeout(showTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
+  }, []);
+
+  const dismissFirstVisitHint = useCallback(() => {
+    setShowFirstVisitHint(false);
+    try {
+      window.localStorage.setItem('ayurswift_ai_hint_seen_v1', '1');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const openConcierge = useCallback(() => {
+    dismissFirstVisitHint();
+    setIsOpen(true);
+  }, [dismissFirstVisitHint]);
 
   const productById = useMemo(
     () => new Map(products.map((p) => [p.id, p])),
@@ -193,19 +229,54 @@ export function AyurConciergeDrawer({
 
   return (
     <>
-      {/* Sleek Floating Ayur AI Pill */}
+      {/* Sleek Floating Ayur AI Pill + First-Time Guided Tooltip */}
       {!isOpen && (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open AyurSwift AI"
-          className={`fixed right-3 sm:right-5 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] border border-[#C9A25B]/60 shadow-[0_10px_28px_rgba(11,46,30,0.32)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer ${
+        <div
+          className={`fixed right-3 sm:right-5 z-40 flex flex-col items-end gap-2 ${
             hasFloatingCartBar ? 'bottom-[138px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
           }`}
         >
-          <Sparkles className="w-4 h-4 text-[#F5DFA8] shrink-0" />
-          <span className="text-xs font-extrabold tracking-tight">Ask Ayur AI</span>
-        </button>
+          {showFirstVisitHint && (
+            <div className="relative flex items-center gap-2 max-w-[245px] rounded-2xl bg-[#0B2E1E] text-[#FAF8F4] border border-[#D4AF37]/70 px-3 py-2 shadow-[0_12px_28px_rgba(11,46,30,0.42)] animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <button
+                type="button"
+                onClick={openConcierge}
+                className="flex items-center gap-1.5 text-left text-[11px] font-bold leading-snug cursor-pointer"
+              >
+                <Mic className="w-3.5 h-3.5 text-[#F5DFA8] shrink-0" aria-hidden="true" />
+                <span>Not sure what to buy? Speak your symptom</span>
+              </button>
+              <button
+                type="button"
+                onClick={dismissFirstVisitHint}
+                aria-label="Dismiss AI hint"
+                className="shrink-0 w-5 h-5 rounded-full inline-flex items-center justify-center text-[#D4AF37]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1.5 right-6 w-3 h-3 rotate-45 bg-[#0B2E1E] border-r border-b border-[#D4AF37]/70"
+              />
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={openConcierge}
+            aria-label="Open AyurSwift AI"
+            className="relative inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] border border-[#C9A25B]/60 shadow-[0_10px_28px_rgba(11,46,30,0.32)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
+          >
+            {showFirstVisitHint && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1 rounded-full border border-[#D4AF37]/75 animate-ping opacity-60"
+              />
+            )}
+            <Sparkles className="w-4 h-4 text-[#F5DFA8] shrink-0" />
+            <span className="text-xs font-extrabold tracking-tight">Ask Ayur AI</span>
+          </button>
+        </div>
       )}
 
       {/* Thumb-Swipeable Bottom Sheet */}

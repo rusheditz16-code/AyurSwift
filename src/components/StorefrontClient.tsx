@@ -491,6 +491,30 @@ export function StorefrontClient({
   const [selectedMedicineDetails, setSelectedMedicineDetails] = useState<Product | null>(null);
   const [currentLocation, setCurrentLocation] = useState<LocationInfo>(DEFAULT_LOCATION);
   const [toastText, setToastText] = useState<string | null>(null);
+  const [showFirstTimeWelcome, setShowFirstTimeWelcome] = useState(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!window.localStorage.getItem('ayurswift_first_welcome_dismissed_v1')) {
+        timer = setTimeout(() => setShowFirstTimeWelcome(true), 0);
+      }
+    } catch {
+      // Ignore storage access errors in private browsing
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  const dismissFirstTimeWelcome = useCallback(() => {
+    setShowFirstTimeWelcome(false);
+    try {
+      window.localStorage.setItem('ayurswift_first_welcome_dismissed_v1', '1');
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
   const [nextSlotCountdown, setNextSlotCountdown] = useState<NextSlotCountdownInfo>({
     shortText: DELIVERY_PROMISE.localTimeShort,
     slotLabel: DELIVERY_PROMISE.localSlotsSummary,
@@ -1806,7 +1830,27 @@ export function StorefrontClient({
             transitionDirection={categoryTransition.direction}
           />
         ) : !isFilterActive && (
-          <section aria-label="AyurSwift classic pharmacy banner">
+          <section aria-label="AyurSwift classic pharmacy banner" className="space-y-2.5">
+            {showFirstTimeWelcome && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-2.5 rounded-2xl bg-gradient-to-r from-[#FFFDF7] via-[#FAF3E1] to-[#FFFDF7] border border-[#D4AF37]/55 px-3.5 py-2 shadow-[0_6px_18px_-10px_rgba(143,107,38,0.45)]"
+              >
+                <p className="text-[11px] sm:text-xs font-semibold text-[#0F3D2B] leading-snug">
+                  <span className="text-[#B8892E] font-extrabold mr-1" aria-hidden="true">✦</span>
+                  <span className="font-extrabold text-[#0B2E1E]">Welcome to AyurSwift</span>
+                  <span className="text-[#4B5E54]"> — 100% Authentic Ayurvedic Pharmacy • Same-Day Bhavnagar Delivery • Free AI Remedy Guide</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={dismissFirstTimeWelcome}
+                  aria-label="Dismiss welcome banner"
+                  className="shrink-0 w-6 h-6 rounded-full inline-flex items-center justify-center text-[#5F6F66] hover:text-[#0B2E1E] hover:bg-[#EBDDB8]/50 transition-colors cursor-pointer text-xs font-bold leading-none"
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+              </div>
+            )}
             <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]">
               {/* Royal Inset Antique-Gold Hairline Frame */}
               <div
