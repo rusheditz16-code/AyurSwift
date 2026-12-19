@@ -193,16 +193,99 @@ export function SeasonalHeroOverlay({ season }: { season: SeasonalThemeId }) {
   return null;
 }
 
-/** Automated Ambient Effect (Snowfall in Christmas, Gold Diya Stardust in Diwali/Navratri, Pastel Gulal in Holi) */
+/** Automated Ambient Effect (Snowfall, Rising Diya Embers, Gliding Kites, Pastel Gulal, Monsoon Rain, etc.) */
 export function SeasonalAmbientOverlay({ season }: { season: SeasonalThemeId }) {
   if (season === 'christmas') {
     return <AmbientSnowfall enabled />;
   }
-  if (season === 'diwali' || season === 'navratri' || season === 'holi') {
+
+  if (season === 'diwali' || season === 'ganesh') {
+    const embers = [10, 22, 36, 51, 67, 81, 92];
+    return (
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+        {embers.map((left, i) => (
+          <span
+            key={i}
+            style={{
+              position: 'fixed',
+              left: `${left}vw`,
+              top: 0,
+              width: `${4 + (i % 3)}px`,
+              height: `${4 + (i % 3)}px`,
+              borderRadius: '9999px',
+              background: 'radial-gradient(circle, #FFFBEB 0%, #FACC15 55%, rgba(245,158,11,0) 100%)',
+              boxShadow: '0 0 8px rgba(250,204,21,0.75)',
+              animation: `emberRise ${12 + (i % 4) * 2.5}s ease-in-out ${-(i * 2.1)}s infinite`,
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (season === 'uttarayan') {
+    const kites = [
+      { color: '#F59E0B', delay: -2, dur: 18 },
+      { color: '#EC4899', delay: -8, dur: 22 },
+      { color: '#06B6D4', delay: -14, dur: 20 },
+      { color: '#EF4444', delay: -5, dur: 24 },
+    ];
+    return (
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+        {kites.map((k, i) => (
+          <svg
+            key={i}
+            viewBox="0 0 24 28"
+            fill="none"
+            style={{
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              width: '18px',
+              height: '22px',
+              animation: `kiteGlide ${k.dur}s linear ${k.delay}s infinite`,
+            }}
+          >
+            <path d="M12 1 L21 10 L12 20 L3 10 Z" fill={k.color} fillOpacity="0.72" stroke="#FEF08A" strokeWidth="0.9" />
+            <path d="M12 20 L9 25 L15 25 Z" fill={k.color} fillOpacity="0.6" />
+          </svg>
+        ))}
+      </div>
+    );
+  }
+
+  if (season === 'monsoon') {
+    const drops = [8, 20, 34, 49, 63, 76, 89];
+    return (
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+        {drops.map((left, i) => (
+          <span
+            key={i}
+            style={{
+              position: 'fixed',
+              left: `${left}vw`,
+              top: 0,
+              width: '1.5px',
+              height: `${14 + (i % 3) * 5}px`,
+              borderRadius: '9999px',
+              background: 'linear-gradient(180deg, rgba(56,189,248,0) 0%, rgba(125,211,252,0.55) 100%)',
+              animation: `rainStreak ${4.5 + (i % 3) * 1.2}s linear ${-(i * 0.9)}s infinite`,
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (season === 'navratri' || season === 'holi' || season === 'janmashtami' || season === 'republic' || season === 'independence') {
     const colors =
       season === 'holi'
         ? ['#EC4899', '#FACC15', '#06B6D4', '#A78BFA', '#34D399', '#FB923C']
-        : ['#FEF08A', '#FACC15', '#F59E0B', '#FDE68A', '#FDBA74', '#FFFBEB'];
+        : season === 'janmashtami'
+        ? ['#14B8A6', '#FACC15', '#3B82F6', '#10B981', '#FDE047', '#38BDF8']
+        : season === 'republic' || season === 'independence'
+        ? ['#FF9933', '#FFFFFF', '#138808', '#FF9933', '#FFFFFF', '#138808']
+        : ['#FEF08A', '#FACC15', '#EC4899', '#F59E0B', '#A855F7', '#FDE68A'];
     return (
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
         {colors.map((c, i) => (
@@ -211,9 +294,9 @@ export function SeasonalAmbientOverlay({ season }: { season: SeasonalThemeId }) 
             className="xmas-snow-orb"
             style={{
               left: `${(i * 16 + 8) % 94}vw`,
-              width: `${4 + (i % 3)}px`,
-              height: `${4 + (i % 3)}px`,
-              opacity: 0.42,
+              width: `${4.5 + (i % 3)}px`,
+              height: `${4.5 + (i % 3)}px`,
+              opacity: 0.45,
               background: `radial-gradient(circle, ${c} 0%, transparent 75%)`,
               boxShadow: `0 0 6px ${c}`,
               animationDuration: `${14 + (i % 4) * 2.5}s`,
@@ -225,4 +308,62 @@ export function SeasonalAmbientOverlay({ season }: { season: SeasonalThemeId }) 
     );
   }
   return null;
+}
+
+/** Festival-Specific Section Divider Micro-Accent (next to Shop by Category & Top Brands) */
+export function SeasonalDividerAccent({ season }: { season: SeasonalThemeId }) {
+  if (season === 'christmas') {
+    return (
+      <img
+        src="/christmas/holly-sprig.webp"
+        alt=""
+        width={22}
+        height={18}
+        loading="lazy"
+        decoding="async"
+        aria-hidden="true"
+        className="w-5 h-5 -ml-1.5 object-contain pointer-events-none select-none"
+      />
+    );
+  }
+  if (season === 'classic') return null;
+
+  const badge =
+    season === 'diwali' || season === 'ganesh'
+      ? '🪔'
+      : season === 'uttarayan'
+      ? '🪁'
+      : season === 'holi'
+      ? '🎨'
+      : season === 'navratri'
+      ? '✨'
+      : season === 'janmashtami'
+      ? '🦚'
+      : season === 'monsoon'
+      ? '🌧️'
+      : season === 'summer'
+      ? '☀️'
+      : season === 'shivratri'
+      ? '🌙'
+      : '✦';
+
+  return (
+    <span aria-hidden="true" className="text-[13px] leading-none -ml-1 select-none">
+      {badge}
+    </span>
+  );
+}
+
+/** Top Shimmer Trim for Floating Bottom Nav Pill on Non-Christmas Festivals */
+export function SeasonalNavTrim({ season }: { season: SeasonalThemeId }) {
+  if (season === 'christmas' || season === 'classic') return null;
+  const ribbon = SEASONAL_THEMES[season]?.headerRibbonGradient;
+  if (!ribbon) return null;
+  return (
+    <span
+      aria-hidden="true"
+      style={{ background: ribbon }}
+      className="pointer-events-none absolute -top-[1px] left-7 right-7 h-[2px] rounded-full opacity-85 z-10"
+    />
+  );
 }

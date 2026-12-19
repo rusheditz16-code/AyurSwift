@@ -40,13 +40,14 @@ import {
   CornerRibbonBow,
   DetailedSnowflake,
   GroomingFairyLights,
-  HollySprig,
   PromoCardWatermark,
   SnowCap,
 } from '@/components/ChristmasDecorations';
 import {
   SeasonalAmbientOverlay,
+  SeasonalDividerAccent,
   SeasonalHeroOverlay,
+  SeasonalNavTrim,
 } from '@/components/SeasonalDecorations';
 import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 import {
@@ -1988,7 +1989,7 @@ export function StorefrontClient({
                   Shop by Category
                 </h2>
                 <span aria-hidden="true" className="w-8 h-[1.5px] bg-gradient-to-r from-[#D4AF37] to-transparent" />
-                {IS_CHRISTMAS && <HollySprig className="w-5 h-5 -ml-1.5" />}
+                <SeasonalDividerAccent season={ACTIVE_SEASON.id} />
               </div>
               <button
                 type="button"
@@ -2788,8 +2789,10 @@ export function StorefrontClient({
         className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-50 flex items-center gap-2 md:hidden pointer-events-none"
       >
         <div className="relative flex-1 min-w-0">
-          {IS_CHRISTMAS && (
+          {IS_CHRISTMAS ? (
             <SnowCap stretch className="absolute -top-[4px] left-5 w-[calc(100%-40px)] h-[10px] z-10" />
+          ) : (
+            <SeasonalNavTrim season={ACTIVE_SEASON.id} />
           )}
           <div className={`pointer-events-auto flex-1 h-12 rounded-full ${IS_CHRISTMAS ? 'xmas-bottom-nav-pill' : 'bg-[#FAF8F4]/95 backdrop-blur-md border border-[#D4AF37]/45 shadow-[0_10px_30px_-8px_rgba(11,46,30,0.22)]'} px-1.5 flex items-center justify-around`}>
           <button

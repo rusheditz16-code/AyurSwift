@@ -58,17 +58,37 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-/** Stage 1 (0ms): Delicate Christmas crystal snow-bell sparkle (E6 + B6 overtone) */
+/** Stage 1 (0ms): Festival-adaptive Add-to-Cart tap chime */
 function playSilkTapChime(): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
-    const bellPartials = [
-      { freq: 1318.51, peak: 0.042, dur: 0.16 }, // E6 celesta
-      { freq: 1975.53, peak: 0.022, dur: 0.11 }, // B6 crystalline shimmer
-    ];
-    for (const p of bellPartials) {
+    const season = getActiveSeasonalTheme().id;
+
+    // Select festival-specific tap motif (0 KB Web Audio synthesis)
+    const partials =
+      season === 'christmas'
+        ? [
+            { freq: 1318.51, peak: 0.042, dur: 0.16 }, // E6 crystal snow-bell
+            { freq: 1975.53, peak: 0.022, dur: 0.11 }, // B6 shimmer
+          ]
+        : season === 'diwali' || season === 'navratri' || season === 'ganesh' || season === 'janmashtami' || season === 'shivratri'
+        ? [
+            { freq: 523.25, peak: 0.045, dur: 0.22 },  // C5 warm sacred temple bell
+            { freq: 1046.5, peak: 0.026, dur: 0.16 },  // C6 golden overtone
+          ]
+        : season === 'uttarayan' || season === 'holi'
+        ? [
+            { freq: 880.0, peak: 0.04, dur: 0.14 },    // A5 upbeat festive chime
+            { freq: 1174.66, peak: 0.024, dur: 0.12 }, // D6 sparkle
+          ]
+        : [
+            { freq: 659.25, peak: 0.042, dur: 0.15 },  // E5 soothing Ayurvedic spa droplet
+            { freq: 987.77, peak: 0.02, dur: 0.12 },   // B5 soft harmonic
+          ];
+
+    for (const p of partials) {
       const osc = audio.createOscillator();
       const gain = audio.createGain();
       osc.type = 'sine';
@@ -86,20 +106,47 @@ function playSilkTapChime(): void {
   }
 }
 
-/** Stage 2 (on cart arrival): Festive Christmas celesta arpeggio + soft sleigh-bell twinkle */
+/** Stage 2 (on cart arrival): Festival-adaptive harmonic resolve chime */
 function playCartLandChime(): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
-    // Twinkling G-major winter celesta motif (G5 -> B5 -> D6 -> G6)
-    const notes = [
-      { freq: 783.99, peak: 0.036, delay: 0, dur: 0.17 },
-      { freq: 987.77, peak: 0.036, delay: 0.045, dur: 0.18 },
-      { freq: 1174.66, peak: 0.038, delay: 0.09, dur: 0.2 },
-      { freq: 1567.98, peak: 0.042, delay: 0.135, dur: 0.28 },
-      { freq: 3135.96, peak: 0.014, delay: 0.14, dur: 0.14 }, // Delicate sleigh-bell sparkle
-    ];
+    const season = getActiveSeasonalTheme().id;
+
+    const notes =
+      season === 'christmas'
+        ? [
+            // Twinkling G-major winter celesta + sleigh-bell sparkle
+            { freq: 783.99, peak: 0.036, delay: 0, dur: 0.17 },
+            { freq: 987.77, peak: 0.036, delay: 0.045, dur: 0.18 },
+            { freq: 1174.66, peak: 0.038, delay: 0.09, dur: 0.2 },
+            { freq: 1567.98, peak: 0.042, delay: 0.135, dur: 0.28 },
+            { freq: 3135.96, peak: 0.014, delay: 0.14, dur: 0.14 },
+          ]
+        : season === 'diwali' || season === 'navratri' || season === 'ganesh' || season === 'janmashtami' || season === 'shivratri'
+        ? [
+            // Resonant golden temple-bell / sitar fifth chord (C5 -> G5 -> C6 -> E6)
+            { freq: 523.25, peak: 0.038, delay: 0, dur: 0.22 },
+            { freq: 783.99, peak: 0.038, delay: 0.055, dur: 0.24 },
+            { freq: 1046.5, peak: 0.042, delay: 0.11, dur: 0.3 },
+            { freq: 1318.51, peak: 0.022, delay: 0.14, dur: 0.22 },
+          ]
+        : season === 'uttarayan' || season === 'holi'
+        ? [
+            // Joyful Indian pentatonic wind-chime sparkle (D5 -> F#5 -> A5 -> D6)
+            { freq: 587.33, peak: 0.036, delay: 0, dur: 0.16 },
+            { freq: 739.99, peak: 0.036, delay: 0.04, dur: 0.18 },
+            { freq: 880.0, peak: 0.038, delay: 0.08, dur: 0.2 },
+            { freq: 1174.66, peak: 0.04, delay: 0.12, dur: 0.26 },
+          ]
+        : [
+            // Soothing Ayurvedic singing-bowl resolve (E5 -> B5 -> E6)
+            { freq: 659.25, peak: 0.036, delay: 0, dur: 0.2 },
+            { freq: 987.77, peak: 0.034, delay: 0.05, dur: 0.22 },
+            { freq: 1318.51, peak: 0.032, delay: 0.1, dur: 0.26 },
+          ];
+
     for (const n of notes) {
       const osc = audio.createOscillator();
       const gain = audio.createGain();

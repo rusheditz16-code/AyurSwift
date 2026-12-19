@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { Product } from '@/types';
 import { isBrandFilterable } from '@/lib/productUtils';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
-import { HollySprig } from '@/components/ChristmasDecorations';
+import { SeasonalDividerAccent } from '@/components/SeasonalDecorations';
 import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 interface TopBrandsRailProps {
@@ -20,7 +20,8 @@ export function TopBrandsRail({
   onSelectBrand,
   accentClass = 'border-[#0C831F] ring-2 ring-[#0C831F]/25',
 }: TopBrandsRailProps) {
-  const IS_CHRISTMAS = useSeasonalTheme().isChristmas;
+  const activeSeason = useSeasonalTheme();
+  const IS_CHRISTMAS = activeSeason.isChristmas;
   const brandItems = useMemo(() => {
     const map = new Map<string, { brand: string; count: number; photo: string }>();
     for (const p of products) {
@@ -55,10 +56,10 @@ export function TopBrandsRail({
           >
             Top Brands
           </h2>
-          {IS_CHRISTMAS && (
+          {activeSeason.id !== 'classic' && (
             <>
               <span aria-hidden="true" className="w-7 h-[1px] bg-gradient-to-r from-[#C99738] to-transparent" />
-              <HollySprig className="w-5 h-5 -ml-1.5" />
+              <SeasonalDividerAccent season={activeSeason.id} />
             </>
           )}
         </div>
