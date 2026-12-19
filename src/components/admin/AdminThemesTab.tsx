@@ -11,7 +11,9 @@ import {
 const STUDIO_PREVIEW_IMAGES: Partial<Record<SeasonalThemeId, string>> = {
   christmas: '/christmas/hero-xmas-backdrop.webp',
   uttarayan: '/seasons/uttarayan-hero.webp',
+  republic: '/seasons/republic-hero.webp',
   holi: '/seasons/holi-hero.webp',
+  independence: '/seasons/republic-hero.webp',
   navratri: '/seasons/navratri-hero.webp',
   diwali: '/seasons/diwali-hero.webp',
   janmashtami: '/seasons/janmashtami-hero.webp',
