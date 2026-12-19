@@ -1948,6 +1948,12 @@ export function StorefrontClient({
                     </button>
                   </div>
 
+                  {ACTIVE_SEASON.id !== 'classic' && (
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F5DFA8]/95 flex items-center gap-1">
+                      <span aria-hidden="true">✦</span>
+                      <span>{ACTIVE_SEASON.label}</span>
+                    </div>
+                  )}
                   <h1 className="font-serif font-bold text-[20px] sm:text-[26px] text-[#FAF8F4] tracking-[0.01em] leading-tight max-w-[235px] sm:max-w-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
                     Authentic Ayurvedic Pharmacy
                   </h1>
@@ -1957,7 +1963,7 @@ export function StorefrontClient({
                   <button
                     type="button"
                     onClick={() => setIsQuickBuyModalOpen(true)}
-                    className="tap-spring sm:min-w-[148px] bg-gradient-to-b from-[#F5E2A6] via-[#E0C172] to-[#C69E47] hover:brightness-105 text-[#09291B] border border-[#FFF4CE]/85 font-extrabold text-xs sm:text-[13px] px-4 py-2.5 rounded-2xl inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28),inset_0_1px_0_rgba(255,255,255,0.75)] cursor-pointer whitespace-nowrap"
+                    className="tap-spring xmas-gold-sheen relative overflow-hidden sm:min-w-[148px] bg-gradient-to-b from-[#F5E2A6] via-[#E0C172] to-[#C69E47] hover:brightness-105 text-[#09291B] border border-[#FFF4CE]/85 font-extrabold text-xs sm:text-[13px] px-4 py-2.5 rounded-2xl inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28),inset_0_1px_0_rgba(255,255,255,0.75)] cursor-pointer whitespace-nowrap"
                   >
                     <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Quick Order</span>

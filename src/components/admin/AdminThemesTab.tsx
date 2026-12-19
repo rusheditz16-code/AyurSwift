@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink, Sparkles, Calendar } from 'lucide-react';
+import { ExternalLink, Sparkles, Calendar, Volume2 } from 'lucide-react';
 import {
   getActiveSeasonalTheme,
   SEASONAL_THEMES,
   type SeasonalThemeId,
 } from '@/lib/seasonalThemeEngine';
+import { previewSeasonalChime } from '@/lib/silkBotanicalCartAnimation';
 
 const STUDIO_PREVIEW_IMAGES: Partial<Record<SeasonalThemeId, string>> = {
   christmas: '/christmas/hero-xmas-backdrop.webp',
@@ -148,15 +149,30 @@ export function AdminThemesTab({ dark }: AdminThemesTabProps) {
                   </div>
                 </div>
 
-                <a
-                  href={`/?season=${theme.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-2 px-3 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <span>Preview Live</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`/?season=${theme.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <span>Preview Live</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => previewSeasonalChime(theme.id)}
+                    title={`Play ${theme.label} Add-to-Cart chime`}
+                    className={`py-2 px-2.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shrink-0 ${
+                      dark
+                        ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-amber-300'
+                        : 'border-slate-200 bg-slate-50 hover:bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>Sound</span>
+                  </button>
+                </div>
               </div>
             </div>
           );

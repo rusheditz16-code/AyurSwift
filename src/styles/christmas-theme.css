@@ -237,7 +237,26 @@
   will-change: transform, opacity;
 }
 
+@keyframes goldSilkSweep {
+  0%, 72% { transform: translateX(-140%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+.xmas-gold-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  pointer-events: none;
+  animation: goldSilkSweep 4.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .xmas-gold-sheen::after {
+    animation: none !important;
+    display: none;
+  }
   .anim-fairy,
   .anim-bokeh,
   .anim-crystal-spin,

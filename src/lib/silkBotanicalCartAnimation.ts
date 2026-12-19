@@ -31,6 +31,12 @@ function getGoldPalette(): string[] {
   return getActiveSeasonalTheme().cartSparklePalette;
 }
 
+/** Admin Preview helper: plays the full 2-stage Add-to-Cart chime for any festival */
+export function previewSeasonalChime(seasonId: string): void {
+  playSilkTapChime(seasonId);
+  window.setTimeout(() => playCartLandChime(seasonId), 320);
+}
+
 let canvasEl: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
 const particles: Particle[] = [];
@@ -59,12 +65,12 @@ function getAudioContext(): AudioContext | null {
 }
 
 /** Stage 1 (0ms): Festival-adaptive Add-to-Cart tap chime */
-function playSilkTapChime(): void {
+function playSilkTapChime(overrideSeason?: string): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
-    const season = getActiveSeasonalTheme().id;
+    const season = overrideSeason || getActiveSeasonalTheme().id;
 
     // Select festival-specific tap motif (0 KB Web Audio synthesis)
     const partials =
@@ -107,12 +113,12 @@ function playSilkTapChime(): void {
 }
 
 /** Stage 2 (on cart arrival): Festival-adaptive harmonic resolve chime */
-function playCartLandChime(): void {
+function playCartLandChime(overrideSeason?: string): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
-    const season = getActiveSeasonalTheme().id;
+    const season = overrideSeason || getActiveSeasonalTheme().id;
 
     const notes =
       season === 'christmas'
