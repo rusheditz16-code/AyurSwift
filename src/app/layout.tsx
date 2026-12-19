@@ -92,11 +92,14 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/ayurswift-icon-96.png', sizes: '96x96', type: 'image/png' },
-      { url: '/ayurswift-icon.png', sizes: '512x512', type: 'image/png' },
+      { url: '/ayurswift-icon-96.png?v=festive2026', sizes: '96x96', type: 'image/png' },
+      { url: '/ayurswift-icon-192.png?v=festive2026', sizes: '192x192', type: 'image/png' },
+      { url: '/ayurswift-icon.png?v=festive2026', sizes: '512x512', type: 'image/png' },
     ],
-    shortcut: '/ayurswift-icon-96.png',
-    apple: '/ayurswift-icon.png',
+    shortcut: '/ayurswift-icon-96.png?v=festive2026',
+    apple: [
+      { url: '/apple-touch-icon.png?v=festive2026', sizes: '180x180', type: 'image/png' },
+    ],
   },
 };
 

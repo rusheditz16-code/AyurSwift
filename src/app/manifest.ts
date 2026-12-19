@@ -13,13 +13,19 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait-primary',
     icons: [
       {
-        src: '/ayurswift-icon.png',
+        src: '/ayurswift-icon-192.png?v=festive2026',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/ayurswift-icon.png?v=festive2026',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/ayurswift-icon.png',
+        src: '/ayurswift-icon-maskable.png?v=festive2026',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
@@ -30,13 +36,13 @@ export default function manifest(): MetadataRoute.Manifest {
         name: 'Search Medicines',
         short_name: 'Search',
         url: '/?focus=search',
-        icons: [{ src: '/ayurswift-icon.png', sizes: '512x512' }],
+        icons: [{ src: '/ayurswift-icon-192.png?v=festive2026', sizes: '192x192', type: 'image/png' }],
       },
       {
         name: 'My Orders',
         short_name: 'Orders',
         url: '/?track=orders',
-        icons: [{ src: '/ayurswift-icon.png', sizes: '512x512' }],
+        icons: [{ src: '/ayurswift-icon-192.png?v=festive2026', sizes: '192x192', type: 'image/png' }],
       },
     ],
   };

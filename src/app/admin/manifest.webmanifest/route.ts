@@ -14,13 +14,19 @@ export function GET() {
     orientation: 'portrait-primary',
     icons: [
       {
-        src: '/ayurswift-icon.png',
+        src: '/ayurswift-icon-192.png?v=festive2026',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/ayurswift-icon.png?v=festive2026',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/ayurswift-icon.png',
+        src: '/ayurswift-icon-maskable.png?v=festive2026',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
