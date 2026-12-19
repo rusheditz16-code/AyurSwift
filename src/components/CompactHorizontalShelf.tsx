@@ -19,7 +19,7 @@ interface CompactHorizontalShelfProps {
   theme?: StoreThemeConfig;
 }
 
-const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
+const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
 
 export function CompactHorizontalShelf({
   title,

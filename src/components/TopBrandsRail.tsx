@@ -6,7 +6,7 @@ import { isBrandFilterable } from '@/lib/productUtils';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { HollySprig } from '@/components/ChristmasDecorations';
 
-const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
+const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
 
 interface TopBrandsRailProps {
   products: Product[];
