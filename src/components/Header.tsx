@@ -34,11 +34,13 @@ import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 import {
   AyurSwiftXmasLogo,
   HollySprig,
-  PineGarlandPair,
   SnowCap,
 } from '@/components/ChristmasDecorations';
+import { SeasonalHeaderOverlay } from '@/components/SeasonalDecorations';
+import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
 
-const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
+const ACTIVE_SEASON = getActiveSeasonalTheme();
+const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
 
 interface HeaderProps {
   cart: CartItem[];
@@ -352,7 +354,7 @@ export function Header({
           : `${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`
       }`}
     >
-      {IS_CHRISTMAS && <PineGarlandPair />}
+      <SeasonalHeaderOverlay season={ACTIVE_SEASON.id} />
       {/* Main Header Row with Single Responsive Search Bar */}
       <div className={`relative z-20 max-w-7xl mx-auto px-3 sm:px-5 ${IS_CHRISTMAS ? 'pt-5 pb-2 md:py-0' : 'py-2 md:py-0'} md:h-[66px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4`}>
         {/* Left: Brand Logo + Delivery Location Pill */}

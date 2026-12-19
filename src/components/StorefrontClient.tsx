@@ -37,17 +37,21 @@ import type {
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 import { AppInstallAndPermissionGate } from '@/components/AppInstallAndPermissionGate';
 import {
-  AmbientSnowfall,
   CornerRibbonBow,
   DetailedSnowflake,
   GroomingFairyLights,
-  HeroHolidayArt,
   HollySprig,
   PromoCardWatermark,
   SnowCap,
 } from '@/components/ChristmasDecorations';
+import {
+  SeasonalAmbientOverlay,
+  SeasonalHeroOverlay,
+} from '@/components/SeasonalDecorations';
+import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
 
-const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
+const ACTIVE_SEASON = getActiveSeasonalTheme();
+const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
 import {
   WISHLIST_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -1725,7 +1729,7 @@ export function StorefrontClient({
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
       <LuxurySplashVeil />
-      {IS_CHRISTMAS && <AmbientSnowfall enabled />}
+      <SeasonalAmbientOverlay season={ACTIVE_SEASON.id} />
       <PullToRefresh onRefresh={() => syncLiveCatalog(true, true)} />
       <AppInstallAndPermissionGate />
       <Header
@@ -1852,7 +1856,7 @@ export function StorefrontClient({
                 <p className="text-[11px] sm:text-xs font-semibold text-[#0F3D2B] leading-snug">
                   <span className="text-[#B8892E] font-extrabold mr-1" aria-hidden="true">✦</span>
                   <span className="font-extrabold text-[#0B2E1E]">Welcome to AyurSwift</span>
-                  <span className="text-[#4B5E54]"> — 100% Authentic Ayurvedic Pharmacy • Same-Day Bhavnagar Delivery • Free AI Remedy Guide</span>
+                  <span className="text-[#4B5E54]"> — {ACTIVE_SEASON.welcomeTagline}</span>
                 </p>
                 <button
                   type="button"
@@ -1871,13 +1875,20 @@ export function StorefrontClient({
                   <SnowCap className="absolute top-[1px] right-7 w-[58px] h-[11px] z-20" />
                 </>
               )}
-              <div className={`relative overflow-hidden rounded-[22px] ${IS_CHRISTMAS ? 'xmas-hero-card' : 'bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824]'} text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]`}>
+              <div
+                style={
+                  !IS_CHRISTMAS && ACTIVE_SEASON.id !== 'classic'
+                    ? { background: ACTIVE_SEASON.heroGlowGradient }
+                    : undefined
+                }
+                className={`relative overflow-hidden rounded-[22px] ${IS_CHRISTMAS ? 'xmas-hero-card' : 'bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824]'} text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]`}
+              >
                 {/* Royal Inset Antique-Gold Hairline Frame */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-[5px] rounded-[17px] border border-[#D4AF37]/65"
                 />
-                {IS_CHRISTMAS && <HeroHolidayArt />}
+                <SeasonalHeroOverlay season={ACTIVE_SEASON.id} />
 
                 {/* Delicate Etched Botanical Leaf Line-Art (Non-Christmas Classic Mode Only) */}
                 {!IS_CHRISTMAS && (

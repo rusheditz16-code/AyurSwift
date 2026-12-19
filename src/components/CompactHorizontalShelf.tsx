@@ -19,7 +19,9 @@ interface CompactHorizontalShelfProps {
   theme?: StoreThemeConfig;
 }
 
-const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
+import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
+
+const IS_CHRISTMAS = getActiveSeasonalTheme().isChristmas;
 
 export function CompactHorizontalShelf({
   title,

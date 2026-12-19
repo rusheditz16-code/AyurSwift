@@ -5,8 +5,9 @@ import { Product } from '@/types';
 import { isBrandFilterable } from '@/lib/productUtils';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { HollySprig } from '@/components/ChristmasDecorations';
+import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
 
-const IS_CHRISTMAS = (process.env.NEXT_PUBLIC_CHRISTMAS_THEME || '').trim().toLowerCase() === 'true';
+const IS_CHRISTMAS = getActiveSeasonalTheme().isChristmas;
 
 interface TopBrandsRailProps {
   products: Product[];
