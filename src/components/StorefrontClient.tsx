@@ -21,6 +21,7 @@ import { DynamicThemeShowcase } from '@/components/DynamicThemeShowcase';
 import { MobileFirstImpressionStrip } from '@/components/MobileFirstImpressionStrip';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { AyurConciergeDrawer } from '@/components/AyurConciergeDrawer';
+import { LuxurySplashVeil } from '@/components/LuxurySplashVeil';
 import {
   initSilkBotanicalTracker,
   triggerSilkBotanicalAddToCart,
@@ -1687,6 +1688,7 @@ export function StorefrontClient({
       </Suspense>
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
+      <LuxurySplashVeil />
       <PullToRefresh onRefresh={() => syncLiveCatalog(true, true)} />
       <AppInstallAndPermissionGate />
       <Header
@@ -1898,12 +1900,15 @@ export function StorefrontClient({
         {!isFilterActive && visibleCategoryCards.length > 0 && (
           <section aria-labelledby="health-concern-heading" className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h2
-                id="health-concern-heading"
-                className="font-extrabold text-sm sm:text-[15px] text-[#181B18] tracking-tight"
-              >
-                Shop by Category
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2
+                  id="health-concern-heading"
+                  className="font-serif font-bold text-base sm:text-lg text-[#181B18] tracking-tight"
+                >
+                  Shop by Category
+                </h2>
+                <span aria-hidden="true" className="w-8 h-[1.5px] bg-gradient-to-r from-[#D4AF37] to-transparent" />
+              </div>
               <button
                 type="button"
                 onClick={() => handleSelectTheme('deals')}
@@ -2658,12 +2663,12 @@ export function StorefrontClient({
         </div>
       )}
 
-      {/* 9. Mobile Floating Pill Bottom Navigation Dock + Circular Quick-Order Button */}
+      {/* 9. Royal Emerald & Gold Mobile Floating Pill Bottom Navigation Dock */}
       <nav
         aria-label="Mobile Navigation"
         className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-50 flex items-center gap-2 md:hidden pointer-events-none"
       >
-        <div className="pointer-events-auto flex-1 h-12 rounded-full bg-white/95 backdrop-blur-md border border-black/10 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.22)] px-1.5 flex items-center justify-around">
+        <div className="pointer-events-auto flex-1 h-12 rounded-full bg-[#FAF8F4]/95 backdrop-blur-md border border-[#D4AF37]/45 shadow-[0_10px_30px_-8px_rgba(11,46,30,0.22)] px-1.5 flex items-center justify-around">
           <button
             type="button"
             onClick={() => {
@@ -2738,7 +2743,7 @@ export function StorefrontClient({
           type="button"
           onClick={() => setIsAccountModalOpen(true)}
           aria-label="Open Profile"
-          className={`pointer-events-auto tap-spring w-12 h-12 rounded-full shrink-0 shadow-[0_10px_26px_-6px_rgba(15,23,42,0.28)] border flex flex-col items-center justify-center text-[9.5px] font-extrabold leading-none cursor-pointer ${activeTheme.ctaBtnClass}`}
+          className="pointer-events-auto tap-spring w-12 h-12 rounded-full shrink-0 bg-gradient-to-b from-[#F5E2A6] via-[#E0C172] to-[#C69E47] text-[#09291B] border border-[#FFF4CE]/90 shadow-[0_10px_24px_-6px_rgba(11,46,30,0.35),0_0_12px_rgba(212,175,55,0.3)] flex flex-col items-center justify-center text-[9.5px] font-black leading-none cursor-pointer"
         >
           <User className="w-4 h-4 mb-0.5" />
           <span>Profile</span>
