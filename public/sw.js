@@ -1,12 +1,15 @@
 /* AyurSwift Service Worker — Instant App Shell, Immutable Assets, Offline Fallback & Web Push */
 
 const IMG_CACHE_NAME = 'ayurswift-img-cache-v2';
-const SHELL_CACHE_NAME = 'ayurswift-shell-v66';
+const SHELL_CACHE_NAME = 'ayurswift-shell-v67';
 const MAX_CACHED_IMAGES = 200;
 const PREWARM_BRAND_ASSETS = [
   '/ayurswift-logo.png',
   '/ayurswift-icon-96.png',
+  '/ayurswift-icon-192.png',
   '/ayurswift-icon.png',
+  '/ayurswift-icon-maskable.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
