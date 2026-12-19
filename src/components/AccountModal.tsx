@@ -15,7 +15,18 @@ import {
   Loader2,
   Mail,
   RefreshCw,
+  Fingerprint,
+  Lock,
 } from 'lucide-react';
+import {
+  clearAllLocalCustomerData,
+  disableBiometricLock,
+  enableBiometricLock,
+  isBiometricLockEnabled,
+  isBiometricLockSupported,
+  touchVaultActivityAndPruneStale,
+  verifyBiometricUnlock,
+} from '@/lib/secureClientVault';
 import { MerchantSettings, Order } from '@/types';
 import { LocationInfo } from '@/components/LocationModal';
 import { InvoiceModal } from '@/components/InvoiceModal';
@@ -60,6 +71,14 @@ export function AccountModal({
   const [accountBillOrder, setAccountBillOrder] = useState<Order | null>(null);
   const [hasConsent, setHasConsent] = useState<boolean>(true);
   const [isAcceptingConsent, setIsAcceptingConsent] = useState(false);
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioEnabled, setBioEnabled] = useState(false);
+  const [bioUnlocked, setBioUnlocked] = useState(true);
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
+  const [deviceSession, setDeviceSession] = useState<{
+    verified: boolean;
+    maskedPhone?: string;
+  }>({ verified: false });
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleManualRefresh = useCallback(async () => {
@@ -86,9 +105,28 @@ export function AccountModal({
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
+      touchVaultActivityAndPruneStale();
+      const locked = isBiometricLockEnabled();
+      setBioEnabled(locked);
+      setBioUnlocked(!locked);
+      setBioMessage(null);
       setOrders(getStoredOrders());
       void handleManualRefresh();
     });
+    isBiometricLockSupported().then((ok) => {
+      if (active) setBioSupported(ok);
+    });
+    fetch('/api/customer-session', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { verified: false }))
+      .then((data) => {
+        if (active && data && typeof data.verified === 'boolean') {
+          setDeviceSession({
+            verified: data.verified,
+            maskedPhone: data.maskedPhone,
+          });
+        }
+      })
+      .catch(() => {});
     checkPrivacyConsentStatus().then((ok) => {
       if (active) setHasConsent(ok);
     });
@@ -191,13 +229,51 @@ export function AccountModal({
       )
     : orders;
 
-  const handleClearLocalData = () => {
-    if (window.confirm('Clear order history and saved address from this device?')) {
-      try {
-        localStorage.removeItem('ayurswift_orders_v1');
-        localStorage.removeItem('ayurswift_saved_address');
-        setOrders([]);
-      } catch {}
+  const handleClearLocalData = async () => {
+    if (
+      window.confirm(
+        'Clear saved orders, address, GPS pin, and device session from this phone? (Your placed orders remain safe on our server.)'
+      )
+    ) {
+      await clearAllLocalCustomerData();
+      setOrders([]);
+      setBioEnabled(false);
+      setBioUnlocked(true);
+      setDeviceSession({ verified: false });
+    }
+  };
+
+  const handleToggleBiometricLock = async () => {
+    setBioMessage(null);
+    if (bioEnabled) {
+      const ok = await verifyBiometricUnlock();
+      if (!ok) {
+        setBioMessage('Biometric verification required to turn off lock.');
+        return;
+      }
+      disableBiometricLock();
+      setBioEnabled(false);
+      setBioUnlocked(true);
+      setBioMessage('Biometric order lock turned off.');
+      return;
+    }
+    const res = await enableBiometricLock();
+    if (res.ok) {
+      setBioEnabled(true);
+      setBioUnlocked(true);
+      setBioMessage('Fingerprint / Face ID lock enabled for your health orders.');
+    } else if (res.error) {
+      setBioMessage(res.error);
+    }
+  };
+
+  const handleUnlockBiometric = async () => {
+    setBioMessage(null);
+    const ok = await verifyBiometricUnlock();
+    if (ok) {
+      setBioUnlocked(true);
+    } else {
+      setBioMessage('Biometric unlock cancelled or failed. Try again.');
     }
   };
 
@@ -454,7 +530,30 @@ export function AccountModal({
                 )}
               </form>
 
-              {filteredOrders.length === 0 ? (
+              {bioEnabled && !bioUnlocked ? (
+                <div className="bg-white rounded-2xl border border-[#D4AF37]/55 p-7 text-center space-y-3 shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-[#0B2E1E] text-[#F5DFA8] flex items-center justify-center mx-auto border border-[#D4AF37]/60">
+                    <Fingerprint className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-extrabold text-gray-950 text-sm">
+                    Health Orders Protected
+                  </h4>
+                  <p className="text-xs text-gray-600 max-w-xs mx-auto leading-relaxed">
+                    Verify with Fingerprint or Face ID to view your private medicine orders and invoices.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleUnlockBiometric()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B2E1E] hover:bg-[#134E3A] text-[#FAF8F4] text-xs font-extrabold cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#F5DFA8]" />
+                    <span>Unlock with Biometrics</span>
+                  </button>
+                  {bioMessage && (
+                    <p className="text-[11px] font-semibold text-amber-700">{bioMessage}</p>
+                  )}
+                </div>
+              ) : filteredOrders.length === 0 ? (
                 <div className="py-10 text-center space-y-2.5 bg-white rounded-2xl border border-gray-200 p-6">
                   <div className="w-12 h-12 bg-[#ECFDF3] text-[#0C831F] rounded-2xl flex items-center justify-center mx-auto">
                     <Package className="w-6 h-6" />
@@ -536,18 +635,68 @@ export function AccountModal({
                 </div>
               </div>
 
-              {/* Privacy & Admin */}
-              <div className="bg-white rounded-2xl border border-gray-200/90 p-4 space-y-2.5">
+              {/* Privacy, Biometrics & DPDP Control Center */}
+              <div className="bg-white rounded-2xl border border-gray-200/90 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-[#0C831F] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-gray-950 text-xs">
+                        DPDP Act 2023 &amp; Privacy Shield
+                      </div>
+                      <div className="text-[10.5px] text-gray-500 truncate">
+                        {deviceSession.verified
+                          ? `Verified Device • ${deviceSession.maskedPhone || 'Protected'}`
+                          : 'Encrypted Transit • Auto-Masked Cross-Device Lookup'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-[#0C831F] shrink-0">
+                    SECURE
+                  </span>
+                </div>
+
+                {bioSupported && (
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                    <div>
+                      <div className="font-extrabold text-gray-950 flex items-center gap-1.5">
+                        <Fingerprint className="w-3.5 h-3.5 text-[#0C831F]" />
+                        <span>Fingerprint / Face ID Order Lock</span>
+                      </div>
+                      <div className="text-[11px] text-gray-500">
+                        Protect private medicine history on shared phones
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleBiometricLock()}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0 cursor-pointer ${
+                        bioEnabled
+                          ? 'bg-emerald-50 text-[#0C831F] border border-emerald-200'
+                          : 'bg-[#0B2E1E] text-[#FAF8F4]'
+                      }`}
+                    >
+                      {bioEnabled ? 'Enabled' : 'Enable'}
+                    </button>
+                  </div>
+                )}
+
+                {bioMessage && (
+                  <div className="text-[11px] font-semibold text-[#0F5132] bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">
+                    {bioMessage}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-extrabold text-gray-950">Device Storage</div>
+                    <div className="font-extrabold text-gray-950">Clear This Device</div>
                     <div className="text-[11px] text-gray-500">
-                      Clear saved address &amp; local order cache
+                      Wipe local orders, address, GPS pin &amp; device session
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={handleClearLocalData}
+                    onClick={() => void handleClearLocalData()}
                     className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -572,12 +721,15 @@ export function AccountModal({
                 </div>
 
                 <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px]">
-                  <div className="flex items-center gap-3 font-semibold">
+                  <div className="flex flex-wrap items-center gap-3 font-semibold">
                     <Link href="/privacy" prefetch={false} onClick={onClose} className="text-[#0C831F] hover:underline">
                       Privacy Policy
                     </Link>
                     <Link href="/terms" prefetch={false} onClick={onClose} className="text-[#0C831F] hover:underline">
                       Terms &amp; Refunds
+                    </Link>
+                    <Link href="/grievance" prefetch={false} onClick={onClose} className="text-[#0C831F] hover:underline">
+                      Grievance Officer
                     </Link>
                   </div>
                 </div>

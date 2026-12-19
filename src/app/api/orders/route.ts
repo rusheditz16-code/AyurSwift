@@ -17,6 +17,7 @@ import { doesSenderMatchCustomerName } from '@/lib/upiNotificationParser';
 import { consumeCheckoutRewards, evaluateCheckoutRewards } from '@/lib/loyaltyStore';
 import { evaluatePromoCoupon } from '@/lib/promoCoupons';
 import { notifyAdminsNewOrderPush, notifyOrderStatusPush } from '@/lib/webPushServer';
+import { issueCustomerDeviceCookie } from '@/lib/customerSession';
 import {
   checkMemoryRateLimit,
   generateSecureOrderId,
@@ -1168,7 +1169,7 @@ export async function POST(request: NextRequest) {
       await notifyAdminsNewOrderPush(newOrder).catch(() => {});
     });
 
-    return NextResponse.json(
+    const createdResponse = NextResponse.json(
       {
         success: true,
         message: 'Order recorded securely',
@@ -1176,6 +1177,8 @@ export async function POST(request: NextRequest) {
       },
       { status: 201, headers: NO_STORE_HEADERS }
     );
+    issueCustomerDeviceCookie(request, createdResponse, newOrder.customerPhone, newOrder.id);
+    return createdResponse;
   } catch {
     return NextResponse.json(
       { success: false, error: 'Unable to process order right now. Please try again.' },
