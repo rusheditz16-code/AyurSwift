@@ -39,6 +39,7 @@ import { AppInstallAndPermissionGate } from '@/components/AppInstallAndPermissio
 import {
   AmbientSnowfall,
   CornerRibbonBow,
+  DetailedSnowflake,
   GroomingFairyLights,
   HeroHolidayArt,
   HollySprig,
@@ -1878,35 +1879,39 @@ export function StorefrontClient({
                 />
                 {IS_CHRISTMAS && <HeroHolidayArt />}
 
-              {/* Delicate Etched Botanical Leaf Line-Art (Top-Right & Bottom-Left) */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 220 140"
-                fill="none"
-                className="pointer-events-none absolute -top-2 -right-2 w-44 sm:w-56 h-auto opacity-25"
-              >
-                <path
-                  d="M210 10C170 25 145 55 125 95M175 24C165 12 150 10 138 18C148 28 162 32 175 24ZM156 44C144 36 128 38 118 48C130 56 146 54 156 44ZM186 48C198 42 210 46 216 58C204 62 192 58 186 48ZM166 72C178 68 192 74 198 88C184 90 172 84 166 72ZM142 68C130 62 116 66 108 78C122 84 134 78 142 68Z"
-                  stroke="#D4AF37"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 180 120"
-                fill="none"
-                className="pointer-events-none absolute -bottom-3 -left-3 w-36 sm:w-44 h-auto opacity-20"
-              >
-                <path
-                  d="M12 112C44 92 72 68 96 36M38 92C26 84 22 70 30 58C42 66 46 80 38 92ZM60 72C50 62 48 48 58 38C68 48 70 62 60 72ZM56 96C68 98 80 92 88 80C76 78 64 84 56 96Z"
-                  stroke="#D4AF37"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+                {/* Delicate Etched Botanical Leaf Line-Art (Non-Christmas Classic Mode Only) */}
+                {!IS_CHRISTMAS && (
+                  <>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 220 140"
+                      fill="none"
+                      className="pointer-events-none absolute -top-2 -right-2 w-44 sm:w-56 h-auto opacity-25"
+                    >
+                      <path
+                        d="M210 10C170 25 145 55 125 95M175 24C165 12 150 10 138 18C148 28 162 32 175 24ZM156 44C144 36 128 38 118 48C130 56 146 54 156 44ZM186 48C198 42 210 46 216 58C204 62 192 58 186 48ZM166 72C178 68 192 74 198 88C184 90 172 84 166 72ZM142 68C130 62 116 66 108 78C122 84 134 78 142 68Z"
+                        stroke="#D4AF37"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 180 120"
+                      fill="none"
+                      className="pointer-events-none absolute -bottom-3 -left-3 w-36 sm:w-44 h-auto opacity-20"
+                    >
+                      <path
+                        d="M12 112C44 92 72 68 96 36M38 92C26 84 22 70 30 58C42 66 46 80 38 92ZM60 72C50 62 48 48 58 38C68 48 70 62 60 72ZM56 96C68 98 80 92 88 80C76 78 64 84 56 96Z"
+                        stroke="#D4AF37"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </>
+                )}
 
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
                 <div className="min-w-0 space-y-2">
@@ -2017,7 +2022,13 @@ export function StorefrontClient({
                     }`}
                   >
                     {IS_CHRISTMAS && (
-                      <SnowCap className="absolute -top-[1px] left-2 w-[36px] h-[7px]" />
+                      <>
+                        <SnowCap className="absolute -top-[1px] left-2 w-[42px] h-[9px]" />
+                        <DetailedSnowflake
+                          color="#7AA2B8"
+                          className="absolute -bottom-1 right-1 w-[26px] h-[26px] opacity-30"
+                        />
+                      </>
                     )}
                     {catFirstPhoto ? (
                       <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#F8F6F2] ring-1 ring-black/[0.06] shrink-0">

@@ -3,46 +3,36 @@
 import React from 'react';
 
 /**
- * AyurSwift Christmas Edition — Vector Decoration Primitives
- * Zero external image dependencies; crisp at 2x/3x Retina.
- * Import into AyurSwiftChristmasHome.tsx (gated by isChristmas).
+ * AyurSwift Christmas Edition — Photorealistic Luxury Holiday Decorations
+ * Uses studio-rendered transparent WebP assets in /public/christmas/ +
+ * multi-layered 3D snow pillows, fractal crystalline snowflakes, and 60fps
+ * physics animations (wind-sway snow, breathing tungsten bokeh, subtle shimmer).
  */
 
 export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolean }) {
   return (
     <div className="flex items-center gap-1.5 shrink-0 select-none">
-      <svg className="w-[38px] h-[36px] shrink-0 overflow-visible" viewBox="0 0 64 58" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="asLeafGrad" x1="10" y1="16" x2="31" y2="48" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#84C241" />
-            <stop offset="1" stopColor="#276E2E" />
-          </linearGradient>
-          <linearGradient id="asOrangeGrad" x1="28" y1="38" x2="54" y2="14" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#F59E0B" />
-            <stop offset="1" stopColor="#E65100" />
-          </linearGradient>
-          <linearGradient id="asTealGrad" x1="29" y1="50" x2="58" y2="18" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#0E4A5C" />
-            <stop offset="1" stopColor="#14919B" />
-          </linearGradient>
-          <linearGradient id="asSantaHatGrad" x1="4" y1="2" x2="22" y2="18" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#EF4444" />
-            <stop offset="1" stopColor="#991B1B" />
-          </linearGradient>
-        </defs>
-        <path d="M12 18 C22 19 30 28 29 44 C22 45 10 38 11 23 C11 20 11.4 18.8 12 18Z" fill="url(#asLeafGrad)" />
-        <path d="M16 24 C21 30 25 36 27 46" stroke="#F8F6F1" strokeWidth="2.1" strokeLinecap="round" />
-        <path d="M29 42 C32 31 40 22 49 18 C43 16 36 17 31 20 C39 14 52 13 56 18 C49 27 38 35 29 46Z" fill="url(#asOrangeGrad)" />
-        <path d="M31 50 C39 38 50 28 57 19 C60 25 57 34 50 40 C50 38 49 36 47 36 C42 42 36 47 31 50Z" fill="url(#asTealGrad)" />
-        {isChristmas && (
-          <g>
-            <path d="M8 18 C5 12 11 5 18 7 C21 8 23 11 22 14 C16 14 11 16 8 18Z" fill="url(#asSantaHatGrad)" />
-            <path d="M8 16 C4 18 3 21 4 23 L7 22 C7 19 8.5 18 10 17Z" fill="#B91C1C" />
-            <rect x="6" y="13" width="16.5" height="5" rx="2.5" transform="rotate(-14 6 13)" fill="#FFFFFF" stroke="#DFEBF2" strokeWidth="0.6" />
-            <circle cx="4.5" cy="23.5" r="2.8" fill="#FFFFFF" stroke="#DFEBF2" strokeWidth="0.6" />
-          </g>
-        )}
-      </svg>
+      {isChristmas ? (
+        <img
+          src="/christmas/ayurswift-xmas-emblem.webp"
+          alt="AyurSwift Festive Emblem"
+          width={38}
+          height={34}
+          loading="eager"
+          decoding="async"
+          className="w-[38px] h-[34px] object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(27,42,33,0.16)]"
+        />
+      ) : (
+        <img
+          src="/ayurswift-icon-96.png"
+          alt="AyurSwift Emblem"
+          width={34}
+          height={34}
+          loading="eager"
+          decoding="async"
+          className="w-[34px] h-[34px] object-contain shrink-0"
+        />
+      )}
       <div className="leading-none">
         <div className="text-[15.5px] font-extrabold tracking-tight">
           <span className="text-[#1B2A21]">Ayur</span>
@@ -56,60 +46,68 @@ export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolea
   );
 }
 
+/** Photorealistic frosted spruce garland swags with glowing tungsten bokeh lights */
 export function PineGarlandPair() {
-  const garlandPaths = (
-    <>
-      <path d="M-2 3 C30 9 75 11 138 2" stroke="#183F26" strokeWidth="5" strokeLinecap="round" />
-      <g stroke="#1E4D2F" strokeWidth="2" strokeLinecap="round">
-        <path d="M8 5 L4 18" /><path d="M16 7 L10 21" /><path d="M24 8 L19 23" />
-        <path d="M33 9 L29 22" /><path d="M42 10 L38 23" /><path d="M51 10 L48 22" />
-        <path d="M60 10 L57 21" /><path d="M69 9 L68 20" /><path d="M79 8 L78 19" />
-        <path d="M89 7 L89 18" /><path d="M100 6 L101 16" /><path d="M111 4 L114 13" />
-      </g>
-      <g stroke="#4E8B55" strokeWidth="1.4" strokeLinecap="round">
-        <path d="M12 6 L18 19" /><path d="M28 8 L35 20" /><path d="M46 10 L53 20" />
-        <path d="M65 9 L72 18" /><path d="M85 7 L92 16" /><path d="M104 5 L110 13" />
-      </g>
-      <circle cx="24" cy="11" r="2.7" fill="#DC2626" />
-      <circle cx="23.2" cy="10.2" r="0.8" fill="#FFFFFF" opacity="0.8" />
-      <circle cx="28" cy="13.5" r="2.3" fill="#B91C1C" />
-      <circle cx="62" cy="10.5" r="2.6" fill="#DC2626" />
-      <circle cx="101" cy="7.5" r="2.2" fill="#DC2626" />
-      <circle className="anim-fairy" cx="40" cy="15" r="4.6" fill="#FACC15" opacity="0.3" />
-      <circle cx="40" cy="15" r="2.1" fill="#FEF08A" />
-      <circle className="anim-fairy anim-fairy-delay-1" cx="78" cy="12" r="4.6" fill="#FACC15" opacity="0.32" />
-      <circle cx="78" cy="12" r="2" fill="#FEF08A" />
-      <circle className="anim-fairy anim-fairy-delay-2" cx="118" cy="7" r="4" fill="#FACC15" opacity="0.28" />
-      <circle cx="118" cy="7" r="1.8" fill="#FEF08A" />
-    </>
-  );
-
   return (
-    <div className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible" aria-hidden="true">
-      <svg className="absolute left-0 -top-[2px] w-[142px] h-[32px] z-10" viewBox="0 0 150 36" fill="none">
-        {garlandPaths}
-      </svg>
-      <svg className="absolute right-0 -top-[2px] w-[142px] h-[32px] z-10 scale-x-[-1]" viewBox="0 0 150 36" fill="none">
-        {garlandPaths}
-      </svg>
+    <div
+      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-30"
+      aria-hidden="true"
+    >
+      {/* Left Garland Swag */}
+      <div className="absolute left-0 -top-[4px] w-[156px] sm:w-[215px] h-[44px] sm:h-[58px] overflow-visible">
+        <img
+          src="/christmas/pine-garland.webp"
+          alt=""
+          width={320}
+          height={96}
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-contain object-left-top drop-shadow-[0_3px_6px_rgba(16,42,26,0.22)]"
+        />
+        {/* Live warm breathing bokeh lights aligned over garland bulbs */}
+        <span className="anim-bokeh absolute top-[10px] left-[32px] w-3 h-3 rounded-full bg-[#FEF08A]/80 blur-[3px]" />
+        <span className="anim-bokeh anim-bokeh-d1 absolute top-[18px] left-[76px] w-3.5 h-3.5 rounded-full bg-[#FDE047]/80 blur-[3.5px]" />
+        <span className="anim-bokeh anim-bokeh-d2 absolute top-[12px] left-[118px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/75 blur-[3px]" />
+      </div>
+
+      {/* Right Mirrored Garland Swag */}
+      <div className="absolute right-0 -top-[4px] w-[156px] sm:w-[215px] h-[44px] sm:h-[58px] overflow-visible">
+        <img
+          src="/christmas/pine-garland.webp"
+          alt=""
+          width={320}
+          height={96}
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_3px_6px_rgba(16,42,26,0.22)]"
+        />
+        <span className="anim-bokeh anim-bokeh-d1 absolute top-[10px] right-[32px] w-3 h-3 rounded-full bg-[#FEF08A]/80 blur-[3px]" />
+        <span className="anim-bokeh anim-bokeh-d2 absolute top-[18px] right-[76px] w-3.5 h-3.5 rounded-full bg-[#FDE047]/80 blur-[3.5px]" />
+        <span className="anim-bokeh anim-bokeh-d3 absolute top-[12px] right-[118px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/75 blur-[3px]" />
+      </div>
     </div>
   );
 }
 
-export function HollySprig({ className = 'w-5 h-5' }: { className?: string }) {
+/** Photorealistic waxy emerald holly leaves with glossy specular ruby berries */
+export function HollySprig({ className = 'w-6 h-5' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 12 C8 5 3 6 2 8 C4 10 5 12 3 15 C7 15 10 14 12 12Z" fill="#1B5E20" />
-      <path d="M12 12 C16 5 21 7 22 9 C19 10 18 13 20 15 C16 15 13 14 12 12Z" fill="#0C831F" />
-      <circle cx="11.5" cy="11.2" r="2.2" fill="#DC2626" />
-      <circle cx="14.3" cy="13" r="1.9" fill="#B91C1C" />
-      <circle cx="10.7" cy="10.4" r="0.6" fill="#FFFFFF" opacity="0.85" />
-    </svg>
+    <img
+      src="/christmas/holly-sprig.webp"
+      alt=""
+      width={64}
+      height={52}
+      loading="lazy"
+      decoding="async"
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain drop-shadow-[0_1.5px_2.5px_rgba(20,40,25,0.28)] ${className}`}
+    />
   );
 }
 
+/** Realistic 3D shaded fluffy snow pillow drift with soft ice-blue underbelly */
 export function SnowCap({
-  className = 'w-[68px] h-[10px]',
+  className = 'w-[76px] h-[12px]',
   stretch = false,
 }: {
   className?: string;
@@ -117,90 +115,168 @@ export function SnowCap({
 }) {
   return (
     <svg
-      className={`pointer-events-none ${className}`}
-      viewBox="0 0 110 12"
+      className={`pointer-events-none drop-shadow-[0_2px_3px_rgba(118,154,178,0.32)] ${className}`}
+      viewBox="0 0 140 20"
       preserveAspectRatio={stretch ? 'none' : 'xMidYMid meet'}
       fill="none"
       aria-hidden="true"
     >
+      <defs>
+        <linearGradient id="xmasSnowVol" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="62%" stopColor="#F5FAFE" />
+          <stop offset="100%" stopColor="#D8E8F3" />
+        </linearGradient>
+      </defs>
+      {/* Main puffy snow mound */}
       <path
-        d="M1 8 C14 1 30 1 44 6 C60 0 78 1 92 6 C100 3 106 5 109 8 C84 11 26 11 1 8Z"
-        fill="#FFFFFF"
-        stroke="#DFEBF2"
-        strokeWidth="0.5"
+        d="M2 12.5 C12 4.5, 28 3, 42 7.5 C54 1.5, 76 1, 92 6.5 C106 2, 124 4, 138 11.5 C139 14, 132 16.5, 118 15.8 C102 15, 92 18, 74 16.2 C56 14.5, 42 18.2, 24 16 C12 14.8, 2 15.5, 2 12.5 Z"
+        fill="url(#xmasSnowVol)"
+      />
+      {/* Crisp top specular frost ridge */}
+      <path
+        d="M12 9 C22 5.2, 34 5.5, 43 8.2 C57 3.2, 74 3, 89 7.2 C104 4, 118 5.2, 128 9.2"
+        stroke="#FFFFFF"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.95"
       />
     </svg>
   );
 }
 
+/** Photorealistic luxury silk satin ribbon bow draped diagonally on top-right corner */
 export function CornerRibbonBow({ variant }: { variant: 'red' | 'gold' }) {
-  const c =
-    variant === 'red'
-      ? { loopL: '#DC2626', loopR: '#B91C1C', tailL: '#991B1B', tailR: '#DC2626', knot: '#EF4444', stroke: '#7F1D1D' }
-      : { loopL: '#E6C260', loopR: '#C99738', tailL: '#9E7322', tailR: '#E6C260', knot: '#FACC15', stroke: '#8C6419' };
-
+  const src = variant === 'red' ? '/christmas/bow-red.webp' : '/christmas/bow-gold.webp';
   return (
-    <svg className="pointer-events-none absolute -top-2.5 -right-2.5 w-[38px] h-[38px] drop-shadow" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path d="M18 14 C10 6 3 10 8 17 C12 20 17 16 18 14Z" fill={c.loopL} />
-      <path d="M22 14 C30 6 37 10 32 17 C28 20 23 16 22 14Z" fill={c.loopR} />
-      <path d="M18 16 L12 31 L16 28 L18 32 L20 17Z" fill={c.tailL} />
-      <path d="M22 16 L28 31 L24 28 L22 32 L20 17Z" fill={c.tailR} />
-      <circle cx="20" cy="14.5" r="3.4" fill={c.knot} stroke={c.stroke} strokeWidth="0.6" />
-    </svg>
+    <img
+      src={src}
+      alt=""
+      width={84}
+      height={84}
+      loading="lazy"
+      decoding="async"
+      aria-hidden="true"
+      className="pointer-events-none select-none absolute -top-3.5 -right-3.5 w-[50px] h-[50px] object-contain drop-shadow-[0_4px_7px_rgba(24,18,12,0.34)] transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2"
+    />
   );
 }
 
+/** Photorealistic royal-emerald holiday hero backdrop + live golden stardust shimmer */
 export function HeroHolidayArt() {
   return (
-    <svg className="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 380 220" preserveAspectRatio="xMaxYMin slice" fill="none" aria-hidden="true">
-      <path d="M368 4 C338 22 308 44 282 88" stroke="#E5C158" strokeWidth="0.9" opacity="0.55" />
-      <path d="M332 28 C318 22 312 10 322 6 C329 14 333 21 332 28Z" stroke="#E5C158" strokeWidth="0.9" opacity="0.55" />
-      <path d="M312 46 C298 40 284 44 280 54 C293 58 306 54 312 46Z" stroke="#E5C158" strokeWidth="0.9" opacity="0.55" />
-      <path d="M294 64 C284 54 272 52 266 60 C276 68 286 69 294 64Z" stroke="#E5C158" strokeWidth="0.9" opacity="0.55" />
-      <path d="M286 78 C296 86 296 98 286 106 C281 94 280 86 286 78Z" stroke="#E5C158" strokeWidth="0.9" opacity="0.55" />
-      <g stroke="#2F7A4D" strokeWidth="1.8" strokeLinecap="round" opacity="0.78">
-        <path d="M380 18 L348 34" /><path d="M372 22 L356 12" /><path d="M364 26 L348 16" />
-        <path d="M368 24 L364 38" /><path d="M358 29 L352 44" />
-      </g>
-      <g stroke="#3E8F5B" strokeWidth="1.8" strokeLinecap="round" opacity="0.65">
-        <path d="M382 142 L344 128" /><path d="M372 138 L360 116" /><path d="M360 134 L344 114" />
-        <path d="M364 136 L348 148" /><path d="M354 132 L338 144" />
-      </g>
-      <g stroke="#3A8957" strokeWidth="1.7" strokeLinecap="round" opacity="0.6">
-        <path d="M0 186 L34 202" /><path d="M12 192 L22 174" /><path d="M22 196 L34 182" />
-      </g>
-      <line x1="346" y1="0" x2="346" y2="28" stroke="#E5C158" strokeWidth="0.9" />
-      <rect x="342.5" y="27" width="7" height="4" rx="1" fill="#E5C158" />
-      <circle cx="346" cy="42" r="10" fill="#B91C1C" />
-      <path d="M336.5 42 C341.5 39 350.5 39 355.5 42" stroke="#FACC15" strokeWidth="1.1" />
-      <path d="M337.5 46 C342.5 43 349.5 43 354.5 46" stroke="#FACC15" strokeWidth="0.8" opacity="0.85" />
-      <circle cx="342.5" cy="38" r="2" fill="#FFFFFF" opacity="0.4" />
-      <line x1="363" y1="0" x2="363" y2="46" stroke="#E5C158" strokeWidth="0.9" />
-      <rect x="360" y="45" width="6" height="3.5" rx="1" fill="#E5C158" />
-      <circle cx="363" cy="56" r="8" fill="#DC2626" />
-      <path d="M355.3 56 C359.3 53.5 366.7 53.5 370.7 56" stroke="#FACC15" strokeWidth="1" />
-      <circle cx="360" cy="53" r="1.6" fill="#FFFFFF" opacity="0.45" />
-      <g transform="translate(262 24)" stroke="#FFFFFF" strokeWidth="1" opacity="0.42">
-        <path d="M0 -8 V8 M-7 -4 L7 4 M-7 4 L7 -4" />
-      </g>
-      <path className="anim-sparkle" d="M250 56 L252 62 L258 64 L252 66 L250 72 L248 66 L242 64 L248 62 Z" fill="#FACC15" opacity="0.85" />
-      <path className="anim-sparkle anim-sparkle-delay" d="M312 104 L313.5 108.5 L318 110 L313.5 111.5 L312 116 L310.5 111.5 L306 110 L310.5 108.5 Z" fill="#FDE68A" opacity="0.8" />
-    </svg>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Studio-rendered royal emerald velvet + frosted spruce + filigree crimson/gold baubles */}
+      <img
+        src="/christmas/hero-xmas-backdrop.webp"
+        alt=""
+        width={960}
+        height={540}
+        loading="eager"
+        decoding="async"
+        className="w-full h-full object-cover object-right opacity-95"
+      />
+      {/* Smooth emerald readability veil on left 58% so white headline & buttons stay razor-sharp */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(95deg, rgba(10,46,29,0.84) 0%, rgba(11,53,33,0.62) 48%, rgba(11,53,33,0.12) 78%, rgba(11,53,33,0.04) 100%)',
+        }}
+      />
+      {/* Live breathing warm gold stardust motes */}
+      <span className="anim-bokeh absolute top-[22%] right-[34%] w-2 h-2 rounded-full bg-[#FEF08A]/85 blur-[2px]" />
+      <span className="anim-bokeh anim-bokeh-d1 absolute top-[48%] right-[24%] w-2.5 h-2.5 rounded-full bg-[#FACC15]/75 blur-[3px]" />
+      <span className="anim-bokeh anim-bokeh-d2 absolute bottom-[26%] right-[31%] w-1.5 h-1.5 rounded-full bg-[#FFF7CD]/90 blur-[1.5px]" />
+      <span className="anim-bokeh anim-bokeh-d3 absolute top-[32%] right-[12%] w-2 h-2 rounded-full bg-[#FDE68A]/70 blur-[2.5px]" />
+    </div>
   );
 }
 
+/** Photorealistic warm tungsten bokeh fairy lights draped across Luxury Grooming card */
 export function GroomingFairyLights() {
+  const bulbs = [
+    { left: '48%', top: '12%', size: 18, core: 4, delay: '' },
+    { left: '58%', top: '26%', size: 24, core: 5, delay: 'anim-bokeh-d1' },
+    { left: '69%', top: '31%', size: 20, core: 4.5, delay: 'anim-bokeh-d2' },
+    { left: '80%', top: '26%', size: 26, core: 5, delay: 'anim-bokeh-d3' },
+    { left: '91%', top: '14%', size: 22, core: 4.5, delay: 'anim-bokeh-d1' },
+  ];
+
   return (
-    <svg className="pointer-events-none absolute inset-x-0 top-0 h-[64px] w-full" viewBox="0 0 380 64" fill="none" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M160 -2 C220 28 300 30 385 6" stroke="#D9B24C" strokeWidth="0.9" opacity="0.55" />
-      <circle className="anim-fairy" cx="204" cy="14" r="10" fill="#FACC15" opacity="0.18" />
-      <circle cx="204" cy="14" r="2.2" fill="#FEF08A" />
-      <circle className="anim-fairy anim-fairy-delay-1" cx="246" cy="22" r="12" fill="#FACC15" opacity="0.22" />
-      <circle cx="246" cy="22" r="2.4" fill="#FEF08A" />
-      <circle className="anim-fairy anim-fairy-delay-2" cx="294" cy="22" r="9" fill="#FACC15" opacity="0.16" />
-      <circle cx="294" cy="22" r="2" fill="#FEF08A" />
-      <circle className="anim-fairy anim-fairy-delay-3" cx="342" cy="15" r="11" fill="#FACC15" opacity="0.2" />
-      <circle cx="342" cy="15" r="2.2" fill="#FEF08A" />
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Soft warm atmospheric bokeh depth circles */}
+      <span className="anim-bokeh absolute -top-4 right-[22%] w-16 h-16 rounded-full bg-[#F59E0B]/18 blur-[12px]" />
+      <span className="anim-bokeh anim-bokeh-d2 absolute top-3 right-[6%] w-14 h-14 rounded-full bg-[#FDE047]/16 blur-[10px]" />
+      <span className="anim-bokeh anim-bokeh-d3 absolute bottom-1 right-[32%] w-12 h-12 rounded-full bg-[#FACC15]/14 blur-[9px]" />
+
+      {/* Fine metallic gold fairy-light wire */}
+      <svg
+        className="absolute inset-x-0 top-0 w-full h-[64px]"
+        viewBox="0 0 380 64"
+        fill="none"
+        preserveAspectRatio="none"
+      >
+        <path
+          d="M150 -4 C210 34, 292 38, 386 4"
+          stroke="#E5C158"
+          strokeWidth="0.85"
+          opacity="0.58"
+        />
+      </svg>
+
+      {/* Realistic multi-layered glowing tungsten bulbs */}
+      {bulbs.map((b, i) => (
+        <span
+          key={i}
+          className={`anim-bokeh ${b.delay} absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center`}
+          style={{ left: b.left, top: b.top, width: b.size, height: b.size }}
+        >
+          <span
+            className="absolute inset-0 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(254,240,138,0.85) 0%, rgba(250,204,21,0.35) 45%, rgba(250,204,21,0) 75%)',
+            }}
+          />
+          <span
+            className="rounded-full bg-[#FFFDF0] shadow-[0_0_6px_#FEF08A]"
+            style={{ width: b.core, height: b.core }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Intricate 6-point dendritic fractal crystalline snowflake SVG */
+export function DetailedSnowflake({
+  className = 'w-10 h-10',
+  color = '#B91C1C',
+}: {
+  className?: string;
+  color?: string;
+}) {
+  const arms = [0, 60, 120, 180, 240, 300];
+  return (
+    <svg
+      className={`pointer-events-none ${className}`}
+      viewBox="0 0 64 64"
+      fill="none"
+      stroke={color}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="32" cy="32" r="3" strokeWidth="1.2" opacity="0.85" />
+      {arms.map((deg) => (
+        <g key={deg} transform={`rotate(${deg} 32 32)`}>
+          <line x1="32" y1="32" x2="32" y2="5" strokeWidth="1.35" />
+          <path d="M27.5 13 L32 8.5 L36.5 13" strokeWidth="1.2" />
+          <path d="M26 20 L32 14.5 L38 20" strokeWidth="1.15" />
+          <path d="M28.5 25.5 L32 22.5 L35.5 25.5" strokeWidth="1" />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -209,52 +285,88 @@ export function PromoCardWatermark({ variant }: { variant: 'blush' | 'pine' | 'g
   if (variant === 'blush') {
     return (
       <>
-        <svg className="pointer-events-none absolute right-[104px] top-1/2 -translate-y-1/2 w-[54px] h-[54px] opacity-35" viewBox="0 0 60 60" fill="none" stroke="#B91C1C" strokeWidth="1.3" aria-hidden="true">
-          <path d="M30 4 V56 M7.5 17 L52.5 43 M7.5 43 L52.5 17" />
-          <path d="M24 10 L30 16 L36 10 M24 50 L30 44 L36 50 M13 15 L15 22 L9 24 M47 15 L45 22 L51 24" />
-        </svg>
-        <svg className="pointer-events-none absolute right-[80px] bottom-2 w-[26px] h-[26px] opacity-30" viewBox="0 0 60 60" fill="none" stroke="#B91C1C" strokeWidth="1.6" aria-hidden="true">
-          <path d="M30 4 V56 M7.5 17 L52.5 43 M7.5 43 L52.5 17" />
-        </svg>
+        <DetailedSnowflake
+          color="#C24152"
+          className="absolute right-[96px] top-1/2 -translate-y-1/2 w-[54px] h-[54px] opacity-25 anim-crystal-spin"
+        />
+        <DetailedSnowflake
+          color="#C24152"
+          className="absolute right-[72px] bottom-1.5 w-[26px] h-[26px] opacity-22"
+        />
       </>
     );
   }
   if (variant === 'pine') {
     return (
-      <svg className="pointer-events-none absolute right-[104px] top-1/2 -translate-y-1/2 w-[36px] h-[36px] opacity-35" viewBox="0 0 60 60" fill="none" stroke="#FFFFFF" strokeWidth="1.5" aria-hidden="true">
-        <path d="M30 4 V56 M7.5 17 L52.5 43 M7.5 43 L52.5 17" />
-      </svg>
+      <>
+        <DetailedSnowflake
+          color="#E2F1F8"
+          className="absolute right-[98px] top-1/2 -translate-y-1/2 w-[42px] h-[42px] opacity-30 anim-crystal-spin"
+        />
+        <DetailedSnowflake
+          color="#E2F1F8"
+          className="absolute right-[12px] bottom-1 w-[24px] h-[24px] opacity-25"
+        />
+      </>
     );
   }
   return (
-    <svg className="pointer-events-none absolute right-[100px] inset-y-0 w-[64px] h-full opacity-55" viewBox="0 0 64 120" fill="none" aria-hidden="true">
-      <path className="anim-sparkle" d="M22 22 L24 28 L30 30 L24 32 L22 38 L20 32 L14 30 L20 28 Z" fill="#C99738" />
-      <path className="anim-sparkle anim-sparkle-delay" d="M46 48 L47.5 52 L51.5 53.5 L47.5 55 L46 59 L44.5 55 L40.5 53.5 L44.5 52 Z" fill="#C99738" />
-      <g transform="translate(26 92)" stroke="#B88224" strokeWidth="1.4" opacity="0.55">
-        <path d="M0 -12 V12 M-10 -6 L10 6 M-10 6 L10 -6" />
-      </g>
-    </svg>
+    <>
+      <DetailedSnowflake
+        color="#B88224"
+        className="absolute right-[96px] bottom-1.5 w-[34px] h-[34px] opacity-32 anim-crystal-spin"
+      />
+      <svg
+        className="pointer-events-none absolute right-[94px] top-2 w-[54px] h-[54px] opacity-75"
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          className="anim-sparkle"
+          d="M20 10 L22 17 L29 19 L22 21 L20 28 L18 21 L11 19 L18 17 Z"
+          fill="#D4A33A"
+        />
+        <path
+          className="anim-sparkle anim-sparkle-delay"
+          d="M46 28 L47.6 33 L52.5 34.5 L47.6 36 L46 41 L44.4 36 L39.5 34.5 L44.4 33 Z"
+          fill="#E5B94B"
+        />
+      </svg>
+    </>
   );
 }
 
+/** Smooth 2-depth parallax ambient winter snowfall (soft bokeh orbs + crisp micro crystals) */
 export function AmbientSnowfall({ enabled = true }: { enabled?: boolean }) {
   if (!enabled) return null;
-  const flakes = ['❄', '❅', '•'];
+  const flakes = [
+    { left: 6, size: 5, dur: 14, delay: -2, blur: 1, opacity: 0.45 },
+    { left: 15, size: 3.5, dur: 18, delay: -7, blur: 0, opacity: 0.38 },
+    { left: 26, size: 6, dur: 13, delay: -4, blur: 1.5, opacity: 0.42 },
+    { left: 38, size: 4, dur: 16, delay: -11, blur: 0.5, opacity: 0.36 },
+    { left: 52, size: 5.5, dur: 15, delay: -3, blur: 1.2, opacity: 0.4 },
+    { left: 64, size: 3.5, dur: 19, delay: -9, blur: 0, opacity: 0.35 },
+    { left: 75, size: 6, dur: 13.5, delay: -6, blur: 1.5, opacity: 0.44 },
+    { left: 84, size: 4, dur: 17, delay: -12, blur: 0.5, opacity: 0.38 },
+    { left: 93, size: 5, dur: 14.5, delay: -5, blur: 1, opacity: 0.42 },
+  ];
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
-      {Array.from({ length: 12 }).map((_, i) => (
+      {flakes.map((f, i) => (
         <span
           key={i}
-          className="xmas-snow-flake"
+          className="xmas-snow-orb"
           style={{
-            left: `${(i * 8.4 + (i % 3) * 3) % 98}vw`,
-            fontSize: `${i % 3 === 2 ? 10 : 9 + (i % 4) * 2}px`,
-            animationDuration: `${11 + (i % 6) * 2.5}s`,
-            animationDelay: `-${(i * 1.9) % 12}s`,
+            left: `${f.left}vw`,
+            width: `${f.size}px`,
+            height: `${f.size}px`,
+            opacity: f.opacity,
+            filter: f.blur ? `blur(${f.blur}px)` : undefined,
+            animationDuration: `${f.dur}s`,
+            animationDelay: `${f.delay}s`,
           }}
-        >
-          {flakes[i % flakes.length]}
-        </span>
+        />
       ))}
     </div>
   );

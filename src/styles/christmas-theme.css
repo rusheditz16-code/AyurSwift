@@ -138,10 +138,20 @@
   scrollbar-width: none;
 }
 
-/* Subtle festive animations */
+/* Subtle luxury photorealistic animations */
 @keyframes fairyTwinkle {
   0%, 100% { opacity: 0.72; transform: scale(0.95); }
   50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes bokehBreathe {
+  0%, 100% { opacity: 0.62; transform: translate(-50%, -50%) scale(0.92); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.14); }
+}
+
+@keyframes crystalSpin {
+  0% { transform: translateY(-50%) rotate(0deg); }
+  100% { transform: translateY(-50%) rotate(360deg); }
 }
 
 @keyframes starSparkle {
@@ -149,11 +159,12 @@
   50% { opacity: 1; transform: scale(1.12) rotate(12deg); }
 }
 
-@keyframes snowDrift {
-  0% { transform: translateY(-16px) translateX(0px) rotate(0deg); opacity: 0; }
-  12% { opacity: 0.55; }
-  85% { opacity: 0.45; }
-  100% { transform: translateY(105vh) translateX(18px) rotate(180deg); opacity: 0; }
+@keyframes snowSwayDrift {
+  0% { transform: translate3d(0px, -16px, 0); opacity: 0; }
+  12% { opacity: 0.52; }
+  35% { transform: translate3d(14px, 32vh, 0); }
+  65% { transform: translate3d(-10px, 68vh, 0); opacity: 0.44; }
+  100% { transform: translate3d(12px, 104vh, 0); opacity: 0; }
 }
 
 @keyframes pulseEmerald {
@@ -168,6 +179,18 @@
 .anim-fairy-delay-2 { animation-delay: 1.4s; }
 .anim-fairy-delay-3 { animation-delay: 2.1s; }
 
+.anim-bokeh {
+  animation: bokehBreathe 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.anim-bokeh-d1 { animation-delay: 0.8s; }
+.anim-bokeh-d2 { animation-delay: 1.6s; }
+.anim-bokeh-d3 { animation-delay: 2.4s; }
+
+.anim-crystal-spin {
+  animation: crystalSpin 42s linear infinite;
+}
+
 .anim-sparkle {
   transform-origin: center;
   animation: starSparkle 3.4s ease-in-out infinite;
@@ -178,25 +201,30 @@
   animation: pulseEmerald 2.2s infinite;
 }
 
-.xmas-snow-flake {
+.xmas-snow-orb {
   position: fixed;
-  top: -20px;
+  top: -16px;
+  border-radius: 9999px;
   pointer-events: none;
   z-index: 40;
-  color: #C7D9E2;
-  animation-name: snowDrift;
-  animation-timing-function: linear;
+  background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #E6F2FA 65%, rgba(215, 232, 244, 0) 100%);
+  box-shadow: 0 0 4px rgba(180, 210, 230, 0.45);
+  animation-name: snowSwayDrift;
+  animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-fairy,
+  .anim-bokeh,
+  .anim-crystal-spin,
   .anim-sparkle,
   .anim-dot-live,
-  .xmas-snow-flake {
+  .xmas-snow-orb {
     animation: none !important;
   }
-  .xmas-snow-flake {
+  .xmas-snow-orb {
     display: none;
   }
 }
