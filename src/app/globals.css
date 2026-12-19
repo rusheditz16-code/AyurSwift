@@ -1197,3 +1197,46 @@ textarea:focus-visible,
   transform-origin: center;
   animation: silkThankYouLineDraw 650ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
+
+/* Frosted Winter Emerald Floating Cart Bar & Gentle Snowfall */
+@keyframes cartSnowDrift {
+  0% { transform: translateY(-6px) translateX(0); opacity: 0; }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.7; }
+  100% { transform: translateY(58px) translateX(6px); opacity: 0; }
+}
+
+.cart-snow-flake {
+  position: absolute;
+  top: -4px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.25) 70%, transparent 100%);
+  pointer-events: none;
+  animation: cartSnowDrift linear infinite;
+}
+
+.cart-frosted-pill {
+  background: linear-gradient(135deg, #0d3a2f 0%, #175446 48%, #0f3f34 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 14px 32px -10px rgba(10, 42, 34, 0.55),
+    0 2px 10px rgba(212, 175, 55, 0.16),
+    inset 0 2px 6px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.cart-cta-cream {
+  background: linear-gradient(180deg, #fffdf4 0%, #f7e4a8 100%);
+  color: #3a2b12;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 4px 14px rgba(243, 229, 171, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-snow-flake {
+    animation: none !important;
+    opacity: 0.35;
+  }
+}

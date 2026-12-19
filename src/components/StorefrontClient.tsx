@@ -2495,26 +2495,57 @@ export function StorefrontClient({
         </section>
       </main>
 
-      {/* 8. Signature Glass Quick-Commerce Cart Dock with Live Progress Hairline */}
+      {/* 8. Signature Frosted Winter Emerald Pill Cart Dock with Light Snowfall */}
       {cartCount > 0 && (
         <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 inset-x-0 z-40 px-3 sm:px-4 pointer-events-none">
-          <div className="max-w-md mx-auto pointer-events-auto">
+          <div className="max-w-md mx-auto pointer-events-auto relative">
             <button
               type="button"
               onClick={() => openCart(amountToMinOrder === 0)}
-              className={`tap-spring relative overflow-hidden w-full h-13 rounded-2xl px-3.5 flex items-center justify-between gap-3 shadow-2xl shadow-black/25 border transition-all duration-300 cursor-pointer ${
+              className={`tap-spring cart-frosted-pill relative overflow-hidden w-full h-14 rounded-full pl-2.5 pr-2 flex items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer ${
                 amountToMinOrder === 0 && (!isLocal || amountToFreeDelivery === 0)
                   ? 'animate-shimmer-sweep'
                   : ''
-              } ${activeTheme.ctaBtnClass}`}
+              }`}
             >
-              {/* Live Min-Order / Free-Delivery Progress Fill Bar */}
+              {/* Gentle GPU Snowfall Particles Inside Cart Pill */}
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                {[
+                  { left: '8%', size: 4, dur: '3.8s', delay: '0s' },
+                  { left: '22%', size: 3, dur: '4.6s', delay: '0.9s' },
+                  { left: '38%', size: 4.5, dur: '4.1s', delay: '1.7s' },
+                  { left: '54%', size: 3, dur: '5.0s', delay: '0.4s' },
+                  { left: '68%', size: 4, dur: '4.3s', delay: '1.3s' },
+                  { left: '82%', size: 3.5, dur: '3.9s', delay: '2.1s' },
+                  { left: '92%', size: 3, dur: '4.8s', delay: '0.6s' },
+                ].map((f, i) => (
+                  <span
+                    key={i}
+                    className="cart-snow-flake"
+                    style={{
+                      left: f.left,
+                      width: `${f.size}px`,
+                      height: `${f.size}px`,
+                      animationDuration: f.dur,
+                      animationDelay: f.delay,
+                    }}
+                  />
+                ))}
+              </span>
+
+              {/* Frosted Top Snow Edge Glow */}
               <span
                 aria-hidden="true"
-                className="absolute top-0 left-0 right-0 h-[3px] bg-black/20"
+                className="pointer-events-none absolute inset-x-4 top-0 h-[3px] rounded-full bg-gradient-to-r from-white/55 via-white/10 to-white/60 blur-[1px]"
+              />
+
+              {/* Live Glowing Gold Min-Order / Free-Delivery Progress Bar */}
+              <span
+                aria-hidden="true"
+                className="absolute top-[2px] left-12 right-12 h-[3px] rounded-full bg-black/25 overflow-hidden"
               >
                 <span
-                  className="block h-full bg-[#FDE047] transition-all duration-500 ease-out"
+                  className="block h-full rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F9E79F] to-[#D4AF37] shadow-[0_0_8px_rgba(249,231,159,0.75)] transition-all duration-500 ease-out"
                   style={{
                     width: `${Math.min(
                       100,
@@ -2535,19 +2566,20 @@ export function StorefrontClient({
                   }}
                 />
               </span>
-              <div className="flex items-center gap-2.5 min-w-0">
+
+              <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                 <div className="flex items-center -space-x-2 shrink-0">
                   {cart.slice(0, 2).map((item) => (
                     <div
                       key={item.product.id}
-                      className="w-8 h-8 rounded-lg bg-white border border-[#0C831F] p-0.5 flex items-center justify-center overflow-hidden"
+                      className="w-9 h-9 rounded-xl bg-white/95 border-2 border-white/80 shadow-md p-0.5 flex items-center justify-center overflow-hidden"
                     >
                       {isVerifiedProductImageUrl(item.product.imageUrl) ? (
                         <img
                           src={item.product.imageUrl}
                           alt={item.product.name}
-                          width={28}
-                          height={28}
+                          width={32}
+                          height={32}
                           loading="lazy"
                           decoding="async"
                           className="w-full h-full object-contain"
@@ -2560,17 +2592,17 @@ export function StorefrontClient({
                 </div>
 
                 <div className="text-left leading-tight min-w-0">
-                  <div className="flex items-center gap-1.5 font-extrabold text-sm tabular-nums truncate">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[13.5px] text-white tabular-nums truncate">
                     <span>
                       {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
                     </span>
                     {cartSavings > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[#FEF08A] text-[9.5px] font-black shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-gradient-to-b from-[#FCE9A5] to-[#E5C158] text-[#3A2B12] text-[9.5px] font-black shrink-0 shadow-xs">
                         Saved ₹{cartSavings}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10.5px] text-emerald-100 font-semibold truncate">
+                  <div className="text-[10.5px] text-emerald-50/90 font-semibold truncate">
                     {amountToMinOrder > 0
                       ? `Add ₹${amountToMinOrder} more to order (Min ₹${minOrderValue})`
                       : isLocal
@@ -2584,7 +2616,7 @@ export function StorefrontClient({
                 </div>
               </div>
 
-              <div className="bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1 shrink-0">
+              <div className="relative z-10 cart-cta-cream px-3.5 py-2 rounded-full font-black text-xs flex items-center gap-1 shrink-0">
                 <span>{amountToMinOrder === 0 ? 'Checkout' : 'View Cart'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
