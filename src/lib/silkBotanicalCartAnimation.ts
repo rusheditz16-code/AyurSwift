@@ -49,6 +49,78 @@ const particles: Particle[] = [];
 let rafId: number | null = null;
 let lastPointerOrigin: { x: number; y: number; el: HTMLElement | null; ts: number } | null = null;
 let pointerTrackerAttached = false;
+let sharedAudioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume();
+    }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+/** Stage 1 (0ms): Ultra-soft silk glass droplet plink (E5 = 659.25 Hz) */
+function playSilkTapChime(): void {
+  const audio = getAudioContext();
+  if (!audio) return;
+  try {
+    const now = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(659.25, now);
+    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.06);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.065, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  } catch {
+    // Ignore audio playback errors
+  }
+}
+
+/** Stage 2 (on cart arrival): Crystalline luxury harmonic resolve (B5 + E6 shimmer) */
+function playCartLandChime(): void {
+  const audio = getAudioContext();
+  if (!audio) return;
+  try {
+    const now = audio.currentTime;
+    const notes = [
+      { freq: 987.77, peak: 0.048, delay: 0, dur: 0.18 },
+      { freq: 1318.51, peak: 0.04, delay: 0.035, dur: 0.22 },
+    ];
+    for (const n of notes) {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'triangle';
+      const t0 = now + n.delay;
+      osc.frequency.setValueAtTime(n.freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(n.peak, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(t0);
+      osc.stop(t0 + n.dur + 0.02);
+    }
+  } catch {
+    // Ignore audio playback errors
+  }
+}
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -350,8 +422,9 @@ export function triggerSilkBotanicalAddToCart(options?: {
   document.body.appendChild(ring);
   window.setTimeout(() => ring.remove(), 700);
 
-  // Emit origin botanical leaves + antique silk gold dust
+  // Emit origin botanical leaves + multicolour shimmer dust + soft silk tap chime
   spawnOriginBurst(burstX, burstY);
+  playSilkTapChime();
 
   if (!cartTarget) return;
   const cartRect = cartTarget.getBoundingClientRect();
@@ -409,6 +482,7 @@ export function triggerSilkBotanicalAddToCart(options?: {
     } else {
       clone.remove();
       spawnImpactBurst(endX, endY);
+      playCartLandChime();
       triggerCartReaction(findVisibleCartTarget() || cartTarget);
     }
   };
