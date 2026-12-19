@@ -22,8 +22,26 @@ interface Particle {
   drag: number;
 }
 
-const LEAF_PALETTE = ['#1B4D3E', '#2D6A4F', '#52796F', '#84A98C'];
-const GOLD_PALETTE = ['#D4AF37', '#F3E5AB', '#E8C868', '#FFF8DC'];
+const LEAF_PALETTE = [
+  '#10B981', // Emerald
+  '#F59E0B', // Saffron Gold
+  '#EC4899', // Rose Pink
+  '#8B5CF6', // Royal Amethyst
+  '#06B6D4', // Peacock Cyan
+  '#EF4444', // Ruby Red
+  '#3B82F6', // Sapphire Blue
+  '#22C55E', // Fresh Botanical Green
+];
+const GOLD_PALETTE = [
+  '#FACC15', // Bright Gold
+  '#FF6B9D', // Lotus Pink
+  '#38BDF8', // Sky Shimmer
+  '#A78BFA', // Soft Violet
+  '#34D399', // Mint Sparkle
+  '#FB923C', // Warm Tangerine
+  '#FDE047', // Champagne Glow
+  '#F472B6', // Festive Magenta
+];
 
 let canvasEl: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
