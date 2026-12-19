@@ -2567,12 +2567,12 @@ export function StorefrontClient({
                 />
               </span>
 
-              <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+              <div className="relative z-10 flex items-center gap-2 min-w-0 flex-1">
                 <div className="flex items-center -space-x-2 shrink-0">
-                  {cart.slice(0, 2).map((item) => (
+                  {cart.slice(0, 1).map((item) => (
                     <div
                       key={item.product.id}
-                      className="w-9 h-9 rounded-xl bg-white/95 border-2 border-white/80 shadow-md p-0.5 flex items-center justify-center overflow-hidden"
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 border-2 border-white/80 shadow-md p-0.5 flex items-center justify-center overflow-hidden"
                     >
                       {isVerifiedProductImageUrl(item.product.imageUrl) ? (
                         <img
@@ -2591,24 +2591,24 @@ export function StorefrontClient({
                   ))}
                 </div>
 
-                <div className="text-left leading-tight min-w-0">
-                  <div className="flex items-center gap-1.5 font-extrabold text-[13.5px] text-white tabular-nums truncate">
-                    <span>
+                <div className="text-left leading-tight min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[12px] sm:text-[13.5px] text-white tabular-nums">
+                    <span className="whitespace-nowrap">
                       {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
                     </span>
                     {cartSavings > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-gradient-to-b from-[#FCE9A5] to-[#E5C158] text-[#3A2B12] text-[9.5px] font-black shrink-0 shadow-xs">
+                      <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-[#FCE9A5] to-[#E5C158] text-[#3A2B12] text-[9px] sm:text-[9.5px] font-black shrink-0 whitespace-nowrap shadow-xs">
                         Saved ₹{cartSavings}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10.5px] text-emerald-50/90 font-semibold truncate">
+                  <div className="text-[10px] sm:text-[10.5px] text-emerald-50/90 font-semibold truncate">
                     {amountToMinOrder > 0
-                      ? `Add ₹${amountToMinOrder} more to order (Min ₹${minOrderValue})`
+                      ? `Add ₹${amountToMinOrder} more (Min ₹${minOrderValue})`
                       : isLocal
                       ? amountToFreeDelivery > 0
                         ? `Add ₹${amountToFreeDelivery} for FREE delivery`
-                        : '✓ FREE Bhavnagar Slot Delivery unlocked'
+                        : '✓ FREE Bhavnagar Delivery unlocked'
                       : cartSavings > 0
                       ? `Saving ₹${cartSavings} on MRP`
                       : `Courier in ${DELIVERY_PROMISE.courierTimeShort}`}
@@ -2616,9 +2616,9 @@ export function StorefrontClient({
                 </div>
               </div>
 
-              <div className="relative z-10 cart-cta-cream px-3.5 py-2 rounded-full font-black text-xs flex items-center gap-1 shrink-0">
+              <div className="relative z-10 cart-cta-cream px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full font-black text-[11px] sm:text-xs flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <span>{amountToMinOrder === 0 ? 'Checkout' : 'View Cart'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </div>
             </button>
           </div>
