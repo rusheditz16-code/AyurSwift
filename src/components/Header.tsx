@@ -36,7 +36,10 @@ import {
   HollySprig,
   SnowCap,
 } from '@/components/ChristmasDecorations';
-import { SeasonalHeaderOverlay } from '@/components/SeasonalDecorations';
+import {
+  hasSeasonalTopGarland,
+  SeasonalHeaderOverlay,
+} from '@/components/SeasonalDecorations';
 import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 interface HeaderProps {
@@ -355,7 +358,7 @@ export function Header({
     >
       <SeasonalHeaderOverlay season={ACTIVE_SEASON.id} />
       {/* Main Header Row with Single Responsive Search Bar */}
-      <div className={`relative z-20 max-w-7xl mx-auto px-3 sm:px-5 ${IS_CHRISTMAS ? 'pt-5 pb-2 md:py-0' : 'py-2 md:py-0'} md:h-[66px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4`}>
+      <div className={`relative z-20 max-w-7xl mx-auto px-3 sm:px-5 ${hasSeasonalTopGarland(ACTIVE_SEASON.id) ? 'pt-5 pb-2 md:py-0' : 'py-2 md:py-0'} md:h-[66px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4`}>
         {/* Left: Brand Logo + Delivery Location Pill */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
           <Link
