@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Download, MapPin, Bell, CheckCircle2, X } from 'lucide-react';
+import { Download, MapPin, Bell, CheckCircle2, Share, MoreVertical } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,13 +9,15 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const PERMISSIONS_DONE_KEY = 'ayurswift_permissions_onboarded_v1';
-const INSTALL_DISMISSED_KEY = 'ayurswift_install_banner_dismissed_v1';
+const PWA_INSTALLED_KEY = 'ayurswift_pwa_installed_v1';
 
 export function AppInstallAndPermissionGate() {
   const [mounted, setMounted] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
+  const [isAlreadyInstalled, setIsAlreadyInstalled] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [showManualGuide, setShowManualGuide] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installDismissed, setInstallDismissed] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const [installedToast, setInstalledToast] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
@@ -28,6 +30,11 @@ export function AppInstallAndPermissionGate() {
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+    const ua = navigator.userAgent || '';
+    const iosDevice =
+      /iphone|ipad|ipod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -36,7 +43,14 @@ export function AppInstallAndPermissionGate() {
     const handleAppInstalled = () => {
       setIsInstalling(false);
       setIsStandalone(true);
+      setIsAlreadyInstalled(true);
       setDeferredPrompt(null);
+      setShowManualGuide(false);
+      try {
+        window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
+      } catch {
+        // ignore
+      }
       setInstalledToast(true);
       window.setTimeout(() => setInstalledToast(false), 5000);
     };
@@ -47,12 +61,37 @@ export function AppInstallAndPermissionGate() {
     Promise.resolve().then(() => {
       setMounted(true);
       setIsStandalone(standalone);
-      try {
-        if (window.sessionStorage.getItem(INSTALL_DISMISSED_KEY) === '1') {
-          setInstallDismissed(true);
+      setIsIos(iosDevice);
+
+      if (standalone) {
+        setIsAlreadyInstalled(true);
+        try {
+          window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
+      } else {
+        try {
+          if (window.localStorage.getItem(PWA_INSTALLED_KEY) === '1') {
+            setIsAlreadyInstalled(true);
+          }
+        } catch {
+          // ignore
+        }
+
+        const navWithApps = navigator as Navigator & {
+          getInstalledRelatedApps?: () => Promise<Array<{ id?: string; platform?: string; url?: string }>>;
+        };
+        if (typeof navWithApps.getInstalledRelatedApps === 'function') {
+          navWithApps
+            .getInstalledRelatedApps()
+            .then((apps) => {
+              if (Array.isArray(apps) && apps.length > 0) {
+                setIsAlreadyInstalled(true);
+              }
+            })
+            .catch(() => {});
+        }
       }
 
       if (typeof Notification !== 'undefined') {
@@ -87,28 +126,30 @@ export function AppInstallAndPermissionGate() {
   if (!mounted) return null;
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt || isInstalling) return;
-    setIsInstalling(true);
-    try {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setDeferredPrompt(null);
-        setInstalledToast(true);
-        window.setTimeout(() => setInstalledToast(false), 5000);
+    if (isInstalling) return;
+    if (deferredPrompt) {
+      setIsInstalling(true);
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setDeferredPrompt(null);
+          setIsAlreadyInstalled(true);
+          setShowManualGuide(false);
+          try {
+            window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
+          } catch {
+            // ignore
+          }
+          setInstalledToast(true);
+          window.setTimeout(() => setInstalledToast(false), 5000);
+        }
+      } finally {
+        setIsInstalling(false);
       }
-    } finally {
-      setIsInstalling(false);
+      return;
     }
-  };
-
-  const handleDismissInstall = () => {
-    setInstallDismissed(true);
-    try {
-      window.sessionStorage.setItem(INSTALL_DISMISSED_KEY, '1');
-    } catch {
-      // ignore
-    }
+    setShowManualGuide((v) => !v);
   };
 
   const requestLocationPermission = () => {
@@ -179,41 +220,59 @@ export function AppInstallAndPermissionGate() {
         </div>
       )}
 
-      {/* 2. Non-Blocking, Instant 1-Tap Install Banner (Only when Chrome native prompt is ready) */}
-      {!isStandalone && deferredPrompt && !installDismissed && (
-        <div className="bg-gradient-to-r from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] border-b border-[#D4AF37]/40 px-3 py-2">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center shrink-0">
-                <Download className="w-3.5 h-3.5 text-[#F3E5AB]" />
-              </span>
-              <div className="min-w-0 leading-tight">
-                <div className="text-[11.5px] font-extrabold text-white truncate">
-                  Install AyurSwift App
-                </div>
-                <div className="text-[10px] text-emerald-100/85 truncate">
-                  Fast 1-tap checkout & live Bhavnagar alerts
+      {/* 2. Sticky Top Install Bar (All browsers — hidden automatically once app is installed) */}
+      {!isStandalone && !isAlreadyInstalled && (
+        <div className="sticky top-0 z-[60] bg-gradient-to-r from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] border-b border-[#D4AF37]/50 px-3 py-2 shadow-[0_6px_20px_rgba(9,36,24,0.32)]">
+          <div className="max-w-7xl mx-auto flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/ayurswift-icon-96.png?v=festive2026"
+                  alt="AyurSwift"
+                  width={28}
+                  height={28}
+                  decoding="async"
+                  className="w-7 h-7 rounded-lg bg-[#FAF8F4] p-0.5 shrink-0 border border-[#D4AF37]/60 shadow-xs"
+                />
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[11.5px] font-extrabold text-white truncate">
+                    Install AyurSwift App
+                  </div>
+                  <div className="text-[10px] text-emerald-100/85 truncate">
+                    Fast 1-tap ordering & live Bhavnagar delivery alerts
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 disabled={isInstalling}
                 onClick={handleInstallClick}
-                className="px-3 py-1.5 rounded-xl bg-gradient-to-b from-[#F5E2A6] to-[#D4AF37] text-[#09291B] text-[11px] font-black shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#F5E2A6] to-[#D4AF37] text-[#09291B] text-[11px] font-black shadow-xs active:scale-95 cursor-pointer whitespace-nowrap inline-flex items-center gap-1 shrink-0"
               >
-                {isInstalling ? 'Installing...' : 'Install'}
-              </button>
-              <button
-                type="button"
-                onClick={handleDismissInstall}
-                aria-label="Dismiss install banner"
-                className="p-1 rounded-lg text-emerald-100/75 hover:text-white hover:bg-white/10 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isInstalling ? 'Installing...' : 'Install App'}</span>
               </button>
             </div>
+
+            {showManualGuide && (
+              <div className="text-[10.5px] bg-white/10 border border-[#D4AF37]/30 rounded-xl px-2.5 py-1.5 text-[#FAF8F4] flex items-center gap-1.5">
+                {isIos ? (
+                  <>
+                    <Share className="w-3.5 h-3.5 text-[#F5DFA8] shrink-0" aria-hidden="true" />
+                    <span>
+                      Tap <strong>Share</strong> at the bottom of Safari → <strong>Add to Home Screen</strong> → <strong>Add</strong>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <MoreVertical className="w-3.5 h-3.5 text-[#F5DFA8] shrink-0" aria-hidden="true" />
+                    <span>
+                      Tap browser menu <strong>⋮</strong> (top right) → <strong>Install app</strong> / <strong>Add to Home screen</strong>
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

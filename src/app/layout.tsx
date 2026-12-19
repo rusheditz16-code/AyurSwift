@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
 import './globals.css';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
-import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -156,7 +155,6 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <AnalyticsTracker />
-        <PwaInstallPrompt />
         {children}
       </body>
     </html>
