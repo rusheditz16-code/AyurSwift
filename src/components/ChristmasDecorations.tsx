@@ -50,40 +50,40 @@ export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolea
 export function PineGarlandPair() {
   return (
     <div
-      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-30"
+      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-10"
       aria-hidden="true"
     >
       {/* Left Garland Swag */}
-      <div className="absolute left-0 -top-[4px] w-[156px] sm:w-[215px] h-[44px] sm:h-[58px] overflow-visible">
+      <div className="absolute left-0 -top-[2px] w-[128px] sm:w-[188px] h-[28px] sm:h-[38px] overflow-visible">
         <img
-          src="/christmas/pine-garland.webp"
+          src="/christmas/pine-garland.webp?v=2"
           alt=""
           width={320}
           height={96}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top drop-shadow-[0_3px_6px_rgba(16,42,26,0.22)]"
+          className="w-full h-full object-contain object-left-top drop-shadow-[0_2px_4px_rgba(16,42,26,0.2)]"
         />
         {/* Live warm breathing bokeh lights aligned over garland bulbs */}
-        <span className="anim-bokeh absolute top-[10px] left-[32px] w-3 h-3 rounded-full bg-[#FEF08A]/80 blur-[3px]" />
-        <span className="anim-bokeh anim-bokeh-d1 absolute top-[18px] left-[76px] w-3.5 h-3.5 rounded-full bg-[#FDE047]/80 blur-[3.5px]" />
-        <span className="anim-bokeh anim-bokeh-d2 absolute top-[12px] left-[118px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/75 blur-[3px]" />
+        <span className="anim-bokeh absolute top-[7px] left-[28px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/85 blur-[2.5px]" />
+        <span className="anim-bokeh anim-bokeh-d1 absolute top-[12px] left-[64px] w-3 h-3 rounded-full bg-[#FDE047]/85 blur-[3px]" />
+        <span className="anim-bokeh anim-bokeh-d2 absolute top-[8px] left-[98px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/80 blur-[2.5px]" />
       </div>
 
       {/* Right Mirrored Garland Swag */}
-      <div className="absolute right-0 -top-[4px] w-[156px] sm:w-[215px] h-[44px] sm:h-[58px] overflow-visible">
+      <div className="absolute right-0 -top-[2px] w-[128px] sm:w-[188px] h-[28px] sm:h-[38px] overflow-visible">
         <img
-          src="/christmas/pine-garland.webp"
+          src="/christmas/pine-garland.webp?v=2"
           alt=""
           width={320}
           height={96}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_3px_6px_rgba(16,42,26,0.22)]"
+          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_2px_4px_rgba(16,42,26,0.2)]"
         />
-        <span className="anim-bokeh anim-bokeh-d1 absolute top-[10px] right-[32px] w-3 h-3 rounded-full bg-[#FEF08A]/80 blur-[3px]" />
-        <span className="anim-bokeh anim-bokeh-d2 absolute top-[18px] right-[76px] w-3.5 h-3.5 rounded-full bg-[#FDE047]/80 blur-[3.5px]" />
-        <span className="anim-bokeh anim-bokeh-d3 absolute top-[12px] right-[118px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/75 blur-[3px]" />
+        <span className="anim-bokeh anim-bokeh-d1 absolute top-[7px] right-[28px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/85 blur-[2.5px]" />
+        <span className="anim-bokeh anim-bokeh-d2 absolute top-[12px] right-[64px] w-3 h-3 rounded-full bg-[#FDE047]/85 blur-[3px]" />
+        <span className="anim-bokeh anim-bokeh-d3 absolute top-[8px] right-[98px] w-2.5 h-2.5 rounded-full bg-[#FEF08A]/80 blur-[2.5px]" />
       </div>
     </div>
   );

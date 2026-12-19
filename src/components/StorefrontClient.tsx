@@ -1937,7 +1937,7 @@ export function StorefrontClient({
                     </button>
                   </div>
 
-                  <h1 className="font-serif font-bold text-[20px] sm:text-[26px] text-[#FAF8F4] tracking-[0.01em] leading-tight pr-9 sm:pr-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+                  <h1 className="font-serif font-bold text-[20px] sm:text-[26px] text-[#FAF8F4] tracking-[0.01em] leading-tight max-w-[235px] sm:max-w-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
                     Authentic Ayurvedic Pharmacy
                   </h1>
                 </div>
