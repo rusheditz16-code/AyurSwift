@@ -70,47 +70,56 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-/** Stage 1 (0ms): Ultra-soft silk glass droplet plink (E5 = 659.25 Hz) */
+/** Stage 1 (0ms): Delicate Christmas crystal snow-bell sparkle (E6 + B6 overtone) */
 function playSilkTapChime(): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(659.25, now);
-    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.06);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.065, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+    const bellPartials = [
+      { freq: 1318.51, peak: 0.042, dur: 0.16 }, // E6 celesta
+      { freq: 1975.53, peak: 0.022, dur: 0.11 }, // B6 crystalline shimmer
+    ];
+    for (const p of bellPartials) {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(p.freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(p.peak, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(now);
+      osc.stop(now + p.dur + 0.02);
+    }
   } catch {
     // Ignore audio playback errors
   }
 }
 
-/** Stage 2 (on cart arrival): Crystalline luxury harmonic resolve (B5 + E6 shimmer) */
+/** Stage 2 (on cart arrival): Festive Christmas celesta arpeggio + soft sleigh-bell twinkle */
 function playCartLandChime(): void {
   const audio = getAudioContext();
   if (!audio) return;
   try {
     const now = audio.currentTime;
+    // Twinkling G-major winter celesta motif (G5 -> B5 -> D6 -> G6)
     const notes = [
-      { freq: 987.77, peak: 0.048, delay: 0, dur: 0.18 },
-      { freq: 1318.51, peak: 0.04, delay: 0.035, dur: 0.22 },
+      { freq: 783.99, peak: 0.036, delay: 0, dur: 0.17 },
+      { freq: 987.77, peak: 0.036, delay: 0.045, dur: 0.18 },
+      { freq: 1174.66, peak: 0.038, delay: 0.09, dur: 0.2 },
+      { freq: 1567.98, peak: 0.042, delay: 0.135, dur: 0.28 },
+      { freq: 3135.96, peak: 0.014, delay: 0.14, dur: 0.14 }, // Delicate sleigh-bell sparkle
     ];
     for (const n of notes) {
       const osc = audio.createOscillator();
       const gain = audio.createGain();
-      osc.type = 'triangle';
+      osc.type = 'sine';
       const t0 = now + n.delay;
       osc.frequency.setValueAtTime(n.freq, t0);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(n.peak, t0 + 0.01);
+      gain.gain.linearRampToValueAtTime(n.peak, t0 + 0.007);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.dur);
       osc.connect(gain);
       gain.connect(audio.destination);
