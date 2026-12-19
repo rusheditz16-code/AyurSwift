@@ -16,7 +16,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: var(--font-fraunces), Georgia, 'Times New Roman', serif;
+  --font-serif: var(--font-cormorant), var(--font-fraunces), Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-cormorant), var(--font-fraunces), Georgia, 'Times New Roman', serif;
 }
 
 html {
@@ -38,8 +39,8 @@ body {
 
 h1,
 h2 {
-  font-family: var(--font-serif);
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 

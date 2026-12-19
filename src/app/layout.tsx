@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
+import { Plus_Jakarta_Sans, Fraunces, Cormorant_Garamond } from 'next/font/google';
 import './globals.css';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 
@@ -17,6 +17,15 @@ const fraunces = Fraunces({
   display: 'swap',
   preload: true,
   variable: '--font-fraunces',
+});
+
+const cormorantGaramond = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  preload: true,
+  variable: '--font-cormorant',
 });
 
 export const viewport: Viewport = {
@@ -148,7 +157,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable} ${fraunces.variable}`}>
+    <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable} ${fraunces.variable} ${cormorantGaramond.variable}`}>
       <body className="min-h-full flex flex-col bg-[#F9F6F0] text-[#181B18] font-sans selection:bg-[#E3F1EC] selection:text-[#134E3A]">
         <script
           dangerouslySetInnerHTML={{

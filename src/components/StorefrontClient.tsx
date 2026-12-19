@@ -1954,8 +1954,8 @@ export function StorefrontClient({
                       <span>{ACTIVE_SEASON.label}</span>
                     </div>
                   )}
-                  <h1 className="font-serif font-bold text-[20px] sm:text-[26px] text-[#FAF8F4] tracking-[0.01em] leading-tight max-w-[235px] sm:max-w-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
-                    Authentic Ayurvedic Pharmacy
+                  <h1 className="font-display font-bold text-[25px] sm:text-[32px] text-[#FAF8F4] tracking-[0.005em] leading-[1.08] max-w-[245px] sm:max-w-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+                    Authentic <span className="italic font-semibold text-[#F5DFA8]">Ayurvedic</span> Pharmacy
                   </h1>
                 </div>
 
@@ -2160,7 +2160,7 @@ export function StorefrontClient({
                     <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${col.pill}`}>
                       {col.badge}
                     </span>
-                    <div className="font-extrabold text-[15px] leading-tight truncate">{col.title}</div>
+                    <div className="font-display font-bold text-[18px] leading-tight truncate">{col.title}</div>
                     <div className={`text-[11.5px] font-semibold tabular-nums ${col.subTone}`}>
                       {colItems.length} remedies • Explore →
                     </div>
