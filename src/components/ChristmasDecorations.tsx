@@ -85,11 +85,11 @@ export function PineGarlandPair() {
   );
 
   return (
-    <div className="pointer-events-none relative h-0 overflow-visible" aria-hidden="true">
-      <svg className="absolute -left-2 -top-[2px] w-[148px] h-[34px] z-10" viewBox="0 0 150 36" fill="none">
+    <div className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible" aria-hidden="true">
+      <svg className="absolute left-0 -top-[2px] w-[142px] h-[32px] z-10" viewBox="0 0 150 36" fill="none">
         {garlandPaths}
       </svg>
-      <svg className="absolute -right-2 -top-[2px] w-[148px] h-[34px] z-10 scale-x-[-1]" viewBox="0 0 150 36" fill="none">
+      <svg className="absolute right-0 -top-[2px] w-[142px] h-[32px] z-10 scale-x-[-1]" viewBox="0 0 150 36" fill="none">
         {garlandPaths}
       </svg>
     </div>
@@ -169,17 +169,17 @@ export function HeroHolidayArt() {
       <g stroke="#3A8957" strokeWidth="1.7" strokeLinecap="round" opacity="0.6">
         <path d="M0 186 L34 202" /><path d="M12 192 L22 174" /><path d="M22 196 L34 182" />
       </g>
-      <line x1="340" y1="0" x2="340" y2="34" stroke="#E5C158" strokeWidth="0.9" />
-      <rect x="336.5" y="33" width="7" height="4" rx="1" fill="#E5C158" />
-      <circle cx="340" cy="48" r="11" fill="#B91C1C" />
-      <path d="M329.5 48 C335 45 345 45 350.5 48" stroke="#FACC15" strokeWidth="1.1" />
-      <path d="M330.5 52 C336 49 344 49 349.5 52" stroke="#FACC15" strokeWidth="0.8" opacity="0.85" />
-      <circle cx="336" cy="43.5" r="2.2" fill="#FFFFFF" opacity="0.4" />
-      <line x1="358" y1="0" x2="358" y2="54" stroke="#E5C158" strokeWidth="0.9" />
-      <rect x="355" y="53" width="6" height="3.5" rx="1" fill="#E5C158" />
-      <circle cx="358" cy="65" r="8.5" fill="#DC2626" />
-      <path d="M349.8 65 C354 62.5 362 62.5 366.2 65" stroke="#FACC15" strokeWidth="1" />
-      <circle cx="354.8" cy="61.8" r="1.7" fill="#FFFFFF" opacity="0.45" />
+      <line x1="346" y1="0" x2="346" y2="28" stroke="#E5C158" strokeWidth="0.9" />
+      <rect x="342.5" y="27" width="7" height="4" rx="1" fill="#E5C158" />
+      <circle cx="346" cy="42" r="10" fill="#B91C1C" />
+      <path d="M336.5 42 C341.5 39 350.5 39 355.5 42" stroke="#FACC15" strokeWidth="1.1" />
+      <path d="M337.5 46 C342.5 43 349.5 43 354.5 46" stroke="#FACC15" strokeWidth="0.8" opacity="0.85" />
+      <circle cx="342.5" cy="38" r="2" fill="#FFFFFF" opacity="0.4" />
+      <line x1="363" y1="0" x2="363" y2="46" stroke="#E5C158" strokeWidth="0.9" />
+      <rect x="360" y="45" width="6" height="3.5" rx="1" fill="#E5C158" />
+      <circle cx="363" cy="56" r="8" fill="#DC2626" />
+      <path d="M355.3 56 C359.3 53.5 366.7 53.5 370.7 56" stroke="#FACC15" strokeWidth="1" />
+      <circle cx="360" cy="53" r="1.6" fill="#FFFFFF" opacity="0.45" />
       <g transform="translate(262 24)" stroke="#FFFFFF" strokeWidth="1" opacity="0.42">
         <path d="M0 -8 V8 M-7 -4 L7 4 M-7 4 L7 -4" />
       </g>
