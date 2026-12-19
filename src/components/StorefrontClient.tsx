@@ -1805,22 +1805,58 @@ export function StorefrontClient({
           />
         ) : !isFilterActive && (
           <section aria-label="AyurSwift classic pharmacy banner">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0C2E1F] via-[#123D2A] to-[#174E35] border border-[#246144] text-[#FAF8F4] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-[0_10px_28px_-14px_rgba(9,36,24,0.42)]">
-              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-                <div className="min-w-0 space-y-1">
+            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]">
+              {/* Royal Inset Antique-Gold Hairline Frame */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[5px] rounded-[15px] border border-[#D4AF37]/65"
+              />
+
+              {/* Delicate Etched Botanical Leaf Line-Art (Top-Right & Bottom-Left) */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 220 140"
+                fill="none"
+                className="pointer-events-none absolute -top-2 -right-2 w-44 sm:w-56 h-auto opacity-25"
+              >
+                <path
+                  d="M210 10C170 25 145 55 125 95M175 24C165 12 150 10 138 18C148 28 162 32 175 24ZM156 44C144 36 128 38 118 48C130 56 146 54 156 44ZM186 48C198 42 210 46 216 58C204 62 192 58 186 48ZM166 72C178 68 192 74 198 88C184 90 172 84 166 72ZM142 68C130 62 116 66 108 78C122 84 134 78 142 68Z"
+                  stroke="#D4AF37"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 180 120"
+                fill="none"
+                className="pointer-events-none absolute -bottom-3 -left-3 w-36 sm:w-44 h-auto opacity-20"
+              >
+                <path
+                  d="M12 112C44 92 72 68 96 36M38 92C26 84 22 70 30 58C42 66 46 80 38 92ZM60 72C50 62 48 48 58 38C68 48 70 62 60 72ZM56 96C68 98 80 92 88 80C76 78 64 84 56 96Z"
+                  stroke="#D4AF37"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setIsLocationModalOpen(true)}
-                      className="tap-spring inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold text-emerald-100 cursor-pointer max-w-full"
+                      className="tap-spring inline-flex items-center gap-2 bg-[#0A301F]/80 hover:bg-[#0E3F29] border border-[#D4AF37]/65 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold text-[#FAF8F4] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] cursor-pointer max-w-full"
                     >
                       {isLocal ? (
-                        <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+                        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981] shadow-[0_0_8px_#10B981]" />
                         </span>
                       ) : (
-                        <Truck className="w-3 h-3 text-emerald-300 shrink-0" aria-hidden="true" />
+                        <Truck className="w-3.5 h-3.5 text-[#F3E5AB] shrink-0" aria-hidden="true" />
                       )}
                       <span className="truncate">
                         {isLocal
@@ -1830,29 +1866,26 @@ export function StorefrontClient({
                     </button>
                   </div>
 
-                  <h1 className="font-black text-[17px] sm:text-[21px] text-white tracking-[-0.02em] leading-snug">
-                    Authentic Ayurvedic Pharmacy{' '}
-                    <span className="text-[#FDE047] font-extrabold hidden sm:inline">
-                      — {isLocal ? 'Scheduled Bhavnagar Slots' : `${DELIVERY_PROMISE.courierTimeShort} India Delivery`}
-                    </span>
+                  <h1 className="font-serif font-bold text-[20px] sm:text-[26px] text-[#FAF8F4] tracking-[0.01em] leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+                    Authentic Ayurvedic Pharmacy
                   </h1>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsQuickBuyModalOpen(true)}
-                    className="tap-spring flex-1 sm:flex-none bg-[#22C55E] hover:bg-[#16A34A] text-[#052E16] font-black text-xs px-3.5 py-2 rounded-xl inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
+                    className="tap-spring sm:min-w-[148px] bg-gradient-to-b from-[#F5E2A6] via-[#E0C172] to-[#C69E47] hover:brightness-105 text-[#09291B] border border-[#FFF4CE]/85 font-extrabold text-xs sm:text-[13px] px-4 py-2.5 rounded-2xl inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28),inset_0_1px_0_rgba(255,255,255,0.75)] cursor-pointer whitespace-nowrap"
                   >
-                    <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Quick Order</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsOrderTrackingOpen(true)}
-                    className="tap-spring flex-1 sm:flex-none bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="tap-spring sm:min-w-[148px] bg-gradient-to-b from-[#235941]/80 to-[#143D2B]/90 hover:from-[#2A684D]/85 hover:to-[#184833]/95 text-[#FAF8F4] border border-[#D4AF37]/75 font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-2xl inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] cursor-pointer whitespace-nowrap"
                   >
-                    <Receipt className="w-3.5 h-3.5 text-amber-200 shrink-0" aria-hidden="true" />
+                    <Receipt className="w-4 h-4 text-[#F3E5AB] shrink-0" aria-hidden="true" />
                     <span>Track Order</span>
                   </button>
                 </div>
