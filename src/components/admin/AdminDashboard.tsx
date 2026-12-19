@@ -78,6 +78,10 @@ const AdminSupabaseTab = dynamic(
   () => import('@/components/admin/AdminSupabaseTab').then((m) => m.AdminSupabaseTab),
   { ssr: false }
 );
+const AdminThemesTab = dynamic(
+  () => import('@/components/admin/AdminThemesTab').then((m) => m.AdminThemesTab),
+  { ssr: false }
+);
 const AdminPushAlertBar = dynamic(
   () => import('@/components/admin/AdminPushAlertBar').then((m) => m.AdminPushAlertBar),
   { ssr: false }
@@ -1660,6 +1664,8 @@ export function AdminDashboard() {
               dark={dark}
             />
           )}
+
+          {activeTab === 'THEMES' && <AdminThemesTab dark={dark} />}
         </main>
       </div>
 

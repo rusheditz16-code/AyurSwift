@@ -56,6 +56,10 @@ const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
     title: 'Supabase & Uptime Tools',
     subtitle: 'Live table usage, orphan image cleanup, backups & keep-alive cron',
   },
+  THEMES: {
+    title: 'Seasonal & Festival Themes',
+    subtitle: 'Automated IST full-year calendar & 1-tap live festival previews',
+  },
 };
 
 export function AdminTopbar({

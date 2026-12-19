@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Star,
+  Palette,
 } from 'lucide-react';
 
 export type AdminTab =
@@ -25,7 +26,8 @@ export type AdminTab =
   | 'REVIEWS'
   | 'SETTINGS'
   | 'SECURITY'
-  | 'SUPABASE';
+  | 'SUPABASE'
+  | 'THEMES';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -80,6 +82,7 @@ export function AdminSidebar({
     { id: 'SETTINGS', label: 'Store Settings', icon: Settings },
     { id: 'SECURITY', label: 'Security Center', icon: ShieldCheck },
     { id: 'SUPABASE', label: 'Supabase Tools', icon: Database },
+    { id: 'THEMES', label: 'Themes', icon: Palette },
   ];
 
   const renderSidebarContent = (isMobile = false) => (
