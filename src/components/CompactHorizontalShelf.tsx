@@ -19,9 +19,7 @@ interface CompactHorizontalShelfProps {
   theme?: StoreThemeConfig;
 }
 
-import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
-
-const IS_CHRISTMAS = getActiveSeasonalTheme().isChristmas;
+import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 export function CompactHorizontalShelf({
   title,
@@ -34,6 +32,7 @@ export function CompactHorizontalShelf({
   onViewAll,
   theme,
 }: CompactHorizontalShelfProps) {
+  const IS_CHRISTMAS = useSeasonalTheme().isChristmas;
   if (products.length === 0) return null;
 
   const badgeCls = theme?.accentBadgeClass || 'bg-[#0C831F] text-white';

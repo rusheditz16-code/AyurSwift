@@ -48,10 +48,7 @@ import {
   SeasonalAmbientOverlay,
   SeasonalHeroOverlay,
 } from '@/components/SeasonalDecorations';
-import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
-
-const ACTIVE_SEASON = getActiveSeasonalTheme();
-const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
+import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 import {
   WISHLIST_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -475,6 +472,8 @@ export function StorefrontClient({
   initialProducts,
   initialSettings,
 }: StorefrontClientProps) {
+  const ACTIVE_SEASON = useSeasonalTheme();
+  const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
   const [products, setProducts] = useState<Product[]>(() =>
     initialProducts
       .filter((p) => p.isLive && p.stockQuantity > 0)

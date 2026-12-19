@@ -24,9 +24,12 @@ interface Particle {
 
 import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
 
-const ACTIVE_SEASON_AUDIO = getActiveSeasonalTheme();
-const LEAF_PALETTE = ACTIVE_SEASON_AUDIO.cartLeafPalette;
-const GOLD_PALETTE = ACTIVE_SEASON_AUDIO.cartSparklePalette;
+function getLeafPalette(): string[] {
+  return getActiveSeasonalTheme().cartLeafPalette;
+}
+function getGoldPalette(): string[] {
+  return getActiveSeasonalTheme().cartSparklePalette;
+}
 
 let canvasEl: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
@@ -247,7 +250,7 @@ function spawnOriginBurst(x: number, y: number): void {
       size: 4 + Math.random() * 3.5,
       alpha: 0.94,
       decay: 0.017 + Math.random() * 0.008,
-      color: LEAF_PALETTE[i % LEAF_PALETTE.length],
+      color: getLeafPalette()[i % getLeafPalette().length],
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.14,
       drag: 0.965,
@@ -265,7 +268,7 @@ function spawnOriginBurst(x: number, y: number): void {
       size: i % 2 === 0 ? 2.6 + Math.random() * 2 : 1.6 + Math.random() * 1.5,
       alpha: 0.95,
       decay: 0.022 + Math.random() * 0.01,
-      color: GOLD_PALETTE[i % GOLD_PALETTE.length],
+      color: getGoldPalette()[i % getGoldPalette().length],
       rot: Math.random() * Math.PI,
       vrot: (Math.random() - 0.5) * 0.1,
       drag: 0.96,
@@ -285,7 +288,7 @@ function spawnArcSparkle(x: number, y: number): void {
     size: 1.5 + Math.random() * 2,
     alpha: 0.85,
     decay: 0.035,
-    color: GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)],
+    color: getGoldPalette()[Math.floor(Math.random() * getGoldPalette().length)],
     rot: Math.random() * Math.PI,
     vrot: 0.06,
     drag: 0.95,
@@ -309,8 +312,8 @@ function spawnImpactBurst(x: number, y: number): void {
       alpha: 0.96,
       decay: 0.02 + Math.random() * 0.01,
       color: isLeaf
-        ? LEAF_PALETTE[i % LEAF_PALETTE.length]
-        : GOLD_PALETTE[i % GOLD_PALETTE.length],
+        ? getLeafPalette()[i % getLeafPalette().length]
+        : getGoldPalette()[i % getGoldPalette().length],
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.14,
       drag: 0.955,
@@ -540,8 +543,8 @@ export function triggerGoldCelebrationBurst(x?: number, y?: number): void {
       alpha: 0.98,
       decay: 0.015 + Math.random() * 0.008,
       color: isLeaf
-        ? LEAF_PALETTE[i % LEAF_PALETTE.length]
-        : GOLD_PALETTE[i % GOLD_PALETTE.length],
+        ? getLeafPalette()[i % getLeafPalette().length]
+        : getGoldPalette()[i % getGoldPalette().length],
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.14,
       drag: 0.96,

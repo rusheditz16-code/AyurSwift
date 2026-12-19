@@ -37,10 +37,7 @@ import {
   SnowCap,
 } from '@/components/ChristmasDecorations';
 import { SeasonalHeaderOverlay } from '@/components/SeasonalDecorations';
-import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
-
-const ACTIVE_SEASON = getActiveSeasonalTheme();
-const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
+import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 interface HeaderProps {
   cart: CartItem[];
@@ -108,6 +105,8 @@ export function Header({
   categorySwitchNonce = 0,
   categorySwitchAccent = '#0C831F',
 }: HeaderProps) {
+  const ACTIVE_SEASON = useSeasonalTheme();
+  const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
   const activeTheme = getStoreTheme(activeThemeId);
   const isDark = activeTheme.isDarkHeader;
   const [showSuggestions, setShowSuggestions] = useState(false);

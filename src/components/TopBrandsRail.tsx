@@ -5,9 +5,7 @@ import { Product } from '@/types';
 import { isBrandFilterable } from '@/lib/productUtils';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { HollySprig } from '@/components/ChristmasDecorations';
-import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
-
-const IS_CHRISTMAS = getActiveSeasonalTheme().isChristmas;
+import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 interface TopBrandsRailProps {
   products: Product[];
@@ -22,6 +20,7 @@ export function TopBrandsRail({
   onSelectBrand,
   accentClass = 'border-[#0C831F] ring-2 ring-[#0C831F]/25',
 }: TopBrandsRailProps) {
+  const IS_CHRISTMAS = useSeasonalTheme().isChristmas;
   const brandItems = useMemo(() => {
     const map = new Map<string, { brand: string; count: number; photo: string }>();
     for (const p of products) {
