@@ -1,11 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Download, MapPin, Bell, CheckCircle2, Share, MoreVertical } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, MapPin, Bell, CheckCircle2 } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+declare global {
+  interface Window {
+    __ayurDeferredPrompt?: BeforeInstallPromptEvent | null;
+  }
 }
 
 const PERMISSIONS_DONE_KEY = 'ayurswift_permissions_onboarded_v1';
@@ -15,8 +21,6 @@ export function AppInstallAndPermissionGate() {
   const [mounted, setMounted] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
   const [isAlreadyInstalled, setIsAlreadyInstalled] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [showManualGuide, setShowManualGuide] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalling, setIsInstalling] = useState(false);
   const [installedToast, setInstalledToast] = useState(false);
@@ -24,44 +28,108 @@ export function AppInstallAndPermissionGate() {
   const [locStatus, setLocStatus] = useState<'prompt' | 'granted' | 'denied'>('prompt');
   const [notifStatus, setNotifStatus] = useState<'default' | 'granted' | 'denied'>('default');
   const [permissionHint, setPermissionHint] = useState('');
+  const pendingAutoInstallRef = useRef(false);
+  const installTimeoutRef = useRef<number | null>(null);
+
+  const triggerNativeInstall = useCallback(async (promptEvent: BeforeInstallPromptEvent) => {
+    setIsInstalling(true);
+    pendingAutoInstallRef.current = false;
+    if (installTimeoutRef.current) {
+      window.clearTimeout(installTimeoutRef.current);
+      installTimeoutRef.current = null;
+    }
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      window.__ayurDeferredPrompt = null;
+      setDeferredPrompt(null);
+      if (choice.outcome === 'accepted') {
+        setIsAlreadyInstalled(true);
+        try {
+          window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
+        } catch {
+          // ignore
+        }
+        setInstalledToast(true);
+        window.setTimeout(() => {
+          setInstalledToast(false);
+          try {
+            window.location.replace('/?source=pwa');
+          } catch {
+            // ignore
+          }
+        }, 1200);
+      }
+    } catch {
+      window.__ayurDeferredPrompt = null;
+      setDeferredPrompt(null);
+    } finally {
+      setIsInstalling(false);
+    }
+  }, []);
 
   useEffect(() => {
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-    const ua = navigator.userAgent || '';
-    const iosDevice =
-      /iphone|ipad|ipod/i.test(ua) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const syncCapturedPrompt = () => {
+      const captured = window.__ayurDeferredPrompt;
+      if (captured) {
+        setDeferredPrompt(captured);
+        if (pendingAutoInstallRef.current) {
+          void triggerNativeInstall(captured);
+        }
+      }
+    };
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const ev = e as BeforeInstallPromptEvent;
+      window.__ayurDeferredPrompt = ev;
+      setDeferredPrompt(ev);
+      if (pendingAutoInstallRef.current) {
+        void triggerNativeInstall(ev);
+      }
     };
 
     const handleAppInstalled = () => {
+      if (installTimeoutRef.current) {
+        window.clearTimeout(installTimeoutRef.current);
+        installTimeoutRef.current = null;
+      }
+      pendingAutoInstallRef.current = false;
+      window.__ayurDeferredPrompt = null;
       setIsInstalling(false);
       setIsStandalone(true);
       setIsAlreadyInstalled(true);
       setDeferredPrompt(null);
-      setShowManualGuide(false);
       try {
         window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
       } catch {
         // ignore
       }
       setInstalledToast(true);
-      window.setTimeout(() => setInstalledToast(false), 5000);
+      window.setTimeout(() => {
+        setInstalledToast(false);
+        try {
+          if (!standalone) {
+            window.location.replace('/?source=pwa');
+          }
+        } catch {
+          // ignore
+        }
+      }, 1200);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('ayur-install-ready', syncCapturedPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     Promise.resolve().then(() => {
       setMounted(true);
       setIsStandalone(standalone);
-      setIsIos(iosDevice);
+      syncCapturedPrompt();
 
       if (standalone) {
         setIsAlreadyInstalled(true);
@@ -118,38 +186,31 @@ export function AppInstallAndPermissionGate() {
     });
 
     return () => {
+      if (installTimeoutRef.current) {
+        window.clearTimeout(installTimeoutRef.current);
+      }
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('ayur-install-ready', syncCapturedPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
-  }, []);
+  }, [triggerNativeInstall]);
 
   if (!mounted) return null;
 
   const handleInstallClick = async () => {
     if (isInstalling) return;
-    if (deferredPrompt) {
-      setIsInstalling(true);
-      try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
-          setDeferredPrompt(null);
-          setIsAlreadyInstalled(true);
-          setShowManualGuide(false);
-          try {
-            window.localStorage.setItem(PWA_INSTALLED_KEY, '1');
-          } catch {
-            // ignore
-          }
-          setInstalledToast(true);
-          window.setTimeout(() => setInstalledToast(false), 5000);
-        }
-      } finally {
-        setIsInstalling(false);
-      }
+    const readyPrompt = deferredPrompt || window.__ayurDeferredPrompt;
+    if (readyPrompt) {
+      await triggerNativeInstall(readyPrompt);
       return;
     }
-    setShowManualGuide((v) => !v);
+    // Wait briefly in case Chrome is still firing beforeinstallprompt
+    setIsInstalling(true);
+    pendingAutoInstallRef.current = true;
+    installTimeoutRef.current = window.setTimeout(() => {
+      pendingAutoInstallRef.current = false;
+      setIsInstalling(false);
+    }, 4000);
   };
 
   const requestLocationPermission = () => {
@@ -216,63 +277,41 @@ export function AppInstallAndPermissionGate() {
           className="fixed top-4 left-1/2 -translate-x-1/2 z-[110] w-[92vw] max-w-sm rounded-2xl bg-[#0B3B24] text-[#FAF8F4] border border-[#D4AF37]/70 px-4 py-3 shadow-2xl flex items-center gap-2.5 text-xs font-bold"
         >
           <CheckCircle2 className="w-4 h-4 text-[#F3E5AB] shrink-0" />
-          <span>AyurSwift App installed! Open it anytime from your Home Screen.</span>
+          <span>AyurSwift App installed! Opening your app...</span>
         </div>
       )}
 
-      {/* 2. Sticky Top Install Bar (All browsers — hidden automatically once app is installed) */}
+      {/* 2. Sticky Top Auto-Install Bar (Zero instructions — hidden once installed) */}
       {!isStandalone && !isAlreadyInstalled && (
         <div className="sticky top-0 z-[60] bg-gradient-to-r from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] border-b border-[#D4AF37]/50 px-3 py-2 shadow-[0_6px_20px_rgba(9,36,24,0.32)]">
-          <div className="max-w-7xl mx-auto flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <img
-                  src="/ayurswift-icon-96.png?v=festive2026"
-                  alt="AyurSwift"
-                  width={28}
-                  height={28}
-                  decoding="async"
-                  className="w-7 h-7 rounded-lg bg-[#FAF8F4] p-0.5 shrink-0 border border-[#D4AF37]/60 shadow-xs"
-                />
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[11.5px] font-extrabold text-white truncate">
-                    Install AyurSwift App
-                  </div>
-                  <div className="text-[10px] text-emerald-100/85 truncate">
-                    Fast 1-tap ordering & live Bhavnagar delivery alerts
-                  </div>
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <img
+                src="/ayurswift-icon-96.png?v=festive2026"
+                alt="AyurSwift"
+                width={28}
+                height={28}
+                decoding="async"
+                className="w-7 h-7 rounded-lg bg-[#FAF8F4] p-0.5 shrink-0 border border-[#D4AF37]/60 shadow-xs"
+              />
+              <div className="min-w-0 leading-tight">
+                <div className="text-[11.5px] font-extrabold text-white truncate">
+                  Install AyurSwift App
+                </div>
+                <div className="text-[10px] text-emerald-100/85 truncate">
+                  Fast 1-tap ordering & live Bhavnagar delivery alerts
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={isInstalling}
-                onClick={handleInstallClick}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#F5E2A6] to-[#D4AF37] text-[#09291B] text-[11px] font-black shadow-xs active:scale-95 cursor-pointer whitespace-nowrap inline-flex items-center gap-1 shrink-0"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isInstalling ? 'Installing...' : 'Install App'}</span>
-              </button>
             </div>
-
-            {showManualGuide && (
-              <div className="text-[10.5px] bg-white/10 border border-[#D4AF37]/30 rounded-xl px-2.5 py-1.5 text-[#FAF8F4] flex items-center gap-1.5">
-                {isIos ? (
-                  <>
-                    <Share className="w-3.5 h-3.5 text-[#F5DFA8] shrink-0" aria-hidden="true" />
-                    <span>
-                      Tap <strong>Share</strong> at the bottom of Safari → <strong>Add to Home Screen</strong> → <strong>Add</strong>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <MoreVertical className="w-3.5 h-3.5 text-[#F5DFA8] shrink-0" aria-hidden="true" />
-                    <span>
-                      Tap browser menu <strong>⋮</strong> (top right) → <strong>Install app</strong> / <strong>Add to Home screen</strong>
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
+            <button
+              type="button"
+              disabled={isInstalling}
+              onClick={handleInstallClick}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-[#F5E2A6] to-[#D4AF37] text-[#09291B] text-[11px] font-black shadow-xs active:scale-95 cursor-pointer whitespace-nowrap inline-flex items-center gap-1 shrink-0 disabled:opacity-80"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isInstalling ? 'Installing...' : 'Install App'}</span>
+            </button>
           </div>
         </div>
       )}

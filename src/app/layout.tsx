@@ -151,6 +151,11 @@ export default function RootLayout({
     <html lang="en" className={`h-full antialiased ${plusJakartaSans.variable} ${fraunces.variable}`}>
       <body className="min-h-full flex flex-col bg-[#F9F6F0] text-[#181B18] font-sans selection:bg-[#E3F1EC] selection:text-[#134E3A]">
         <script
+          dangerouslySetInnerHTML={{
+            __html: `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ayurDeferredPrompt=e;window.dispatchEvent(new Event('ayur-install-ready'));});window.addEventListener('appinstalled',function(){window.__ayurDeferredPrompt=null;});`,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />

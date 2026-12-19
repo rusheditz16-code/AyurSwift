@@ -2,12 +2,15 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: '/',
     name: 'AyurSwift — Ayurvedic & OTC Pharmacy',
     short_name: 'AyurSwift',
     description:
       'Authentic Ayurvedic & OTC medicines delivered to your door with real-time order alerts.',
-    start_url: '/',
+    start_url: '/?source=pwa',
+    scope: '/',
     display: 'standalone',
+    prefer_related_applications: false,
     background_color: '#F8F6F1',
     theme_color: '#0C831F',
     orientation: 'portrait-primary',
