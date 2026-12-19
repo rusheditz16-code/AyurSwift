@@ -1955,7 +1955,7 @@ export function StorefrontClient({
                     </div>
                   )}
                   <h1 className="font-display font-bold text-[25px] sm:text-[32px] text-[#FAF8F4] tracking-[0.005em] leading-[1.08] max-w-[245px] sm:max-w-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
-                    Authentic <span className="italic font-semibold text-[#F5DFA8]">Ayurvedic</span> Pharmacy
+                    Pure <span className="italic font-semibold text-[#F5DFA8]">Ayurveda</span>, Delivered Swift.
                   </h1>
                 </div>
 
