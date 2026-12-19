@@ -4,6 +4,9 @@ import React, { useMemo } from 'react';
 import { Product } from '@/types';
 import { isBrandFilterable } from '@/lib/productUtils';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
+import { HollySprig } from '@/components/ChristmasDecorations';
+
+const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
 
 interface TopBrandsRailProps {
   products: Product[];
@@ -45,12 +48,20 @@ export function TopBrandsRail({
   return (
     <section aria-labelledby="top-brands-heading" className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h2
-          id="top-brands-heading"
-          className="font-black text-base sm:text-lg text-[#181B18] tracking-tight"
-        >
-          Top Brands
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2
+            id="top-brands-heading"
+            className={`${IS_CHRISTMAS ? 'font-serif font-bold text-[19px]' : 'font-black text-base sm:text-lg'} text-[#181B18] tracking-tight`}
+          >
+            Top Brands
+          </h2>
+          {IS_CHRISTMAS && (
+            <>
+              <span aria-hidden="true" className="w-7 h-[1px] bg-gradient-to-r from-[#C99738] to-transparent" />
+              <HollySprig className="w-5 h-5 -ml-1.5" />
+            </>
+          )}
+        </div>
         {selectedBrand !== 'ALL' && (
           <button
             type="button"

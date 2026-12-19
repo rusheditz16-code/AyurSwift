@@ -19,6 +19,8 @@ interface CompactHorizontalShelfProps {
   theme?: StoreThemeConfig;
 }
 
+const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
+
 export function CompactHorizontalShelf({
   title,
   products,
@@ -42,9 +44,17 @@ export function CompactHorizontalShelf({
   return (
     <section className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-black text-base sm:text-lg text-[#181B18] tracking-tight truncate">
-          {title}
-        </h2>
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className={`${IS_CHRISTMAS ? 'font-serif font-bold text-[19px]' : 'font-black text-base sm:text-lg'} text-[#181B18] tracking-tight truncate`}>
+            {title}
+          </h2>
+          {IS_CHRISTMAS && (
+            <svg className="w-5 h-5 text-[#4E8B55] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path strokeLinecap="round" d="M4 20 C9 15 14 10 20 4" />
+              <path strokeLinecap="round" d="M8 16 L6 11 M12 12 L10 7 M16 8 L15 4 M10 14 L15 16 M14 10 L19 12" />
+            </svg>
+          )}
+        </div>
         <button
           type="button"
           onClick={onViewAll}

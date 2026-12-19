@@ -37,6 +37,17 @@ import type {
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 import { AppInstallAndPermissionGate } from '@/components/AppInstallAndPermissionGate';
 import {
+  AmbientSnowfall,
+  CornerRibbonBow,
+  GroomingFairyLights,
+  HeroHolidayArt,
+  HollySprig,
+  PromoCardWatermark,
+  SnowCap,
+} from '@/components/ChristmasDecorations';
+
+const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
+import {
   WISHLIST_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
   loadIdListFromStorage,
@@ -1713,6 +1724,7 @@ export function StorefrontClient({
 
       {/* 1. Compact Header + Clearly Separated Category Navigation Bar */}
       <LuxurySplashVeil />
+      {IS_CHRISTMAS && <AmbientSnowfall enabled />}
       <PullToRefresh onRefresh={() => syncLiveCatalog(true, true)} />
       <AppInstallAndPermissionGate />
       <Header
@@ -1851,12 +1863,20 @@ export function StorefrontClient({
                 </button>
               </div>
             )}
-            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824] text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]">
-              {/* Royal Inset Antique-Gold Hairline Frame */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-[5px] rounded-[15px] border border-[#D4AF37]/65"
-              />
+            <div className="relative pt-1">
+              {IS_CHRISTMAS && (
+                <>
+                  <SnowCap className="absolute -top-[1px] left-5 w-[105px] h-[14px] z-20" />
+                  <SnowCap className="absolute top-[1px] right-7 w-[58px] h-[11px] z-20" />
+                </>
+              )}
+              <div className={`relative overflow-hidden rounded-[22px] ${IS_CHRISTMAS ? 'xmas-hero-card' : 'bg-gradient-to-br from-[#093220] via-[#0F452D] to-[#0A3824]'} text-[#FAF8F4] p-4 sm:px-6 sm:py-5 shadow-[0_14px_34px_-12px_rgba(9,36,24,0.52)]`}>
+                {/* Royal Inset Antique-Gold Hairline Frame */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[5px] rounded-[17px] border border-[#D4AF37]/65"
+                />
+                {IS_CHRISTMAS && <HeroHolidayArt />}
 
               {/* Delicate Etched Botanical Leaf Line-Art (Top-Right & Bottom-Left) */}
               <svg
@@ -1936,6 +1956,7 @@ export function StorefrontClient({
                   </button>
                 </div>
               </div>
+              </div>
             </div>
           </section>
         )}
@@ -1952,6 +1973,7 @@ export function StorefrontClient({
                   Shop by Category
                 </h2>
                 <span aria-hidden="true" className="w-8 h-[1.5px] bg-gradient-to-r from-[#D4AF37] to-transparent" />
+                {IS_CHRISTMAS && <HollySprig className="w-5 h-5 -ml-1.5" />}
               </div>
               <button
                 type="button"
@@ -1986,12 +2008,17 @@ export function StorefrontClient({
                       scrollToCatalog();
                     }}
                     aria-pressed={isSelected}
-                    className={`tap-spring group shrink-0 px-2.5 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer flex items-center gap-2.5 ${
+                    className={`tap-spring group relative overflow-hidden shrink-0 px-2.5 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer flex items-center gap-2.5 ${
                       isSelected
                         ? `${activeTheme.pillActiveClass} shadow-xs`
+                        : IS_CHRISTMAS
+                        ? 'xmas-frost-card hover:shadow-xs'
                         : `bg-white ${activeTheme.cardAccentClass} hover:shadow-xs`
                     }`}
                   >
+                    {IS_CHRISTMAS && (
+                      <SnowCap className="absolute -top-[1px] left-2 w-[36px] h-[7px]" />
+                    )}
                     {catFirstPhoto ? (
                       <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#F8F6F2] ring-1 ring-black/[0.06] shrink-0">
                         <img
@@ -2042,22 +2069,37 @@ export function StorefrontClient({
                   id: 'skin',
                   badge: 'BOTANICAL GLOW',
                   title: 'Skin, Face & Hair Care',
-                  tone: 'from-[#FFE4EC] to-[#FFF9FB] border-[#FBCFE8] text-[#831843]',
-                  pill: 'bg-[#BE185D] text-white',
+                  tone: IS_CHRISTMAS
+                    ? 'xmas-promo-blush text-[#1B2A21]'
+                    : 'from-[#FFE4EC] to-[#FFF9FB] border-[#FBCFE8] text-[#831843]',
+                  pill: IS_CHRISTMAS ? 'bg-[#B91C1C] text-white' : 'bg-[#BE185D] text-white',
+                  subTone: IS_CHRISTMAS ? 'text-[#7F1D1D]' : 'opacity-80',
+                  xmasVariant: 'blush' as const,
+                  bow: 'red' as const,
                 },
                 {
                   id: 'grooming',
                   badge: 'LUXURY GROOMING',
                   title: 'Bath Soaps, Deos & Oral',
-                  tone: 'from-[#0F172A] to-[#1E3252] border-[#E5C158]/40 text-[#FEF3C7]',
-                  pill: 'bg-[#E5C158] text-[#0F172A]',
+                  tone: IS_CHRISTMAS
+                    ? 'xmas-promo-pine text-white'
+                    : 'from-[#0F172A] to-[#1E3252] border-[#E5C158]/40 text-[#FEF3C7]',
+                  pill: IS_CHRISTMAS ? 'bg-[#FACC15] text-[#1B2A21]' : 'bg-[#E5C158] text-[#0F172A]',
+                  subTone: IS_CHRISTMAS ? 'text-[#D2E0DA]' : 'opacity-80',
+                  xmasVariant: 'pine' as const,
+                  bow: null,
                 },
                 {
                   id: 'vitamins',
                   badge: 'DAILY VITALITY',
                   title: 'Herbal Tonics & Vitamins',
-                  tone: 'from-[#FEF0C4] to-[#FFFDF5] border-[#FDE68A] text-[#78350F]',
-                  pill: 'bg-[#D97706] text-white',
+                  tone: IS_CHRISTMAS
+                    ? 'xmas-promo-gold text-[#1B2A21]'
+                    : 'from-[#FEF0C4] to-[#FFFDF5] border-[#FDE68A] text-[#78350F]',
+                  pill: IS_CHRISTMAS ? 'bg-[#B88224] text-white' : 'bg-[#D97706] text-white',
+                  subTone: IS_CHRISTMAS ? 'text-[#664A16]' : 'opacity-80',
+                  xmasVariant: 'gold' as const,
+                  bow: 'gold' as const,
                 },
               ] as const
             ).map((col) => {
@@ -2075,28 +2117,40 @@ export function StorefrontClient({
                   key={col.id}
                   type="button"
                   onClick={() => handleSelectTheme(col.id)}
-                  className={`tap-spring group rounded-2xl border bg-gradient-to-br ${col.tone} p-3 flex items-center justify-between gap-3 text-left transition-shadow hover:shadow-sm cursor-pointer`}
+                  className={`tap-spring group relative overflow-hidden rounded-[20px] ${
+                    IS_CHRISTMAS ? col.tone : `border bg-gradient-to-br ${col.tone}`
+                  } p-3.5 flex items-center justify-between gap-3 text-left transition-shadow hover:shadow-sm cursor-pointer`}
                 >
-                  <div className="min-w-0 space-y-1">
-                    <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${col.pill}`}>
+                  {IS_CHRISTMAS && (
+                    <>
+                      <SnowCap className="absolute -top-[1px] left-4 w-[70px] h-[10px]" />
+                      {col.xmasVariant === 'pine' && <GroomingFairyLights />}
+                      <PromoCardWatermark variant={col.xmasVariant} />
+                    </>
+                  )}
+                  <div className="relative z-10 min-w-0 space-y-1">
+                    <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${col.pill}`}>
                       {col.badge}
                     </span>
-                    <div className="font-extrabold text-sm leading-tight truncate">{col.title}</div>
-                    <div className="text-[11px] font-semibold opacity-80 tabular-nums">
+                    <div className="font-extrabold text-[15px] leading-tight truncate">{col.title}</div>
+                    <div className={`text-[11.5px] font-semibold tabular-nums ${col.subTone}`}>
                       {colItems.length} remedies • Explore →
                     </div>
                   </div>
                   {thumb && (
-                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-white ring-1 ring-black/[0.06] shrink-0">
-                      <img
-                        src={thumb}
-                        alt={col.title}
-                        width={56}
-                        height={56}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-200 group-hover:scale-[1.14]"
-                      />
+                    <div className="relative z-10 shrink-0 w-16 h-16">
+                      <div className={`w-full h-full rounded-[14px] overflow-hidden bg-white ${IS_CHRISTMAS && col.xmasVariant === 'pine' ? 'border-2 border-white/80 shadow-lg' : 'border-2 border-white shadow-md'}`}>
+                        <img
+                          src={thumb}
+                          alt={col.title}
+                          width={64}
+                          height={64}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-center scale-[1.08] transition-transform duration-200 group-hover:scale-[1.14]"
+                        />
+                      </div>
+                      {IS_CHRISTMAS && col.bow && <CornerRibbonBow variant={col.bow} />}
                     </div>
                   )}
                 </button>
@@ -2712,7 +2766,11 @@ export function StorefrontClient({
         aria-label="Mobile Navigation"
         className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom,0px))] inset-x-3 z-50 flex items-center gap-2 md:hidden pointer-events-none"
       >
-        <div className="pointer-events-auto flex-1 h-12 rounded-full bg-[#FAF8F4]/95 backdrop-blur-md border border-[#D4AF37]/45 shadow-[0_10px_30px_-8px_rgba(11,46,30,0.22)] px-1.5 flex items-center justify-around">
+        <div className="relative flex-1 min-w-0">
+          {IS_CHRISTMAS && (
+            <SnowCap stretch className="absolute -top-[4px] left-5 w-[calc(100%-40px)] h-[10px] z-10" />
+          )}
+          <div className={`pointer-events-auto flex-1 h-12 rounded-full ${IS_CHRISTMAS ? 'xmas-bottom-nav-pill' : 'bg-[#FAF8F4]/95 backdrop-blur-md border border-[#D4AF37]/45 shadow-[0_10px_30px_-8px_rgba(11,46,30,0.22)]'} px-1.5 flex items-center justify-around`}>
           <button
             type="button"
             onClick={() => {
@@ -2727,6 +2785,9 @@ export function StorefrontClient({
           >
             <Home className="w-4 h-4 mb-0.5" />
             <span className="leading-none">Home</span>
+            {IS_CHRISTMAS && !isFilterActive && activeThemeId === 'all' && (
+              <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+            )}
           </button>
 
           <button
@@ -2781,6 +2842,7 @@ export function StorefrontClient({
             )}
             <span className="leading-none">Cart</span>
           </button>
+          </div>
         </div>
 
         <button

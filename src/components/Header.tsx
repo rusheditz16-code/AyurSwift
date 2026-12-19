@@ -31,6 +31,14 @@ import { formatShortCategoryLabel, isBrandFilterable } from '@/lib/productUtils'
 import { POPULAR_SYMPTOM_CHIPS, smartSearchProducts } from '@/lib/searchUtils';
 import { filterProductsForTheme, getStoreTheme, STORE_THEMES, StoreThemeId } from '@/lib/storeThemes';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
+import {
+  AyurSwiftXmasLogo,
+  HollySprig,
+  PineGarlandPair,
+  SnowCap,
+} from '@/components/ChristmasDecorations';
+
+const IS_CHRISTMAS = process.env.NEXT_PUBLIC_CHRISTMAS_THEME === 'true';
 
 interface HeaderProps {
   cart: CartItem[];
@@ -338,8 +346,13 @@ export function Header({
 
   return (
     <header
-      className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-150 ${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`}
+      className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-150 ${
+        IS_CHRISTMAS && activeTheme.id === 'all'
+          ? 'ayur-header-frost border-[#E8E4DA]'
+          : `${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`
+      }`}
     >
+      {IS_CHRISTMAS && <PineGarlandPair />}
       {/* Main Header Row with Single Responsive Search Bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-5 py-2 md:py-0 md:h-[66px] flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4">
         {/* Left: Brand Logo + Delivery Location Pill */}
@@ -357,18 +370,22 @@ export function Header({
             className="flex items-center shrink-0 group py-0.5 rounded-lg"
             aria-label="AyurSwift Home"
           >
-            <img
-              src="/ayurswift-logo.png"
-              alt="AyurSwift — Tradition Meets Speed"
-              width={136}
-              height={35}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className={`h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] ${
-                isDark ? 'bg-white/95 rounded-lg px-1.5 py-0.5' : ''
-              }`}
-            />
+            {IS_CHRISTMAS ? (
+              <AyurSwiftXmasLogo isChristmas />
+            ) : (
+              <img
+                src="/ayurswift-logo.png"
+                alt="AyurSwift — Tradition Meets Speed"
+                width={136}
+                height={35}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className={`h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] ${
+                  isDark ? 'bg-white/95 rounded-lg px-1.5 py-0.5' : ''
+                }`}
+              />
+            )}
           </Link>
 
           <div
@@ -444,7 +461,14 @@ export function Header({
           <label htmlFor="catalog-search-input" className="sr-only">
             Search Ayurvedic medicines, brands, or health concerns
           </label>
-          <div className="w-full relative flex items-center bg-white hover:bg-white focus-within:bg-white border border-black/12 focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-full shadow-2xs transition-all">
+          <div className="relative">
+            {IS_CHRISTMAS && (
+              <>
+                <SnowCap className="absolute -top-[4px] right-4 w-[54px] h-[11px] z-20" />
+                <HollySprig className="pointer-events-none absolute -top-[7px] -right-[3px] w-5 h-5 z-20" />
+              </>
+            )}
+            <div className={`w-full relative flex items-center bg-white hover:bg-white focus-within:bg-white border ${IS_CHRISTMAS ? 'border-[#D0E0E8]/90' : 'border-black/12'} focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-full shadow-2xs transition-all`}>
             <Search className="w-4 h-4 text-[#5C5346] ml-3.5 shrink-0" aria-hidden="true" />
             <div className="relative flex-1 min-w-0">
               <input
@@ -513,6 +537,7 @@ export function Header({
             >
               <Mic className="w-4 h-4" />
             </button>
+          </div>
           </div>
 
           {voiceNotice && (
