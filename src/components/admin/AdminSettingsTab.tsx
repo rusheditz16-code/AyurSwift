@@ -247,6 +247,105 @@ export function AdminSettingsTab({
 
   return (
     <div className="space-y-5">
+      {/* Top Card: Automated Seasonal & Festival Theme Manager (Instant 1-Tap Live Preview) */}
+      <div className={`rounded-2xl border p-5 space-y-4 ${cardBg}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-500/15">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-extrabold text-base">
+                  Seasonal &amp; Festival Theme Manager
+                </h3>
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
+                  AUTO IST • 13 SEASONS
+                </span>
+              </div>
+              <p className={`text-xs mt-0.5 ${muted}`}>
+                Themes switch automatically at IST midnight all year. Tap <strong>Preview Live</strong> on any festival to inspect it immediately without affecting customers.
+              </p>
+            </div>
+          </div>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+          >
+            <span>Open Live Store</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {Object.values(SEASONAL_THEMES).map((theme) => {
+            const isCurrent = getActiveSeasonalTheme().id === theme.id;
+            return (
+              <div
+                key={theme.id}
+                className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${
+                  isCurrent
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/20'
+                    : dark
+                    ? 'border-slate-800 bg-slate-900/50'
+                    : 'border-slate-200 bg-slate-50/70'
+                }`}
+              >
+                <div
+                  className="h-3 w-full"
+                  style={{
+                    background:
+                      theme.headerRibbonGradient || theme.heroGlowGradient,
+                  }}
+                />
+                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-xs leading-tight">
+                        {theme.label}
+                      </span>
+                      {isCurrent && (
+                        <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white shrink-0">
+                          ACTIVE NOW
+                        </span>
+                      )}
+                    </div>
+                    <div className={`text-[11px] font-semibold ${muted}`}>
+                      {theme.dateWindow}
+                    </div>
+                    <div className="flex items-center gap-1 pt-0.5">
+                      {theme.cartLeafPalette.slice(0, 5).map((hex, i) => (
+                        <span
+                          key={i}
+                          className="w-3 h-3 rounded-full border border-black/15"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <a
+                    href={`/?season=${theme.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`w-full py-1.5 px-3 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      dark
+                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
+                        : 'bg-white hover:bg-emerald-50 text-[#0C831F] border border-slate-200'
+                    }`}
+                  >
+                    <span>Preview Live</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
         {/* Left: Configuration Form */}
         <form
@@ -1119,105 +1218,6 @@ export function AdminSettingsTab({
             {storageFeedback.message}
           </div>
         )}
-      </div>
-
-      {/* Automated Seasonal & Festival Theme Manager (Full-Year IST Calendar + 1-Tap Live Preview) */}
-      <div className={`rounded-2xl border p-5 space-y-4 ${cardBg}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-500/15">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-extrabold text-base">
-                  Seasonal &amp; Festival Theme Manager
-                </h3>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
-                  AUTO IST • 13 SEASONS
-                </span>
-              </div>
-              <p className={`text-xs mt-0.5 ${muted}`}>
-                Themes switch automatically at IST midnight all year. Tap <strong>Preview Live</strong> on any festival to inspect it immediately without affecting customers.
-              </p>
-            </div>
-          </div>
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-1.5 rounded-xl bg-[#0C831F] hover:bg-[#096B19] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-          >
-            <span>Open Live Store</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {Object.values(SEASONAL_THEMES).map((theme) => {
-            const isCurrent = getActiveSeasonalTheme().id === theme.id;
-            return (
-              <div
-                key={theme.id}
-                className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-all ${
-                  isCurrent
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-                    : dark
-                    ? 'border-slate-800 bg-slate-900/50'
-                    : 'border-slate-200 bg-slate-50/70'
-                }`}
-              >
-                <div
-                  className="h-3 w-full"
-                  style={{
-                    background:
-                      theme.headerRibbonGradient || theme.heroGlowGradient,
-                  }}
-                />
-                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-xs leading-tight">
-                        {theme.label}
-                      </span>
-                      {isCurrent && (
-                        <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white shrink-0">
-                          ACTIVE NOW
-                        </span>
-                      )}
-                    </div>
-                    <div className={`text-[11px] font-semibold ${muted}`}>
-                      {theme.dateWindow}
-                    </div>
-                    <div className="flex items-center gap-1 pt-0.5">
-                      {theme.cartLeafPalette.slice(0, 5).map((hex, i) => (
-                        <span
-                          key={i}
-                          className="w-3 h-3 rounded-full border border-black/15"
-                          style={{ backgroundColor: hex }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <a
-                    href={`/?season=${theme.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`w-full py-1.5 px-3 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors ${
-                      dark
-                        ? 'bg-slate-800 hover:bg-slate-700 text-white'
-                        : 'bg-white hover:bg-emerald-50 text-[#0C831F] border border-slate-200'
-                    }`}
-                  >
-                    <span>Preview Live</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );
