@@ -2,6 +2,7 @@ import { getSupabaseAdminClient } from '@/lib/serverSecurity';
 
 export interface PromoCouponConfig {
   code: string;
+  enabled?: boolean;
   aliases?: string[];
   discountRs: number;
   minOrderValue: number;
@@ -13,6 +14,7 @@ export interface PromoCouponConfig {
 export const PROMO_COUPONS: PromoCouponConfig[] = [
   {
     code: 'AYUR50',
+    enabled: false,
     discountRs: 50,
     minOrderValue: 149,
     maxTotalRedemptions: 10,
@@ -26,7 +28,9 @@ export function findPromoCoupon(rawCode?: string | null): PromoCouponConfig | nu
   if (!normalized) return null;
   return (
     PROMO_COUPONS.find(
-      (c) => c.code === normalized || (c.aliases && c.aliases.includes(normalized))
+      (c) =>
+        c.enabled !== false &&
+        (c.code === normalized || (c.aliases && c.aliases.includes(normalized)))
     ) || null
   );
 }
