@@ -44,19 +44,22 @@ interface ConciergeResponse {
 const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_BASE64_LENGTH = 2_800_000; // ~2.1MB binary
 
+// Free-tier Gemini model cascade (all work with the same free GEMINI_API_KEY)
+const GEMINI_FREE_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'] as const;
+
 function detectLanguage(text: string): ConciergeLanguage {
   if (/[\u0A80-\u0AFF]/.test(text)) return 'gu';
   if (/[\u0900-\u097F]/.test(text)) return 'hi';
   const lower = text.toLowerCase();
   if (
-    /\b(che|chhe|nathi|dukhavo|sharadi|khansi che|pet ma|gala ma|matha ma|dava|upay|su karvu|karvu)\b/.test(
+    /\b(che|chhe|nathi|dukhavo|sharadi|khansi che|pet ma|gala ma|matha ma|dava|upay|su karvu|karvu|chhati)\b/.test(
       lower
     )
   ) {
     return 'gu';
   }
   if (
-    /\b(hai|hain|nahi|dard|bukhar|khansi|gala|pet me|kamjori|baal|chehre|chahiye|batao|upay|dawai|ilaj)\b/.test(
+    /\b(hai|hain|nahi|dard|bukhar|khansi|gala|pet me|kamjori|baal|chehre|chahiye|batao|upay|dawai|ilaj|seene)\b/.test(
       lower
     )
   ) {
@@ -65,64 +68,65 @@ function detectLanguage(text: string): ConciergeLanguage {
   return 'en';
 }
 
+/**
+ * Typo-tolerant & multi-language Medical Emergency & Critical Situation Shield.
+ * Strips spaces/punctuation in a secondary check so typos like "heartatteck",
+ * "hartattack", "chestpain", "snakebite", "suiside" are ALWAYS caught instantly.
+ */
 function detectMedicalRedFlag(query: string, lang: ConciergeLanguage): ConciergeResponse | null {
   const q = query.toLowerCase();
+  const compact = q.replace(/[^a-z0-9\u0900-\u097F\u0A80-\u0AFF]/g, '');
 
-  const isEmergency =
-    /(chest pain|chhati ma dukhavo|seene me dard|heart attack|breathing difficulty|saans lene me|shwas|asthma attack|shortness of breath|blood vomit|khoon ki ulti|unconscious|behosh|fainting|severe bleeding|throat swelling|allergic reaction)/.test(
-      q
-    );
+  const matchAny = (spaced: RegExp, squashed?: RegExp) =>
+    spaced.test(q) || (squashed ? squashed.test(compact) : false);
 
-  const isHighFeverOrInfection =
-    /(high fever|102|103|104|dengue|typhoid|malaria|jaundice|piliya|fever for [3-9]|3 din se bukhar|4 din se bukhar)/.test(
-      q
-    );
+  // 1. Cardiac / Heart Attack / Chest Pain
+  const isCardiac = matchAny(
+    /(heart\s*att[aei]?c?k?|hart\s*att[aei]?c?k?|cardiac|angina|chest\s*pain|chest\s*tight|chhati\s*ma\s*dukhav|seene\s*me\s*dard|left\s*arm\s*pain|dil\s*ka\s*daura|હાર્ટ\s*એટેક|છાતીમાં\s*દુખાવો|दिल\s*का\s*दौरा|सीने\s*में\s*दर्द)/i,
+    /(heartatt|hartatt|heartatk|hartatk|chestpain|chesttight|chhatima|seeneme|dilkadaura)/i
+  );
 
-  const isPregnancyOrInfant =
-    /(pregnant|pregnancy|garbhavati|breastfeeding|newborn|infant|6 month baby|1 year baby|navjat)/.test(
-      q
-    );
-
-  if (!isEmergency && !isHighFeverOrInfection && !isPregnancyOrInfant) {
-    return null;
-  }
-
-  if (isEmergency) {
-    const messages: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
+  if (isCardiac) {
+    const byLang: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
       gu: {
-        summary: 'આ લક્ષણો ગંભીર હોઈ શકે છે. કૃપા કરીને ઘરેલું કે આયુર્વેદિક દવા લેતા પહેલા તરત જ નજીકના ડોક્ટર અથવા હોસ્પિટલનો સંપર્ક કરો.',
-        alert: 'તાત્કાલિક ડોક્ટરની સલાહ જરૂરી છે (Emergency Medical Care Recommended).',
+        summary:
+          'હાર્ટ એટેક અથવા છાતીમાં દુખાવો એ ગંભીર મેડિકલ ઇમરજન્સી છે. કૃપા કરીને કોઈ પણ આયુર્વેદિક કે ઘરેલું ઉપાય ન કરો — તરત જ 108 એમ્બ્યુલન્સ બોલાવો અથવા નજીકની હોસ્પિટલના ઇમરજન્સી વોર્ડમાં જાઓ.',
+        alert: '🚨 MEDICAL EMERGENCY (108 / 112) — હાર્ટ એટેક / છાતીના દુખાવા માટે તરત જ હોસ્પિટલ જાઓ!',
         tips: [
-          'તરત જ નજીકની હોસ્પિટલ અથવા 108 એમ્બ્યુલન્સનો સંપર્ક કરો.',
-          'ડોક્ટરની તપાસ વિના કોઈ પણ દવા ન લો.',
-          'શાંત રહો અને વ્યક્તિને આરામથી બેસાડો.',
+          'તરત જ 108 (એમ્બ્યુલન્સ) અથવા 112 પર કોલ કરો — જાતે ગાડી ચલાવીને હોસ્પિટલ ન જાઓ.',
+          'વ્યક્તિને શાંતિથી અર્ધ-બેઠેલી (semi-sitting) સ્થિતિમાં આરામથી બેસાડો અને કપડાં ઢીલા કરો.',
+          'ડોક્ટરની સલાહ વિના કોઈ પણ આયુર્વેદિક દવા, કાઢો કે પાણી જબરદસ્તી ન આપો.',
+          'જો વ્યક્તિ બેભાન થઈ જાય અને શ્વાસ ન ચાલે, તો 108 ના માર્ગદર્શન મુજબ CPR શરૂ કરો.',
         ],
       },
       hi: {
-        summary: 'Ye lakshan gambhir ho sakte hain. Kripya koi bhi Ayurvedic ya gharelu dawai lene se pehle turant doctor ya najdiki hospital me dikhayein.',
-        alert: 'Turant Doctor ki Salah Zaroori Hai (Emergency Medical Care Recommended).',
+        summary:
+          'Heart attack ya seene me dard ek gambhir medical emergency hai. Kripya koi bhi Ayurvedic ya gharelu dawai na lein — turant 108 ambulance bulayein ya najdiki hospital ke emergency ward me jayein.',
+        alert: '🚨 MEDICAL EMERGENCY (108 / 112) — Heart Attack / Chest Pain ke liye turant hospital jayein!',
         tips: [
-          'Turant najdiki hospital jayein ya 108 emergency par call karein.',
-          'Doctor ki jaanch ke bina koi bhi dawai na lein.',
-          'Shant rahein aur mareez ko aaram se baithayein.',
+          'Turant 108 (Ambulance) ya 112 par call karein — mareez ko khud drive karke hospital na le jayein.',
+          'Mareez ko shanti se aaramdayak semi-sitting position me baithayein aur tight kapde dheele kar dein.',
+          'Doctor ke bina koi bhi Ayurvedic churna, kadha ya dawai bilkul na dein.',
+          'Agar mareez behosh ho jaye aur saans na chale, to 108 ke nirdesh anusaar CPR shuru karein.',
         ],
       },
       en: {
         summary:
-          'These symptoms can require urgent medical attention. Please consult a qualified doctor or visit the nearest hospital immediately rather than self-medicating.',
-        alert: 'Urgent Medical Attention Recommended — Please consult a doctor immediately.',
+          'A suspected heart attack or severe chest pain is a life-threatening medical emergency. Do NOT rely on Ayurvedic or home remedies — call 108 (Ambulance) or 112 immediately and get to the nearest emergency hospital.',
+        alert: '🚨 LIFE-THREATENING EMERGENCY — Call 108 / 112 Immediately for Cardiac Care',
         tips: [
-          'Visit the nearest clinic/hospital or call emergency services (108 in India) right away.',
-          'Avoid taking any unprescribed herbal or over-the-counter remedies until evaluated.',
-          'Rest calmly and keep someone nearby to assist you.',
+          'Call 108 (Ambulance) or 112 right now. Do NOT let the patient drive themselves to the hospital.',
+          'Keep the person calm, seated upright or semi-reclined, and loosen any tight clothing around the neck/chest.',
+          'Do NOT give unprescribed herbal remedies, home drinks, or force fluids.',
+          'If the person becomes unresponsive and stops breathing normally, begin CPR immediately while waiting for 108.',
         ],
       },
     };
-    const m = messages[lang];
+    const m = byLang[lang];
     return {
       mode: 'smart_fallback',
       language: lang,
-      understoodSymptom: 'Urgent Medical Symptom — Doctor Consultation Required',
+      understoodSymptom: '🚨 Cardiac / Heart Attack Emergency — Immediate Hospital Care Needed',
       summary: m.summary,
       safetyAlert: m.alert,
       followUpChips: [],
@@ -131,19 +135,103 @@ function detectMedicalRedFlag(query: string, lang: ConciergeLanguage): Concierge
     };
   }
 
-  if (isPregnancyOrInfant) {
-    const messages: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
+  // 2. Mental Health / Self-Harm Crisis
+  const isMentalCrisis = matchAny(
+    /(suicid|suisid|kill\s*myself|end\s*my\s*life|self\s*harm|aatmahatya|atmahatya|mar\s*jana\s*chahta|want\s*to\s*die|આત્મહત્યા|आत्महत्या)/i,
+    /(suicide|suiside|killmyself|selfharm|aatmahatya|atmahatya)/i
+  );
+
+  if (isMentalCrisis) {
+    return {
+      mode: 'smart_fallback',
+      language: lang,
+      understoodSymptom: 'Immediate Support Available — You Are Not Alone',
+      summary:
+        'Please reach out for free, confidential 24/7 support right now. Talking to a trained counselor or someone you trust can help you through this moment.',
+      safetyAlert: '💛 Free 24/7 Mental Health Helpline (India): Call 14416 or 1800-891-4416 (Tele-MANAS)',
+      followUpChips: [],
+      ayurvedicTips: [
+        'Call Tele-MANAS (Government of India 24/7 free helpline): 14416 or 1800-891-4416.',
+        'You can also call AASRA (9820466726) or 112 if you are in immediate danger.',
+        'Reach out to a family member, close friend, or doctor right now and stay with someone you trust.',
+      ],
+      recommendations: [],
+    };
+  }
+
+  // 3. Other Life-Threatening Emergencies (Stroke, Breathing, Poison, Bite, Bleeding, Seizure, Burn)
+  const isGeneralEmergency = matchAny(
+    /(breath[ei]ng\s*diff|can'?t\s*breath|saans\s*nahi|shwas|asthma\s*attack|chok[ei]ng|stroke|lakwa|paralysis|seizur|mirgi|fits|unconsci?ous|behosh|faint[ei]ng|poison|zeher|jeher|snake\s*bite|saap\s*kat|dog\s*bite|kutta\s*kat|severe\s*bleed|heavy\s*bleed|khoon\s*ki\s*ulti|blood\s*vomit|head\s*injury|fracture|severe\s*burn|throat\s*swell|allergic\s*reaction|anaphylaxis)/i,
+    /(cantbreathe|breathingdiff|asthmaattack|snakebite|dogbite|bloodvomit|headinjury|severeburn|unconscious|throatswell|allergicreaction)/i
+  );
+
+  if (isGeneralEmergency) {
+    const byLang: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
       gu: {
-        summary: 'ગર્ભાવસ્થા (Pregnancy) અથવા નાના બાળકો માટે કોઈ પણ આયુર્વેદિક દવા ફક્ત ડોક્ટરની સલાહ મુજબ જ લેવી સુરક્ષિત છે. તેથી અમે અહીં કોઈ દવા સૂચવી રહ્યા નથી.',
-        alert: 'ગર્ભાવસ્થા / નાના બાળકની સુરક્ષા માટે ફક્ત ડોક્ટરની સલાહ લો.',
+        summary:
+          'આ ગંભીર મેડિકલ ઇમરજન્સી હોઈ શકે છે. કૃપા કરીને ઘરેલું કે આયુર્વેદિક દવા લેતા પહેલા તરત જ 108 એમ્બ્યુલન્સ બોલાવો અથવા નજીકની હોસ્પિટલમાં જાઓ.',
+        alert: '🚨 MEDICAL EMERGENCY (108 / 112) — તરત જ ડોક્ટર અથવા હોસ્પિટલનો સંપર્ક કરો.',
+        tips: [
+          'તરત જ 108 એમ્બ્યુલન્સ અથવા 112 પર કોલ કરો અને નજીકની હોસ્પિટલમાં જાઓ.',
+          'ડોક્ટરની તપાસ વિના કોઈ પણ દવા, કાઢો કે ઘરેલું નુસખો ન અજમાવો.',
+          'દર્દીને શાંત રાખો અને શ્વાસ લેવામાં સરળતા રહે તેવી સ્થિતિમાં રાખો.',
+        ],
+      },
+      hi: {
+        summary:
+          'Ye ek gambhir medical emergency ho sakti hai. Kripya koi bhi Ayurvedic ya gharelu dawai lene se pehle turant 108 ambulance bulayein ya najdiki hospital jayein.',
+        alert: '🚨 MEDICAL EMERGENCY (108 / 112) — Turant Doctor ya Hospital me dikhayein.',
+        tips: [
+          'Turant 108 (Ambulance) ya 112 par call karein aur najdiki hospital jayein.',
+          'Doctor ki jaanch ke bina koi bhi dawai ya gharelu upay na karein.',
+          'Mareez ko shant rakhein aur saans lene me aasani rahe aisi position me rakhein.',
+        ],
+      },
+      en: {
+        summary:
+          'This sounds like a serious medical emergency that requires immediate hospital care. Do not self-medicate — please call 108 / 112 or visit the nearest emergency room right away.',
+        alert: '🚨 Urgent Medical Emergency — Call 108 / 112 or Visit the Nearest Hospital Immediately',
+        tips: [
+          'Call 108 (Ambulance) or 112 immediately and seek emergency medical evaluation.',
+          'Do NOT take or give unprescribed herbal remedies, home mixtures, or force fluids.',
+          'Keep the person calm, safe, and monitored until medical professionals take over.',
+        ],
+      },
+    };
+    const m = byLang[lang];
+    return {
+      mode: 'smart_fallback',
+      language: lang,
+      understoodSymptom: '🚨 Critical Medical Situation — Immediate Emergency Care Required',
+      summary: m.summary,
+      safetyAlert: m.alert,
+      followUpChips: [],
+      ayurvedicTips: m.tips,
+      recommendations: [],
+    };
+  }
+
+  // 4. Pregnancy / Breastfeeding / Infant Safety
+  const isPregnancyOrInfant = matchAny(
+    /(pregnant|pregnancy|garbhavati|breastfeed|newborn|infant|6\s*month\s*baby|1\s*year\s*baby|navjat)/i,
+    /(pregnant|pregnancy|garbhavati|breastfeed|newborn|infant)/i
+  );
+
+  if (isPregnancyOrInfant) {
+    const byLang: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
+      gu: {
+        summary:
+          'ગર્ભાવસ્થા (Pregnancy) અથવા નાના બાળકો માટે કોઈ પણ આયુર્વેદિક દવા ફક્ત ડોક્ટરની સલાહ મુજબ જ લેવી સુરક્ષિત છે. તેથી અમે અહીં કોઈ દવા સૂચવી રહ્યા નથી.',
+        alert: '🛡️ ગર્ભાવસ્થા / નાના બાળકની સુરક્ષા માટે ફક્ત ડોક્ટરની સલાહ લો.',
         tips: [
           'તમારા ગાયનેકોલોજિસ્ટ અથવા બાળરોગ નિષ્ણાત (Pediatrician) ની સલાહ લો.',
           'સ્વ-દવા (self-medication) ટાળો અને પૂરતું પાણી તથા આરામ લો.',
         ],
       },
       hi: {
-        summary: 'Pregnancy ya chhote bachchon (infants) ke liye koi bhi Ayurvedic dawai sirf doctor ki salah se hi leni chahiye. Isliye hum yahan koi product suggest nahi kar rahe hain.',
-        alert: 'Pregnancy / Infant Safety Shield — Kripya sirf doctor ki salah se dawai lein.',
+        summary:
+          'Pregnancy ya chhote bachchon (infants) ke liye koi bhi Ayurvedic dawai sirf doctor ki salah se hi leni chahiye. Isliye hum yahan koi product suggest nahi kar rahe hain.',
+        alert: '🛡️ Pregnancy / Infant Safety Shield — Kripya sirf doctor ki salah se dawai lein.',
         tips: [
           'Apne gynecologist ya pediatrician se turant salah lein.',
           'Bina doctor ke koi bhi kadha, churna ya syrup na lein.',
@@ -152,14 +240,14 @@ function detectMedicalRedFlag(query: string, lang: ConciergeLanguage): Concierge
       en: {
         summary:
           'For pregnancy, breastfeeding, or infants, even natural Ayurvedic remedies should only be taken under a doctor’s supervision. For your safety, we are not recommending products here.',
-        alert: 'Pregnancy & Infant Safety Shield — Consult your doctor before taking any remedy.',
+        alert: '🛡️ Pregnancy & Infant Safety Shield — Consult your doctor before taking any remedy.',
         tips: [
           'Speak with your gynecologist or pediatrician for safe, personalized care.',
           'Avoid self-medicating with herbal powders, kadhas, or syrups without medical approval.',
         ],
       },
     };
-    const m = messages[lang];
+    const m = byLang[lang];
     return {
       mode: 'smart_fallback',
       language: lang,
@@ -172,44 +260,56 @@ function detectMedicalRedFlag(query: string, lang: ConciergeLanguage): Concierge
     };
   }
 
-  const feverMessages: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
-    gu: {
-      summary: 'વધારે તાવ અથવા ૩ દિવસથી વધુ તાવ માટે લોહીની તપાસ અને ડોક્ટરની સલાહ ખૂબ જરૂરી છે. અમે અહીં કોઈ દવા સૂચવી રહ્યા નથી.',
-      alert: 'વધારે તાવ / ઇન્ફેક્શન માટે પહેલા ડોક્ટરની તપાસ કરાવો.',
-      tips: [
-        'તરત જ ડોક્ટરને બતાવો અને જરૂરી રિપોર્ટ કરાવો.',
-        'પૂરતું પ્રવાહી (પાણી, ORS, નાળિયેર પાણી) પીઓ અને આરામ કરો.',
-      ],
-    },
-    hi: {
-      summary: 'Tez bukhar (102°F+) ya 3 din se zyada bukhar me doctor ki jaanch aur blood test zaroori hai. Kripya pehle doctor se milein.',
-      alert: 'High Fever / Infection Alert — Doctor ki jaanch zaroori hai.',
-      tips: [
-        'Doctor se milkar sahi jaanch (test) karwayein.',
-        'Pani, ORS ya nariyal pani lete rahein aur poora aaram karein.',
-      ],
-    },
-    en: {
-      summary:
-        'High fever (102°F+) or fever lasting more than 3 days needs proper clinical diagnosis by a doctor. For your safety, please consult a physician first.',
-      alert: 'High Fever / Infection Alert — Please consult a qualified doctor first.',
-      tips: [
-        'Get evaluated by a doctor to rule out infections like dengue, typhoid, or malaria.',
-        'Stay hydrated with clean water, ORS, or coconut water and take complete rest.',
-      ],
-    },
-  };
-  const m = feverMessages[lang];
-  return {
-    mode: 'smart_fallback',
-    language: lang,
-    understoodSymptom: 'High / Persistent Fever — Clinical Checkup Advised',
-    summary: m.summary,
-    safetyAlert: m.alert,
-    followUpChips: [],
-    ayurvedicTips: m.tips,
-    recommendations: [],
-  };
+  // 5. High Fever / Serious Infection
+  const isHighFeverOrInfection = matchAny(
+    /(high\s*fever|102|103|104|dengue|typhoid|malaria|jaundice|piliya|fever\s*for\s*[3-9]|3\s*din\s*se\s*bukhar|4\s*din\s*se\s*bukhar)/i,
+    /(highfever|dengue|typhoid|malaria|jaundice|piliya)/i
+  );
+
+  if (isHighFeverOrInfection) {
+    const byLang: Record<ConciergeLanguage, { summary: string; alert: string; tips: string[] }> = {
+      gu: {
+        summary:
+          'વધારે તાવ અથવા ૩ દિવસથી વધુ તાવ માટે લોહીની તપાસ અને ડોક્ટરની સલાહ ખૂબ જરૂરી છે. અમે અહીં કોઈ દવા સૂચવી રહ્યા નથી.',
+        alert: '⚠️ વધારે તાવ / ઇન્ફેક્શન માટે પહેલા ડોક્ટરની તપાસ કરાવો.',
+        tips: [
+          'તરત જ ડોક્ટરને બતાવો અને જરૂરી રિપોર્ટ કરાવો.',
+          'પૂરતું પ્રવાહી (પાણી, ORS, નાળિયેર પાણી) પીઓ અને આરામ કરો.',
+        ],
+      },
+      hi: {
+        summary:
+          'Tez bukhar (102°F+) ya 3 din se zyada bukhar me doctor ki jaanch aur blood test zaroori hai. Kripya pehle doctor se milein.',
+        alert: '⚠️ High Fever / Infection Alert — Doctor ki jaanch zaroori hai.',
+        tips: [
+          'Doctor se milkar sahi jaanch (test) karwayein.',
+          'Pani, ORS ya nariyal pani lete rahein aur poora aaram karein.',
+        ],
+      },
+      en: {
+        summary:
+          'High fever (102°F+) or fever lasting more than 3 days needs proper clinical diagnosis by a doctor. For your safety, please consult a physician first.',
+        alert: '⚠️ High Fever / Infection Alert — Please consult a qualified doctor first.',
+        tips: [
+          'Get evaluated by a doctor to rule out infections like dengue, typhoid, or malaria.',
+          'Stay hydrated with clean water, ORS, or coconut water and take complete rest.',
+        ],
+      },
+    };
+    const m = byLang[lang];
+    return {
+      mode: 'smart_fallback',
+      language: lang,
+      understoodSymptom: 'High / Persistent Fever — Clinical Checkup Advised',
+      summary: m.summary,
+      safetyAlert: m.alert,
+      followUpChips: [],
+      ayurvedicTips: m.tips,
+      recommendations: [],
+    };
+  }
+
+  return null;
 }
 
 async function loadLiveInStockCatalog(): Promise<CatalogProduct[]> {
@@ -432,10 +532,74 @@ function buildFallbackResponse(
   };
 }
 
+async function callFreeGeminiCascade(
+  apiKey: string,
+  parts: Array<Record<string, unknown>>
+): Promise<string | null> {
+  for (const model of GEMINI_FREE_MODELS) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+          apiKey
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.15,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+
+      if (!res.ok) continue;
+
+      const json = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (text.trim()) return text;
+    } catch {
+      // Try next free model in cascade
+    }
+  }
+  return null;
+}
+
+async function callFreeGroqFallback(prompt: string): Promise<string | null> {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (!groqKey) return null;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${groqKey}`,
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.15,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    return json.choices?.[0]?.message?.content || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ip = getTrustedClientIp(request);
-    const rate = checkMemoryRateLimit(`ai_concierge:${ip}`, 20, 5 * 60 * 1000);
+    const rate = checkMemoryRateLimit(`ai_concierge:${ip}`, 25, 5 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: 'Too many requests. Please wait a moment before asking Ayur AI again.' },
@@ -449,7 +613,7 @@ export async function POST(request: NextRequest) {
       imageMimeType?: string;
     };
 
-    const rawQuery = String(body.query || '').trim().slice(0, 320);
+    const rawQuery = String(body.query || '').trim().slice(0, 400);
     const rawImage = typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
     const imageMimeType =
       typeof body.imageMimeType === 'string' && ALLOWED_IMAGE_MIME_TYPES.has(body.imageMimeType)
@@ -469,7 +633,7 @@ export async function POST(request: NextRequest) {
       rawQuery || 'Identify the Ayurvedic product(s) or handwritten medicine list in this photo.';
     const detectedLang = detectLanguage(rawQuery);
 
-    // 1. Deterministic Medical Safety Red-Flag Shield (before AI or catalog)
+    // 1. Deterministic Typo-Tolerant Medical Emergency Shield (instant, zero latency)
     if (rawQuery) {
       const redFlagResponse = detectMedicalRedFlag(rawQuery, detectedLang);
       if (redFlagResponse) {
@@ -480,10 +644,6 @@ export async function POST(request: NextRequest) {
     const catalog = await loadLiveInStockCatalog();
     const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey) {
-      return NextResponse.json(buildFallbackResponse(effectiveQuery, catalog, detectedLang));
-    }
-
     const catalogLines = catalog
       .map(
         (p) =>
@@ -492,6 +652,7 @@ export async function POST(request: NextRequest) {
       .join('\n');
 
     const prompt = `You are "AyurSwift Senior Ayurvedic Pharmacist AI" for AyurSwift, a trusted authentic Ayurvedic pharmacy in Bhavnagar, Gujarat, India.
+You are capable of answering ANY health, wellness, Ayurveda, diet (Pathya/Apathya), lifestyle (Dinacharya), dosage, skincare, haircare, digestion, immunity, stress, sleep, or medical triage question with extreme accuracy, empathy, and clinical safety — even if the user writes with typos, slang, Hinglish, or Gujarati transliteration.
 
 USER INPUT: "${effectiveQuery}"
 ${hasImage ? 'USER ALSO ATTACHED A PHOTO (could be an empty Ayurvedic bottle/pouch, product label, or handwritten list of remedies). Carefully read the photo and match exact in-stock items from the catalog below.' : ''}
@@ -500,22 +661,22 @@ LIVE IN-STOCK CATALOG (format: id | name | brand | category | price | packSize |
 ${catalogLines}
 
 STRICT PHARMACIST RULES — NEVER VIOLATE:
-1. AUTO-LANGUAGE MATCHING: Detect the user's language (Gujarati = "gu", Hindi/Hinglish = "hi", English = "en") and write summary, ayurvedicTips, reason, usageTip, and followUpChips in THAT SAME language (keep product names as-is). If only a photo was sent, use "en".
-2. ZERO WRONG PRODUCTS: ONLY recommend productIds from the catalog that GENUINELY and DIRECTLY treat the user's symptom OR directly match the scanned bottle/list. NEVER recommend unrelated items (e.g., never Henna, Soap, Deodorant, or Face Wash for cough, cold, fever, acidity, or joint pain).
-3. HONEST NOT-IN-STOCK MODE: If NO product in the catalog genuinely fits, return "recommendations": [] and honestly say we don't have that exact remedy in stock right now, then give 3-4 genuinely helpful, safe Ayurvedic home-care tips.
-4. MEDICAL SAFETY SHIELD: If the user describes a serious/emergency symptom (chest pain, breathing difficulty, high fever >3 days, pregnancy, newborn/infant, severe bleeding), set "safetyAlert" to a clear doctor-first warning and return "recommendations": [].
-5. SMART FOLLOW-UP CHIPS: Provide 2 to 3 short, tap-friendly refinement chips (max 4 words each) to help narrow the symptom (e.g. ["Dry cough", "With phlegm", "Sore throat"]). Return [] if safetyAlert is set.
-6. MORNING / NIGHT ROUTINE: For each recommended product (max 3), assign "timing": "Morning" | "Night" | "As needed", and fill "routine": { "morning": "...", "night": "..." } when helpful.
+1. AUTO-LANGUAGE MATCHING: Detect the user's language (Gujarati = "gu", Hindi/Hinglish = "hi", English = "en") and write summary, ayurvedicTips, reason, usageTip, safetyAlert, and followUpChips in THAT SAME language (keep product names as-is). If only a photo was sent, use "en".
+2. CRITICAL / EMERGENCY TRIAGE FIRST: If the user's question (even with typos!) describes ANY serious or emergency medical condition (heart attack, chest pain, stroke, breathing difficulty, poisoning, snake/dog bite, severe bleeding, high fever >3 days, pregnancy/infant medication, mental health crisis, severe allergic reaction, unconsciousness, fracture), ALWAYS set "safetyAlert" with clear emergency action (e.g. Call 108 / 112 or consult a doctor immediately), give calm life-saving first-aid/next-step guidance in "ayurvedicTips", and return "recommendations": [] (NEVER sell products in an emergency).
+3. ZERO WRONG PRODUCTS: ONLY recommend productIds from the catalog that GENUINELY and DIRECTLY help the user's concern OR directly match the scanned bottle/list. NEVER recommend unrelated items (e.g., never Henna, Soap, Deodorant, or Face Wash for cough, cold, fever, acidity, or joint pain).
+4. HONEST NOT-IN-STOCK MODE: If NO product in the catalog genuinely fits (or if the user asked a general knowledge/diet/lifestyle question), return "recommendations": [] and give the best, most accurate, trustworthy Ayurvedic & wellness guidance.
+5. SMART FOLLOW-UP CHIPS: Provide 2 to 3 short, tap-friendly refinement chips (max 4 words each) to help narrow the concern. Return [] if safetyAlert is set.
+6. MORNING / NIGHT ROUTINE: When recommending products (max 3), assign "timing": "Morning" | "Night" | "As needed", and fill "routine": { "morning": "...", "night": "..." } when helpful.
 
 Return ONLY valid JSON with this exact schema:
 {
   "language": "gu" | "hi" | "en",
   "understoodSymptom": "Short clear label of what you understood or scanned",
   "summary": "2-3 concise, warm, trustworthy pharmacist sentences in the user's language",
-  "safetyAlert": "Optional string ONLY if doctor-first medical caution is needed, else omit or empty string",
+  "safetyAlert": "Optional string ONLY if doctor-first or emergency caution is needed, else empty string",
   "followUpChips": ["Chip 1", "Chip 2", "Chip 3"],
   "routine": { "morning": "Short morning step if applicable", "night": "Short night step if applicable" },
-  "ayurvedicTips": ["Practical Ayurvedic tip 1", "Practical Ayurvedic tip 2", "Practical Ayurvedic tip 3"],
+  "ayurvedicTips": ["Practical tip 1", "Practical tip 2", "Practical tip 3"],
   "recommendations": [
     {
       "productId": "exact_id_from_catalog",
@@ -536,31 +697,18 @@ Return ONLY valid JSON with this exact schema:
       });
     }
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            temperature: 0.15,
-            responseMimeType: 'application/json',
-          },
-        }),
-      }
-    );
+    let rawText: string | null = null;
+    if (apiKey) {
+      rawText = await callFreeGeminiCascade(apiKey, parts);
+    }
+    if (!rawText && !hasImage) {
+      rawText = await callFreeGroqFallback(prompt);
+    }
 
-    if (!geminiRes.ok) {
+    if (!rawText) {
       return NextResponse.json(buildFallbackResponse(effectiveQuery, catalog, detectedLang));
     }
 
-    const geminiJson = (await geminiRes.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const parsed = JSON.parse(rawText) as Partial<ConciergeResponse>;
 
     const validIds = new Set(catalog.map((p) => p.id));
