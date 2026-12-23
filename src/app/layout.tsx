@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, Fraunces, Cormorant_Garamond } from 'next/font/google';
 import './globals.css';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
+import { LuxuryEntranceSplash } from '@/components/LuxuryEntranceSplash';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -169,6 +170,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <AnalyticsTracker />
+        <LuxuryEntranceSplash />
         {children}
       </body>
     </html>

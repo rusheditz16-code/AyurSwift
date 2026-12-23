@@ -1,0 +1,65 @@
+{
+  "brand": {
+    "name": "AyurSwift",
+    "tagline": "Pure Ayurveda, Delivered Swift.",
+    "website": "https://www.ayurswift.in",
+    "adminUrl": "https://www.ayurswift.in/admin",
+    "whatsappOrderNumber": "+91 96247 66242",
+    "city": "Bhavnagar",
+    "state": "Gujarat",
+    "country": "India",
+    "category": "Hyperlocal Authentic Ayurvedic Pharmacy & Wellness PWA",
+    "founderProfile": "Solo 1st-year college student founder"
+  },
+  "operations": {
+    "deliveryPartner": "Rapido Parcel (with GPS pin copy in admin)",
+    "primaryDeliverySlot": "Same-Day 6:00 PM - 7:00 PM",
+    "scheduledDelivery": true,
+    "paymentMethods": ["COD", "UPI"],
+    "thermalBilling": true,
+    "allopathicProducts": false
+  },
+  "coupons": {
+    "AYUR50": {
+      "enabled": false,
+      "discountRs": 50,
+      "minOrderValue": 149,
+      "maxTotalRedemptions": 10,
+      "firstOrderOnly": true
+    }
+  },
+  "keyFeatures": [
+    "Installable PWA with auto-install bar and festive winter icons",
+    "AyurSwift AI Pharmacist (Gujarati, Hindi/Hinglish, English)",
+    "Gemini Vision Photo Scanner for empty bottles and handwritten lists",
+    "Voice Input and Voice Read-Aloud (gu-IN, hi-IN, en-IN)",
+    "Typo-tolerant Medical Emergency Shield (108 / 112 / 14416)",
+    "Morning and Night Routine Builder with 1-tap Add Complete Routine",
+    "13-Season Automated IST Theme Engine with Admin Live Preview",
+    "DPDP Act 2023 compliance, HMAC HttpOnly sessions, optional biometric order lock"
+  ],
+  "marketingAndSales": {
+    "coreHook": "Authentic Ayurvedic Brands at 20-50% OFF MRP — Delivered Same Day (6-7 PM) in Bhavnagar. Cash on Delivery Available.",
+    "targetRadiusKm": 8,
+    "targetAgeRange": "22-55",
+    "languages": ["Gujarati", "Hindi", "English"],
+    "recommendedDailyAdBudgetInr": "250-350",
+    "targetCostPerOrderInr": "35-50",
+    "targetAovInr": 200,
+    "targetRepeatRatePercent": 30,
+    "channels": [
+      "Meta Click-to-WhatsApp & Website Reel Ads (Bhavnagar only)",
+      "Organic Short Reels (3/week: Price Reveal, Packing BTS, Problem-Solution)",
+      "WhatsApp Broadcast (Sunday Family Combos) + 21-Day Refill Reminders",
+      "Offline Bag Insert QR Slips, Morning Park Flyers, Society WhatsApp Groups",
+      "Local Gym, Salon & Yoga Center QR Standees (10% commission)"
+    ],
+    "milestones": {
+      "orders1To50": "Days 1-7: Warm network + flyers + Rs 300/day Bhavnagar ad",
+      "orders50To150": "Days 8-18: Scale winning Reel ad + Rs 199-249 Sunday Combos",
+      "orders150To300": "Days 19-30: Local Bhavnagar micro-creators + 15-20 shop QR standees",
+      "orders300To500": "Days 31-45: 21-day refill engine + dedicated evening delivery rider"
+    }
+  },
+  "lastUpdated": "2026-12-22"
+}
