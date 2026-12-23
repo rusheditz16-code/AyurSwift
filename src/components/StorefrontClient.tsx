@@ -113,6 +113,7 @@ import {
   fetchLiveCatalogFromServer,
   fetchLiveSettingsFromServer,
 } from '@/lib/storefrontStore';
+import { isBiometricLockEnabled } from '@/lib/secureClientVault';
 import {
   DELIVERY_PROMISE,
   isVerifiedProductImageUrl,
@@ -1316,9 +1317,11 @@ export function StorefrontClient({
     Promise.resolve().then(() => {
       if (!active) return;
       try {
-        const stored = getStoredOrders();
-        if (Array.isArray(stored) && stored.length > 0) {
-          setRecentOrders(stored.slice(0, 10));
+        if (!isBiometricLockEnabled()) {
+          const stored = getStoredOrders();
+          if (Array.isArray(stored) && stored.length > 0) {
+            setRecentOrders(stored.slice(0, 10));
+          }
         }
       } catch {}
     });
