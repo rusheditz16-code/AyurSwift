@@ -2,7 +2,12 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { X, Package, Search, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { X, Package, Search, Loader2, RefreshCw, ShieldCheck, Lock, Fingerprint } from 'lucide-react';
+import {
+  isBiometricLockEnabled,
+  touchVaultActivityAndPruneStale,
+  verifyBiometricUnlock,
+} from '@/lib/secureClientVault';
 import { Order, MerchantSettings } from '@/types';
 import { InvoiceModal } from '@/components/InvoiceModal';
 import { CustomerOrderCard } from '@/components/CustomerOrderCard';
@@ -43,6 +48,9 @@ export function OrderTrackingModal({
   const [viewingBillOrder, setViewingBillOrder] = useState<Order | null>(null);
   const [hasConsent, setHasConsent] = useState<boolean>(true);
   const [isAcceptingConsent, setIsAcceptingConsent] = useState(false);
+  const [bioEnabled, setBioEnabled] = useState(false);
+  const [bioUnlocked, setBioUnlocked] = useState(true);
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleManualRefresh = useCallback(async () => {
@@ -69,6 +77,11 @@ export function OrderTrackingModal({
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
+      touchVaultActivityAndPruneStale();
+      const locked = isBiometricLockEnabled();
+      setBioEnabled(locked);
+      setBioUnlocked(!locked);
+      setBioMessage(null);
       setOrders(getStoredOrders());
       void handleManualRefresh();
     });
@@ -222,6 +235,16 @@ export function OrderTrackingModal({
     }
   };
 
+  const handleUnlockBiometric = async () => {
+    setBioMessage(null);
+    const ok = await verifyBiometricUnlock();
+    if (ok) {
+      setBioUnlocked(true);
+    } else {
+      setBioMessage('Biometric unlock cancelled or failed. Try again.');
+    }
+  };
+
   if (!isOpen) return null;
 
   const filteredOrders = searchId.trim()
@@ -289,6 +312,33 @@ export function OrderTrackingModal({
 
         {/* Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain thin-scrollbar flex-1 bg-[#F8F6F1]">
+          {bioEnabled && !bioUnlocked ? (
+            <div className="bg-white rounded-2xl border border-[#DFD3A7] p-7 text-center space-y-3 shadow-xs my-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#ECF4F1] border border-[#CBE4D2] text-[#0F5132] flex items-center justify-center mx-auto">
+                <Fingerprint className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="font-extrabold text-[#111813] text-sm">
+                  Orders Protected by Biometric Lock
+                </h4>
+                <p className="text-xs text-[#5C635E] max-w-xs mx-auto leading-relaxed">
+                  Verify with your Fingerprint or Face ID to view your private medicine orders on this device.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleUnlockBiometric()}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B2E1E] hover:bg-[#134E3A] text-[#FAF8F4] border border-[#C9A25B]/60 text-xs font-extrabold cursor-pointer transition-colors"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#F5DFA8]" />
+                <span>Unlock with Biometrics</span>
+              </button>
+              {bioMessage && (
+                <p className="text-[11px] font-semibold text-amber-700">{bioMessage}</p>
+              )}
+            </div>
+          ) : (
+            <>
           {!hasConsent && (
             <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
               <div className="flex items-start gap-2 min-w-0">
@@ -394,6 +444,8 @@ export function OrderTrackingModal({
                 />
               ))}
             </div>
+          )}
+            </>
           )}
         </div>
       </div>
