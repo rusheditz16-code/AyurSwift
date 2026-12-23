@@ -21,6 +21,7 @@ import {
   formatDeliverySlotForDisplay,
   getSlotPaymentDeadlineText,
 } from '@/lib/deliverySlots';
+import { triggerHaptic } from '@/lib/haptics';
 
 interface CustomerOrderCardProps {
   order: Order;
@@ -94,6 +95,7 @@ export function CustomerOrderCard({
   const hasUnmaskedPhone = order.customerPhone.replace(/\D/g, '').length === 10;
 
   const handleCopyId = () => {
+    triggerHaptic('light');
     navigator.clipboard.writeText(order.id);
     setCopiedId(true);
     setTimeout(() => setCopiedId(false), 1800);
@@ -257,28 +259,72 @@ export function CustomerOrderCard({
         {getStageSummary(order)}
       </div>
 
-      {/* Visual 4-Step Progress Bar */}
+      {/* Live Luxury Order Status Stepper with Animated Emerald Pulse & Delivered Celebration */}
       {!isCancelled && (
-        <div className="grid grid-cols-4 gap-1.5 pt-0.5">
-          {TIMELINE_STEPS.map((step, idx) => {
-            const done = idx <= activeStepIdx;
-            return (
-              <div key={step} className="space-y-1">
-                <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    done ? 'bg-[#0C831F]' : 'bg-gray-200'
-                  }`}
-                />
-                <div
-                  className={`text-[10px] font-bold text-center ${
-                    done ? 'text-[#0C831F]' : 'text-gray-400'
-                  }`}
-                >
-                  {STEP_LABELS[step]}
+        <div className="pt-1 pb-0.5 space-y-2">
+          <div className="relative grid grid-cols-4 gap-1">
+            {/* Background Connecting Track */}
+            <div
+              aria-hidden="true"
+              className="absolute top-3 left-[12.5%] right-[12.5%] h-[2.5px] bg-[#E6DFD3] rounded-full"
+            />
+            {/* Active Emerald-Gold Progress Track */}
+            <div
+              aria-hidden="true"
+              className="absolute top-3 left-[12.5%] h-[2.5px] rounded-full bg-gradient-to-r from-[#0F5132] via-[#13794A] to-[#C9A25B] transition-all duration-500"
+              style={{
+                width: `${Math.max(0, Math.min(3, activeStepIdx)) * 25}%`,
+              }}
+            />
+
+            {TIMELINE_STEPS.map((step, idx) => {
+              const done = idx <= activeStepIdx;
+              const isCurrent = idx === activeStepIdx && order.orderStatus !== 'DELIVERED';
+              const isDeliveredStep = step === 'DELIVERED' && order.orderStatus === 'DELIVERED';
+              return (
+                <div key={step} className="relative z-10 flex flex-col items-center gap-1.5">
+                  <div className="relative flex items-center justify-center">
+                    {isCurrent && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -inset-1.5 rounded-full bg-[#0F5132]/30 animate-ping"
+                      />
+                    )}
+                    <div
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black border-2 transition-all ${
+                        isDeliveredStep
+                          ? 'bg-gradient-to-br from-[#0F5132] to-[#C9A25B] border-[#F5DFA8] text-white shadow-[0_0_12px_rgba(201,162,91,0.55)]'
+                          : done
+                          ? 'bg-[#0F5132] border-[#0F5132] text-white shadow-xs'
+                          : 'bg-white border-[#DDD1BE] text-gray-400'
+                      }`}
+                    >
+                      {done ? <Check className="w-3 h-3 stroke-[3]" /> : idx + 1}
+                    </div>
+                  </div>
+                  <div
+                    className={`text-[10px] font-extrabold text-center leading-tight ${
+                      isCurrent
+                        ? 'text-[#0F5132]'
+                        : done
+                        ? 'text-[#134E3A]'
+                        : 'text-gray-400'
+                    }`}
+                  >
+                    {STEP_LABELS[step]}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {order.orderStatus === 'DELIVERED' && (
+            <div className="flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-[#ECF4F1] via-[#FAF6EC] to-[#ECF4F1] border border-[#D4AF37]/50 text-[10.5px] font-extrabold text-[#0F5132]">
+              <span>✨</span>
+              <span>Delivered with Care — Thank you for choosing AyurSwift!</span>
+              <span>🎉</span>
+            </div>
+          )}
         </div>
       )}
 

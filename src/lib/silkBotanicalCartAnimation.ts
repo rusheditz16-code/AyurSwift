@@ -23,6 +23,7 @@ interface Particle {
 }
 
 import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
+import { triggerHaptic } from '@/lib/haptics';
 
 function getLeafPalette(): string[] {
   return getActiveSeasonalTheme().cartLeafPalette;
@@ -64,8 +65,11 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-/** Stage 1 (0ms): Festival-adaptive Add-to-Cart tap chime */
+/** Stage 1 (0ms): Festival-adaptive Add-to-Cart tap chime + native haptic */
 function playSilkTapChime(overrideSeason?: string): void {
+  if (!overrideSeason) {
+    triggerHaptic('light');
+  }
   const audio = getAudioContext();
   if (!audio) return;
   try {
