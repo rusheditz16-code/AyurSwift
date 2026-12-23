@@ -4,16 +4,24 @@ import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const SNOWFLAKES = [
-  { left: '8%', delay: '0ms', duration: '2.4s', size: 10, opacity: 0.55 },
-  { left: '16%', delay: '180ms', duration: '2.8s', size: 14, opacity: 0.45 },
-  { left: '25%', delay: '90ms', duration: '2.2s', size: 9, opacity: 0.6 },
-  { left: '34%', delay: '260ms', duration: '2.9s', size: 12, opacity: 0.4 },
-  { left: '44%', delay: '120ms', duration: '2.5s', size: 8, opacity: 0.55 },
-  { left: '54%', delay: '40ms', duration: '2.7s', size: 13, opacity: 0.5 },
-  { left: '63%', delay: '210ms', duration: '2.3s', size: 10, opacity: 0.55 },
-  { left: '72%', delay: '140ms', duration: '2.6s', size: 15, opacity: 0.42 },
-  { left: '81%', delay: '60ms', duration: '2.4s', size: 9, opacity: 0.6 },
-  { left: '90%', delay: '240ms', duration: '2.8s', size: 12, opacity: 0.48 },
+  { left: '6%', delay: '0ms', duration: '3.2s', size: 10, opacity: 0.55 },
+  { left: '14%', delay: '220ms', duration: '3.6s', size: 14, opacity: 0.45 },
+  { left: '23%', delay: '100ms', duration: '2.9s', size: 9, opacity: 0.6 },
+  { left: '32%', delay: '340ms', duration: '3.8s', size: 12, opacity: 0.42 },
+  { left: '41%', delay: '140ms', duration: '3.1s', size: 8, opacity: 0.55 },
+  { left: '51%', delay: '40ms', duration: '3.5s', size: 13, opacity: 0.5 },
+  { left: '60%', delay: '260ms', duration: '3.0s', size: 10, opacity: 0.55 },
+  { left: '69%', delay: '160ms', duration: '3.4s', size: 15, opacity: 0.42 },
+  { left: '78%', delay: '80ms', duration: '3.2s', size: 9, opacity: 0.6 },
+  { left: '86%', delay: '300ms', duration: '3.7s', size: 12, opacity: 0.48 },
+  { left: '93%', delay: '180ms', duration: '3.3s', size: 11, opacity: 0.5 },
+];
+
+const PRELOAD_IMAGES = [
+  '/ayurswift-icon-192.png?v=festive2026',
+  '/christmas/hero-backdrop.webp',
+  '/christmas/garland-top.webp',
+  '/christmas/ribbon-bow.webp',
 ];
 
 export function LuxuryEntranceSplash() {
@@ -30,18 +38,34 @@ export function LuxuryEntranceSplash() {
 
     let alreadySeen = false;
     try {
-      alreadySeen = window.sessionStorage.getItem('ayurswift_entrance_seen_v1') === '1';
+      alreadySeen = window.sessionStorage.getItem('ayurswift_entrance_seen_v2') === '1';
       if (!alreadySeen) {
-        window.sessionStorage.setItem('ayurswift_entrance_seen_v1', '1');
+        window.sessionStorage.setItem('ayurswift_entrance_seen_v2', '1');
       }
     } catch {
       // Ignore storage errors in private browsing
     }
     if (alreadySeen) return;
 
+    // Warm up critical visuals & catalog silently during the 3-second entrance
+    // so the homepage is 100% painted, decoded, and butter-smooth when revealed.
+    try {
+      for (const src of PRELOAD_IMAGES) {
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = src;
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {});
+        }
+      }
+      fetch('/api/catalog', { priority: 'high' } as RequestInit).catch(() => {});
+    } catch {
+      // Non-blocking warm-up
+    }
+
     const startTimer = setTimeout(() => setPhase('show'), 0);
-    const exitTimer = setTimeout(() => setPhase('exit'), 1050);
-    const hideTimer = setTimeout(() => setPhase('hidden'), 1480);
+    const exitTimer = setTimeout(() => setPhase('exit'), 2850);
+    const hideTimer = setTimeout(() => setPhase('hidden'), 3400);
 
     return () => {
       clearTimeout(startTimer);
@@ -55,10 +79,10 @@ export function LuxuryEntranceSplash() {
   return (
     <div
       role="presentation"
-      onClick={() => setPhase('hidden')}
-      className={`fixed inset-0 z-[9990] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer transition-all duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      onClick={() => setPhase('exit')}
+      className={`fixed inset-0 z-[9990] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer will-change-[transform,opacity] transition-all duration-550 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         phase === 'exit'
-          ? 'opacity-0 -translate-y-4 scale-[1.02] pointer-events-none'
+          ? 'opacity-0 -translate-y-5 scale-[1.03] pointer-events-none'
           : 'opacity-100 translate-y-0 scale-100'
       }`}
       style={{
@@ -69,20 +93,24 @@ export function LuxuryEntranceSplash() {
       <style>{`
         @keyframes ayurSplashSnow {
           0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
-          20% { opacity: 0.8; }
-          100% { transform: translateY(105vh) rotate(160deg); opacity: 0; }
+          18% { opacity: 0.85; }
+          100% { transform: translateY(105vh) rotate(180deg); opacity: 0; }
         }
         @keyframes ayurSplashLogoIn {
-          0% { opacity: 0; transform: scale(0.84) translateY(10px); }
+          0% { opacity: 0; transform: scale(0.82) translateY(14px); }
           100% { opacity: 1; transform: scale(1) translateY(0); }
         }
         @keyframes ayurSplashShimmer {
-          0% { transform: translateX(-140%) skewX(-22deg); }
-          100% { transform: translateX(220%) skewX(-22deg); }
+          0% { transform: translateX(-150%) skewX(-22deg); }
+          100% { transform: translateX(240%) skewX(-22deg); }
         }
         @keyframes ayurSplashTextIn {
-          0% { opacity: 0; transform: translateY(8px); }
+          0% { opacity: 0; transform: translateY(10px); }
           100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes ayurSplashProgress {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
         }
       `}</style>
 
@@ -113,10 +141,10 @@ export function LuxuryEntranceSplash() {
       {/* Centerpiece Emblem + Silk Shimmer */}
       <div
         className="relative flex flex-col items-center text-center px-6"
-        style={{ animation: 'ayurSplashLogoIn 520ms cubic-bezier(0.22,1,0.36,1) both' }}
+        style={{ animation: 'ayurSplashLogoIn 680ms cubic-bezier(0.22,1,0.36,1) both' }}
       >
         {/* Festive Christmas Edition Pill */}
-        <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B1324] text-[#F9E7B5] border border-[#D4AF37]/70 text-[10px] font-extrabold uppercase tracking-[0.18em] shadow-sm">
+        <div className="mb-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#6B1324] text-[#F9E7B5] border border-[#D4AF37]/70 text-[10px] font-extrabold uppercase tracking-[0.18em] shadow-sm">
           <span>✦</span>
           <span>Christmas Edition</span>
           <span>✦</span>
@@ -132,11 +160,11 @@ export function LuxuryEntranceSplash() {
               height={112}
               className="w-full h-full object-cover"
             />
-            {/* Diagonal Silk Gold Shimmer Sweep */}
+            {/* Diagonal Silk Gold Shimmer Sweep (repeats gently during 3s) */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/70 to-transparent"
-              style={{ animation: 'ayurSplashShimmer 950ms ease-out 180ms both' }}
+              className="pointer-events-none absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+              style={{ animation: 'ayurSplashShimmer 1.35s ease-in-out 220ms 2 both' }}
             />
           </div>
         </div>
@@ -144,7 +172,7 @@ export function LuxuryEntranceSplash() {
         {/* Brand Title & Tagline */}
         <div
           className="mt-4 space-y-1"
-          style={{ animation: 'ayurSplashTextIn 520ms cubic-bezier(0.22,1,0.36,1) 180ms both' }}
+          style={{ animation: 'ayurSplashTextIn 620ms cubic-bezier(0.22,1,0.36,1) 240ms both' }}
         >
           <div
             className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B2E1E]"
@@ -155,6 +183,22 @@ export function LuxuryEntranceSplash() {
           <p className="text-xs sm:text-sm font-semibold tracking-[0.06em] text-[#6B1324]">
             Pure Ayurveda, Delivered Swift.
           </p>
+        </div>
+
+        {/* Smooth 3-Second Antique-Gold Preparation Progress Bar */}
+        <div
+          className="mt-6 w-44 sm:w-52 space-y-1.5"
+          style={{ animation: 'ayurSplashTextIn 500ms ease-out 350ms both' }}
+        >
+          <div className="h-1 w-full rounded-full bg-[#D8C9AA]/60 overflow-hidden">
+            <div
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#0F5132] via-[#C9A25B] to-[#6B1324]"
+              style={{ animation: 'ayurSplashProgress 2.75s cubic-bezier(0.22,1,0.36,1) 80ms both' }}
+            />
+          </div>
+          <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#7A6B54]">
+            Preparing your store…
+          </div>
         </div>
       </div>
     </div>
