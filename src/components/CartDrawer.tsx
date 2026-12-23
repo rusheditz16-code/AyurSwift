@@ -933,25 +933,37 @@ export function CartDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain thin-scrollbar p-3.5 sm:p-4 space-y-3.5 bg-[#F7F5EE]">
           {cart.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center space-y-3 my-8">
-              <div className="w-16 h-16 rounded-2xl bg-[#ECFDF3] text-[#0C831F] flex items-center justify-center mx-auto">
-                <Package className="w-8 h-8" />
+            <div className="relative overflow-hidden bg-white rounded-3xl border border-[#DFD3A7] px-6 py-10 text-center space-y-3 my-6 shadow-[0_10px_30px_rgba(19,26,22,0.06)]">
+              <span aria-hidden="true" className="pointer-events-none absolute top-3 left-4 text-[#C9A23F]/60 text-sm">❄</span>
+              <span aria-hidden="true" className="pointer-events-none absolute top-3 right-4 text-[#C9A23F]/60 text-sm">✦</span>
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-4 text-[#125E36]/40 text-xs">✦</span>
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-4 text-[#C93B3B]/45 text-sm">❄</span>
+              <div className="w-20 h-20 rounded-2xl bg-[#EAF6EE] border border-[#CBE4D2] flex items-center justify-center mx-auto">
+                <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <rect x="8" y="20" width="32" height="22" rx="4" fill="#187942" />
+                  <rect x="6" y="14" width="36" height="8" rx="3" fill="#1E9451" />
+                  <rect x="21.5" y="14" width="5" height="28" fill="#C93B3B" />
+                  <path d="M24 14C20 8 13 8 13 12C13 15 19 15 24 14Z" fill="#C93B3B" />
+                  <path d="M24 14C28 8 35 8 35 12C35 15 29 15 24 14Z" fill="#C93B3B" />
+                  <circle cx="11" cy="11" r="2" fill="#C9A23F" />
+                  <circle cx="38" cy="24" r="1.8" fill="#C9A23F" />
+                </svg>
               </div>
-              <h3 className="font-extrabold text-gray-950 text-base">
+              <h3 className="font-extrabold text-[#131A16] text-xl tracking-tight">
                 Your cart is empty
               </h3>
-              <p className="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#5A655E] max-w-xs mx-auto leading-relaxed">
                 Add authentic Ayurvedic remedies and everyday health essentials for {DELIVERY_PROMISE.localTimeShort} local delivery.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-2 inline-flex items-center gap-1.5 bg-[#0C831F] hover:bg-[#096B19] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="mt-2 inline-flex items-center gap-2 bg-[#125E36] hover:bg-[#0E4A2A] text-white text-sm font-bold px-6 py-3 rounded-2xl border border-[#C9A23F] shadow-[0_8px_20px_rgba(18,94,54,0.24)] transition-all active:scale-95 cursor-pointer"
               >
                 <span>Start Shopping</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           ) : (

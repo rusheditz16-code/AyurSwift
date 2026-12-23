@@ -362,11 +362,13 @@ export function AccountModal({
         aria-modal="true"
         aria-labelledby="account-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-200 animate-sheet-up sm:animate-modal-pop flex flex-col max-h-[92vh]"
+        className="bg-[#FCFAF2] rounded-t-3xl sm:rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#DFD3A7] animate-sheet-up sm:animate-modal-pop flex flex-col max-h-[92vh]"
       >
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        {/* Festive Champagne-Ivory Header */}
+        <div className="relative p-4 sm:p-5 bg-gradient-to-b from-[#FCFAF0] to-[#F6F1DE] border-b border-[#DFD3A7] flex items-center justify-between shrink-0 overflow-hidden">
+          <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-4 text-[#B7C8CE] text-xs opacity-60">❄</span>
+          <span aria-hidden="true" className="pointer-events-none absolute top-2 right-14 text-[#D6B656] text-xs">✦</span>
+          <div className="relative z-10 flex items-center gap-3">
             <img
               src="/ayurswift-logo.png"
               alt="AyurSwift"
@@ -374,11 +376,11 @@ export function AccountModal({
               height={32}
               className="h-8 w-auto object-contain"
             />
-            <div className="border-l border-gray-200 pl-3">
-              <span className="text-[10px] font-extrabold tracking-widest text-[#0C831F] uppercase block">
+            <div className="border-l border-[#DFD8BC] pl-3">
+              <span className="text-[10px] font-extrabold tracking-widest text-[#1C6B35] uppercase block">
                 My Account &amp; Orders
               </span>
-              <h3 id="account-modal-title" className="text-base font-extrabold text-gray-950 leading-tight">
+              <h3 id="account-modal-title" className="text-base font-extrabold text-[#111813] leading-tight">
                 Live Dispatch Tracker
               </h3>
             </div>
@@ -386,7 +388,7 @@ export function AccountModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors cursor-pointer"
+            className="relative z-10 w-9 h-9 rounded-full bg-[#F5F0DC] hover:bg-[#ECE4C8] border border-[#DFD3A7] text-[#2F3A32] flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close Account Menu"
           >
             <X className="w-4 h-4" />
@@ -394,18 +396,18 @@ export function AccountModal({
         </div>
 
         {/* Segmented Tabs */}
-        <div className="px-4 py-2.5 bg-[#F8FAFC] border-b border-gray-100 shrink-0">
-          <div className="grid grid-cols-2 bg-gray-200/70 p-1 rounded-xl text-xs font-bold">
+        <div className="px-4 py-2.5 bg-[#FCFAF2] border-b border-[#EEE7CC] shrink-0">
+          <div className="grid grid-cols-2 bg-[#F1EDE0] border border-[#E1D7B7] p-1 rounded-xl text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab('TRACKING')}
               className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'TRACKING'
-                  ? 'bg-white text-gray-950 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-[#111813] shadow-xs'
+                  : 'text-[#3A443E] hover:text-[#111813]'
               }`}
             >
-              <Package className="w-3.5 h-3.5 text-[#0C831F]" />
+              <Package className="w-3.5 h-3.5 text-[#114B30]" />
               <span>My Orders ({orders.length})</span>
             </button>
             <button
@@ -413,11 +415,11 @@ export function AccountModal({
               onClick={() => setActiveTab('SETTINGS')}
               className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'SETTINGS'
-                  ? 'bg-white text-gray-950 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-[#111813] shadow-xs'
+                  : 'text-[#3A443E] hover:text-[#111813]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0C831F]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#114B30]" />
               <span>Store &amp; Privacy</span>
             </button>
           </div>

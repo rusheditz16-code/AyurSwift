@@ -140,26 +140,26 @@ export function CustomerOrderCard({
   };
 
   return (
-    <div className="bg-gradient-to-b from-[#FAF8F4] via-white to-white rounded-2xl border border-[#DDD1BE] overflow-hidden shadow-[0_8px_24px_rgba(15,81,50,0.06)]">
-      {/* Classic Luxury Apothecary Receipt Strip */}
-      <div className="px-3.5 py-2 bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] flex items-center justify-between gap-2">
-        <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#F5DFA8]">
+    <div className="bg-white rounded-2xl border-[1.5px] border-[#D4A644] overflow-hidden shadow-[0_8px_24px_rgba(122,18,25,0.08)]">
+      {/* Christmas Edition Crimson-to-Pine Official Order Strip */}
+      <div className="px-3.5 py-2.5 bg-gradient-to-r from-[#7A1219] via-[#5C191A] to-[#0F442A] text-[#FCEEC7] flex items-center justify-between gap-2">
+        <span className="text-[10.5px] font-black uppercase tracking-[0.14em] text-[#FCEEC7]">
           AyurSwift Official Order
         </span>
-        <span className="text-[11px] font-black tabular-nums text-white">
+        <span className="text-sm font-black tabular-nums text-white">
           ₹{order.totalAmount}
         </span>
       </div>
 
       <div className="p-3.5 space-y-3">
       {/* Header Row: Copyable ID + Timestamp + Payment & Order Status */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EBE6D8]">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCopyId}
             title="Copy Order ID"
-            className="font-mono font-extrabold text-xs bg-[#ECFDF3] hover:bg-[#DCFCE7] text-[#0C831F] border border-[#BBF7D0] px-2 py-0.5 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
+            className="font-mono font-extrabold text-xs bg-[#1A633E] hover:bg-[#0F442A] text-white px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
           >
             <span>{order.id}</span>
             {copiedId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3 opacity-70" />}

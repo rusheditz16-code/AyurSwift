@@ -245,19 +245,21 @@ export function OrderTrackingModal({
         aria-modal="true"
         aria-labelledby="order-tracking-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-200 animate-sheet-up sm:animate-modal-pop flex flex-col max-h-[90vh]"
+        className="bg-[#FCFAF3] rounded-t-3xl sm:rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#DFD3A7] animate-sheet-up sm:animate-modal-pop flex flex-col max-h-[90vh]"
       >
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
+        {/* Festive Header */}
+        <div className="relative p-4 sm:p-5 bg-gradient-to-b from-[#FCFAF0] to-[#F6F1DE] border-b border-[#DFD3A7] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] text-[#0C831F] flex items-center justify-center">
+            <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-[#E7F3EC] to-[#D3EBDD] border border-[#C3E2D0] text-[#0F442A] flex items-center justify-center">
               <Package className="w-5 h-5" />
+              <span aria-hidden="true" className="absolute -top-2 -right-1.5 text-sm leading-none">🎅</span>
             </div>
             <div>
-              <h3 id="order-tracking-title" className="font-extrabold text-gray-950 text-base">
-                Live Order Tracking
+              <h3 id="order-tracking-title" className="font-extrabold text-[#0F442A] text-base flex items-center gap-1">
+                <span>Live Order Tracking</span>
+                <span aria-hidden="true" className="text-xs">✨</span>
               </h3>
-              <p className="text-[11px] text-gray-500 font-medium flex items-center gap-1.5">
+              <p className="text-[11px] text-[#526158] font-medium flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Live • Updated {lastSyncedLabel}</span>
               </p>
