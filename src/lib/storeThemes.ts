@@ -377,7 +377,7 @@ export const STORE_THEMES: StoreThemeConfig[] = [
   {
     id: 'deals',
     tabLabel: 'Top Deals',
-    eyebrow: 'TOP DEALS • UP TO 80% OFF',
+    eyebrow: 'TOP DEALS • 80% OFF',
     headline: 'Mega Value & Super Saver Zone',
     subheadline: 'Highest verified MRP discounts across authentic sealed packs',
     isDarkHeader: true,

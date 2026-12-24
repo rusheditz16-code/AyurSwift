@@ -246,7 +246,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
     <div className="space-y-3">
       {/* Photorealistic Merry Christmas Velvet Banner (Skin & Hair during Christmas) */}
       {ACTIVE_SEASON.isChristmas && theme.christmasBannerImage && (
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] border-[#D8AE6C]/70 shadow-[0_10px_28px_rgba(74,8,23,0.22)] h-[132px] sm:h-[176px] bg-[#5C0C1A]">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] border-[#D8AE6C]/70 shadow-[0_10px_28px_rgba(74,8,23,0.22)] h-[112px] sm:h-[168px] bg-[#5C0C1A]">
           <img
             src={theme.christmasBannerImage}
             alt="Merry Christmas — Winter Ayurvedic Specials"
