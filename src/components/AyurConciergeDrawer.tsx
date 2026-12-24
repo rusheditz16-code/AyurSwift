@@ -55,6 +55,7 @@ interface AyurConciergeDrawerProps {
   products: Product[];
   cartQuantityById: Map<string, number>;
   hasFloatingCartBar: boolean;
+  pillClassName?: string;
   onAddProducts: (items: Product[]) => void;
   onViewDetails: (product: Product) => void;
 }
@@ -114,6 +115,7 @@ export function AyurConciergeDrawer({
   products,
   cartQuantityById,
   hasFloatingCartBar,
+  pillClassName,
   onAddProducts,
   onViewDetails,
 }: AyurConciergeDrawerProps) {
@@ -431,7 +433,10 @@ export function AyurConciergeDrawer({
             type="button"
             onClick={openConcierge}
             aria-label="Open AyurSwift AI"
-            className="relative inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] border border-[#C9A25B]/60 shadow-[0_10px_28px_rgba(11,46,30,0.32)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
+            className={`relative inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border shadow-[0_10px_28px_rgba(11,46,30,0.32)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer ${
+              pillClassName ||
+              'bg-gradient-to-r from-[#0B2E1E] via-[#134E3A] to-[#0F5132] text-[#FAF8F4] border-[#C9A25B]/60'
+            }`}
           >
             {showFirstVisitHint && (
               <span

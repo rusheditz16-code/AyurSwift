@@ -9,7 +9,32 @@ import React from 'react';
  * physics animations (wind-sway snow, breathing tungsten bokeh, subtle shimmer).
  */
 
-export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolean }) {
+export function AyurSwiftXmasLogo({
+  isChristmas = true,
+  tone = 'dark',
+}: {
+  isChristmas?: boolean;
+  tone?: 'dark' | 'light' | 'gold';
+}) {
+  const ayurColor =
+    tone === 'gold'
+      ? 'text-[#F5D68E]'
+      : tone === 'light'
+      ? 'text-white'
+      : 'text-[#1B2A21]';
+  const swiftColor =
+    tone === 'gold'
+      ? 'text-[#F8E2A8]'
+      : tone === 'light'
+      ? 'text-[#7DD3C6]'
+      : 'text-[#0D7377]';
+  const taglineColor =
+    tone === 'gold'
+      ? 'text-[#F5D68E]/80'
+      : tone === 'light'
+      ? 'text-white/75'
+      : 'text-[#4C5C52]';
+
   return (
     <div className="flex items-center gap-1.5 shrink-0 select-none">
       {isChristmas ? (
@@ -20,7 +45,11 @@ export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolea
           height={34}
           loading="eager"
           decoding="async"
-          className="w-[38px] h-[34px] object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(27,42,33,0.16)]"
+          className={`w-[38px] h-[34px] object-contain shrink-0 ${
+            tone === 'dark'
+              ? 'drop-shadow-[0_2px_4px_rgba(27,42,33,0.16)]'
+              : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]'
+          }`}
         />
       ) : (
         <img
@@ -35,10 +64,10 @@ export function AyurSwiftXmasLogo({ isChristmas = true }: { isChristmas?: boolea
       )}
       <div className="leading-none">
         <div className="text-[15.5px] font-extrabold tracking-tight">
-          <span className="text-[#1B2A21]">Ayur</span>
-          <span className="italic text-[#0D7377]">Swift</span>
+          <span className={ayurColor}>Ayur</span>
+          <span className={`italic ${swiftColor}`}>Swift</span>
         </div>
-        <div className="text-[5.5px] font-bold tracking-[0.14em] text-[#4C5C52] uppercase mt-[2px]">
+        <div className={`text-[5.5px] font-bold tracking-[0.14em] uppercase mt-[2px] ${taglineColor}`}>
           Tradition Meets Speed
         </div>
       </div>

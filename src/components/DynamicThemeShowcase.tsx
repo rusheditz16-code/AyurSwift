@@ -7,6 +7,7 @@ import { StoreThemeConfig, StoreThemeId } from '@/lib/storeThemes';
 import { isVerifiedProductImageUrl } from '@/lib/storeConfig';
 import { LazyMedicinePackVisual } from '@/components/LazyMedicinePackVisual';
 import type { CategoryTransitionDirection } from '@/components/CategoryTransitionOverlay';
+import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
 interface DynamicThemeShowcaseProps {
   theme: StoreThemeConfig;
@@ -226,6 +227,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
   onExploreAll,
   transitionDirection = 'right',
 }: DynamicThemeShowcaseProps) {
+  const ACTIVE_SEASON = useSeasonalTheme();
   const featuredTiles = products.slice(0, 6);
   const stageAnimCls =
     transitionDirection === 'left'
@@ -241,29 +243,65 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
       : 'animate-cat-tile-right';
 
   return (
-    <section
-      key={theme.id}
-      aria-label={`${theme.headline} showcase`}
-      className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-2xs transition-colors duration-150 ${stageAnimCls}`}
-    >
-      {theme.stageBgImage && (
-        <>
+    <div className="space-y-3">
+      {/* Photorealistic Merry Christmas Velvet Banner (Skin & Hair during Christmas) */}
+      {ACTIVE_SEASON.isChristmas && theme.christmasBannerImage && (
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] border-[#D8AE6C]/70 shadow-[0_10px_28px_rgba(74,8,23,0.22)] h-[132px] sm:h-[176px] bg-[#5C0C1A]">
           <img
-            src={theme.stageBgImage}
-            alt=""
-            aria-hidden="true"
+            src={theme.christmasBannerImage}
+            alt="Merry Christmas — Winter Ayurvedic Specials"
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className="pointer-events-none absolute inset-x-0 top-0 h-40 sm:inset-0 sm:h-full w-full object-cover object-center sm:object-right opacity-85 sm:opacity-100 select-none"
+            className="w-full h-full object-cover object-center select-none"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/20 sm:bg-gradient-to-r sm:from-black/55 sm:via-black/20 sm:to-transparent"
-          />
-        </>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4 pb-4 sm:pb-5">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold tracking-[0.22em] text-[#FCE6A8] drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+              <span>❄</span>
+              <span
+                className="text-xl sm:text-3xl font-black tracking-tight bg-gradient-to-b from-[#FFF6D1] via-[#F2CA6B] to-[#C88E2B] bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]"
+                style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+              >
+                MERRY
+              </span>
+              <span>❄</span>
+            </div>
+            <div
+              className="text-2xl sm:text-4xl font-black tracking-wide leading-none -mt-0.5 bg-gradient-to-b from-[#FFF8DC] via-[#F5CE72] to-[#C58A27] bg-clip-text text-transparent drop-shadow-[0_3px_10px_rgba(0,0,0,0.65)]"
+              style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+            >
+              CHRISTMAS
+            </div>
+            <div className="mt-1 text-[10.5px] sm:text-xs font-bold tracking-[0.06em] text-[#FFF3D1] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]">
+              Winter Ayurvedic Specials
+            </div>
+          </div>
+        </div>
       )}
-      <ThemeMotifBackdrop motif={theme.motif} />
+
+      <section
+        key={theme.id}
+        aria-label={`${theme.headline} showcase`}
+        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.28)] transition-colors duration-150 ${stageAnimCls}`}
+      >
+        {theme.stageBgImage && (
+          <>
+            <img
+              src={theme.stageBgImage}
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-100 select-none"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/48 via-black/18 to-transparent"
+            />
+          </>
+        )}
+        <ThemeMotifBackdrop motif={theme.motif} />
 
       <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
         {/* Compact Blinkit-Plus Zone Title Bar */}
@@ -299,7 +337,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             <button
               type="button"
               onClick={onExploreAll}
-              className={`tap-spring inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-2xs transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${theme.accentBadgeClass}`}
+              className={`tap-spring inline-flex items-center gap-1 px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold shadow-sm transition-[transform,background-color] duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${theme.seeAllBtnClass}`}
             >
               <span>See All ({products.length})</span>
               <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -335,19 +373,27 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                 <div
                   key={`zone-tile-${theme.id}-${product.id}`}
                   style={{ animationDelay: `${idx * 14}ms` }}
-                  className={`${tileAnimCls} w-[132px] sm:w-[152px] shrink-0 snap-start lg:w-auto rounded-xl sm:rounded-2xl border ${theme.tileBgClass} ${theme.tileBorderClass} p-2 flex flex-col justify-between gap-1.5 shadow-2xs transition-transform duration-150 hover:-translate-y-0.5`}
+                  className={`${tileAnimCls} w-[144px] sm:w-[160px] shrink-0 snap-start lg:w-auto rounded-2xl border-[1.5px] ${theme.tileBgClass} ${theme.tileBorderClass} p-2 flex flex-col justify-between gap-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.16)] transition-transform duration-150 hover:-translate-y-0.5`}
                 >
                   <button
                     type="button"
                     onClick={() => onViewDetails(product)}
                     className="text-left space-y-1.5 cursor-pointer group"
                   >
-                    <div className="relative w-full aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-white/95 ring-1 ring-black/[0.05]">
+                    <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-white ring-1 ring-black/[0.05]">
                       {discountPct > 0 && (
                         <span
-                          className={`absolute top-1 left-1 z-10 text-[8.5px] sm:text-[9.5px] font-extrabold px-1.5 py-0.5 rounded tabular-nums ${theme.accentBadgeClass}`}
+                          className={`absolute top-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full tabular-nums shadow-xs ${theme.discountBadgeClass}`}
                         >
                           {discountPct}% OFF
+                        </span>
+                      )}
+                      {theme.id === 'skin' && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1 right-1.5 z-10 text-[#D8AE6C]/80 text-xs"
+                        >
+                          ❄
                         </span>
                       )}
                       {photo ? (
@@ -393,14 +439,14 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                       <button
                         type="button"
                         onClick={() => onAddToCart(product)}
-                        className={`px-2 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-extrabold cursor-pointer transition-all active:scale-95 shrink-0 border ${theme.addBtnClass}`}
+                        className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold cursor-pointer transition-all active:scale-95 shrink-0 border-[1.5px] ${theme.addBtnClass}`}
                         aria-label={`Add ${product.name} to cart`}
                       >
-                        +ADD
+                        + ADD
                       </button>
                     ) : (
                       <div
-                        className={`inline-flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-[9.5px] sm:text-[10px] font-extrabold shrink-0 ${theme.ctaBtnClass}`}
+                        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] sm:text-[10.5px] font-extrabold shrink-0 shadow-xs ${theme.ctaBtnClass}`}
                       >
                         <button
                           type="button"
@@ -429,6 +475,7 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
           </div>
         )}
       </div>
-    </section>
+      </section>
+    </div>
   );
 });

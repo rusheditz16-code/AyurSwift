@@ -1774,12 +1774,14 @@ export function StorefrontClient({
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 flex-1 w-full space-y-5 sm:space-y-8">
-        {/* Mobile-First Symptom Quick-Chips */}
-        <MobileFirstImpressionStrip
-          activeTheme={activeTheme}
-          activeThemeId={activeThemeId}
-          onSelectTheme={handleSelectTheme}
-        />
+        {/* Mobile-First Symptom Quick-Chips (Homepage All View only — keeps Category Themes ultra-clean) */}
+        {activeThemeId === 'all' && (
+          <MobileFirstImpressionStrip
+            activeTheme={activeTheme}
+            activeThemeId={activeThemeId}
+            onSelectTheme={handleSelectTheme}
+          />
+        )}
         {/* Cart Abandonment Recovery / Quick Resume Strip */}
         {cart.length > 0 && !isCartOpen && (
           <div className="p-3 rounded-2xl bg-[#FAF7F0] border border-[#E6DFD3] shadow-[0_6px_24px_rgba(19,78,58,0.05)] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1793,7 +1795,7 @@ export function StorefrontClient({
               <button
                 type="button"
                 onClick={() => openCart()}
-                className="px-3 py-1.5 rounded-xl bg-[#134E3A] text-white font-extrabold text-[11px] hover:bg-[#0D3A2B] transition cursor-pointer"
+                className={`px-3.5 py-1.5 rounded-full font-extrabold text-[11px] transition cursor-pointer shadow-2xs ${activeTheme.ctaBtnClass}`}
               >
                 Resume Checkout →
               </button>
@@ -2003,7 +2005,7 @@ export function StorefrontClient({
               <button
                 type="button"
                 onClick={() => handleSelectTheme('deals')}
-                className={`text-[11.5px] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${activeTheme.stageEyebrowClass}`}
+                className={`text-[11.5px] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${activeTheme.brandTextClass}`}
               >
                 <span>Top Deals</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -2275,7 +2277,7 @@ export function StorefrontClient({
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <div
-                  className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${activeTheme.stageEyebrowClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${activeTheme.brandTextClass}`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Welcome Back • 1-Tap Reorder</span>
@@ -2418,7 +2420,7 @@ export function StorefrontClient({
                 <button
                   type="button"
                   onClick={() => setSortBy('DISCOUNT_DESC')}
-                  className={`text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${activeTheme.stageEyebrowClass}`}
+                  className={`text-xs font-bold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${activeTheme.brandTextClass}`}
                 >
                   <span>Highest Discounts</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -2669,7 +2671,8 @@ export function StorefrontClient({
             <button
               type="button"
               onClick={() => openCart(amountToMinOrder === 0)}
-              className={`tap-spring cart-frosted-pill relative z-10 overflow-hidden w-full h-14 rounded-full pl-2.5 pr-2 flex items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer ${
+              style={{ background: activeTheme.cartBarGradient }}
+              className={`tap-spring cart-frosted-pill relative z-10 overflow-hidden w-full h-14 rounded-full pl-2.5 pr-2 flex items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer border border-[#D4AF5A]/70 ${
                 amountToMinOrder === 0 && (!isLocal || amountToFreeDelivery === 0)
                   ? 'animate-shimmer-sweep'
                   : ''
@@ -2812,7 +2815,7 @@ export function StorefrontClient({
             }}
             className={`tap-spring flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               !isFilterActive && activeThemeId === 'all'
-                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                ? `${activeTheme.navBottomActiveBgClass} ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
             }`}
           >
@@ -2831,7 +2834,7 @@ export function StorefrontClient({
             }}
             className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               isFilterActive
-                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                ? `${activeTheme.navBottomActiveBgClass} ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
             }`}
           >
@@ -2861,7 +2864,7 @@ export function StorefrontClient({
             onClick={() => openCart()}
             className={`tap-spring relative flex flex-col items-center justify-center text-[10px] font-extrabold min-w-[52px] h-9 px-2 rounded-full transition-colors cursor-pointer ${
               cartCount > 0
-                ? `bg-[#F1F5F2] ${activeTheme.navBottomActiveClass}`
+                ? `${activeTheme.navBottomActiveBgClass} ${activeTheme.navBottomActiveClass}`
                 : 'text-[#5C5346]'
             }`}
           >
@@ -2894,6 +2897,7 @@ export function StorefrontClient({
         products={products}
         cartQuantityById={cartQuantityById}
         hasFloatingCartBar={cart.length > 0 && !isCartOpen}
+        pillClassName={activeTheme.aiPillClass}
         onAddProducts={handleAddMultipleToCart}
         onViewDetails={handleViewDetails}
       />

@@ -375,20 +375,9 @@ export function Header({
             aria-label="AyurSwift Home"
           >
             {IS_CHRISTMAS ? (
-              <AyurSwiftXmasLogo isChristmas />
+              <AyurSwiftXmasLogo isChristmas tone={activeTheme.logoTone} />
             ) : (
-              <img
-                src="/ayurswift-logo.png"
-                alt="AyurSwift — Tradition Meets Speed"
-                width={136}
-                height={35}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className={`h-6 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] ${
-                  isDark ? 'bg-white/95 rounded-lg px-1.5 py-0.5' : ''
-                }`}
-              />
+              <AyurSwiftXmasLogo isChristmas={false} tone={activeTheme.logoTone} />
             )}
           </Link>
 
@@ -472,7 +461,13 @@ export function Header({
                 <HollySprig className="pointer-events-none absolute -top-[7px] -right-[3px] w-5 h-5 z-20" />
               </>
             )}
-            <div className={`w-full relative flex items-center bg-white hover:bg-white focus-within:bg-white border ${IS_CHRISTMAS ? 'border-[#D0E0E8]/90' : 'border-black/12'} focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-full shadow-2xs transition-all`}>
+            <div className={`w-full relative flex items-center bg-white hover:bg-white focus-within:bg-white border ${
+              isDark
+                ? 'border-[#E6D5A7]/85 shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
+                : IS_CHRISTMAS
+                ? 'border-[#D0E0E8]/90'
+                : 'border-black/12'
+            } focus-within:border-[#0C831F] focus-within:ring-2 focus-within:ring-[#0C831F]/15 rounded-full shadow-2xs transition-all`}>
             <Search className="w-4 h-4 text-[#5C5346] ml-3.5 shrink-0" aria-hidden="true" />
             <div className="relative flex-1 min-w-0">
               <input
@@ -798,9 +793,9 @@ export function Header({
           <button
             type="button"
             onClick={onOpenQuickBuyModal}
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white hover:bg-[#F4EDE1] border border-[#DFD3BE] text-[#181B18] text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-white hover:bg-[#FAF5EB] border border-[#E5D2A3] text-[#181B18] text-[11px] sm:text-xs font-extrabold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-[#0C831F] fill-[#0C831F]/15 shrink-0" />
+            <Zap className={`w-3.5 h-3.5 shrink-0 ${activeTheme.quickZapClass}`} />
             <span>Quick</span>
             <span className="hidden sm:inline">Buy</span>
           </button>
@@ -865,8 +860,12 @@ export function Header({
               <>
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl ${
-                    isDark ? 'bg-white/12 ring-1 ring-white/15' : 'bg-white/80 shadow-2xs ring-1 ring-black/[0.05]'
+                  className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full ${
+                    activeTheme.navStripIsLight
+                      ? 'bg-gradient-to-r from-[#196B41] to-[#237E4F] shadow-sm ring-1 ring-[#D4B662]/70'
+                      : isDark
+                      ? 'bg-white/14 ring-1 ring-[#E6C577]/35'
+                      : 'bg-white/85 shadow-2xs ring-1 ring-black/[0.05]'
                   }`}
                   style={{
                     width: `${slidingPill.width}px`,
