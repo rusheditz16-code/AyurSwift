@@ -53,14 +53,16 @@ export function AyurSwiftXmasLogo({
         />
       ) : (
         <img
-          src="/ayurswift-icon-96.png"
+          src="/ayurswift-emblem-clean.webp"
           alt="AyurSwift Emblem"
-          width={34}
-          height={34}
+          width={38}
+          height={31}
           loading="eager"
           decoding="async"
-          className={`w-[32px] h-[32px] object-contain shrink-0 rounded-full ${
-            tone === 'dark' ? '' : 'ring-1 ring-[#E6C577]/65 shadow-[0_2px_6px_rgba(0,0,0,0.3)]'
+          className={`w-[36px] h-[30px] object-contain shrink-0 ${
+            tone === 'dark'
+              ? 'drop-shadow-[0_1px_2px_rgba(27,42,33,0.14)]'
+              : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]'
           }`}
         />
       )}

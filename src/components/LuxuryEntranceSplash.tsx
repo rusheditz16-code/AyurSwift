@@ -176,11 +176,11 @@ export function LuxuryEntranceSplash() {
         <div className="relative p-2 rounded-[28px] bg-gradient-to-br from-[#E6C577] via-[#C9A25B] to-[#8C6829] shadow-[0_18px_44px_rgba(11,46,30,0.18)]">
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-[22px] bg-[#FAF8F4] overflow-hidden flex items-center justify-center">
             <img
-              src="/ayurswift-icon-192.png?v=festive2026"
+              src={isChristmas ? '/ayurswift-icon-192.png?v=festive2026' : '/ayurswift-emblem-clean.webp'}
               alt="AyurSwift"
               width={112}
               height={112}
-              className="w-full h-full object-cover"
+              className={isChristmas ? 'w-full h-full object-cover' : 'w-20 h-20 sm:w-22 sm:h-22 object-contain'}
             />
             {/* Diagonal Silk Gold Shimmer Sweep (repeats gently during 3s) */}
             <span
