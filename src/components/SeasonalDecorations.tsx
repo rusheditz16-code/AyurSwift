@@ -35,11 +35,11 @@ export function hasSeasonalTopGarland(season: SeasonalThemeId): boolean {
 function UttarayanToranKitesPair() {
   return (
     <div
-      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-30"
+      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-10"
       aria-hidden="true"
     >
-      {/* Left Marigold & Kites Corner Swag */}
-      <div className="absolute -left-[4px] -top-[4px] w-[112px] sm:w-[156px] h-[106px] sm:h-[148px] overflow-visible">
+      {/* Left Marigold & Kites Corner Swag (neatly frames outer corner without touching logo) */}
+      <div className="absolute -left-[12px] -top-[10px] w-[96px] sm:w-[138px] h-[92px] sm:h-[132px] overflow-visible">
         <img
           src="/uttarayan/toran-kites-corner.webp?v=2"
           alt=""
@@ -47,11 +47,11 @@ function UttarayanToranKitesPair() {
           height={250}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top drop-shadow-[0_3px_5px_rgba(48,24,4,0.26)]"
+          className="w-full h-full object-contain object-left-top drop-shadow-[0_2px_4px_rgba(48,24,4,0.22)]"
         />
       </div>
-      {/* Right Mirrored Marigold & Kites Corner Swag */}
-      <div className="absolute -right-[4px] -top-[4px] w-[112px] sm:w-[156px] h-[106px] sm:h-[148px] overflow-visible">
+      {/* Right Mirrored Marigold & Kites Corner Swag (behind z-20 Quick button, zero overlap) */}
+      <div className="absolute -right-[12px] -top-[10px] w-[96px] sm:w-[138px] h-[92px] sm:h-[132px] overflow-visible">
         <img
           src="/uttarayan/toran-kites-corner.webp?v=2"
           alt=""
@@ -59,7 +59,7 @@ function UttarayanToranKitesPair() {
           height={250}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_3px_5px_rgba(48,24,4,0.26)]"
+          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_2px_4px_rgba(48,24,4,0.22)]"
         />
       </div>
     </div>

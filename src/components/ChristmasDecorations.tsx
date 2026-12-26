@@ -59,7 +59,9 @@ export function AyurSwiftXmasLogo({
           height={34}
           loading="eager"
           decoding="async"
-          className="w-[34px] h-[34px] object-contain shrink-0"
+          className={`w-[32px] h-[32px] object-contain shrink-0 rounded-full ${
+            tone === 'dark' ? '' : 'ring-1 ring-[#E6C577]/65 shadow-[0_2px_6px_rgba(0,0,0,0.3)]'
+          }`}
         />
       )}
       <div className="leading-none">
