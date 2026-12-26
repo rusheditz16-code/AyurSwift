@@ -75,7 +75,7 @@ export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
   christmas: {
     id: 'christmas',
     label: 'Winter & Christmas Edition',
-    dateWindow: 'Dec 10 – Jan 5',
+    dateWindow: 'Dec 10 – Dec 25',
     welcomeTagline:
       'Winter & Christmas Edition • 100% Authentic Ayurvedic Pharmacy • Same-Day Bhavnagar Delivery',
     heroGlowGradient:
@@ -293,7 +293,8 @@ export function resolveAutoSeasonByDate(now: Date = new Date()): SeasonalThemeId
   const { month, day } = getIstMonthDay(now);
   const md = month * 100 + day;
 
-  if (md >= 1210 || md <= 105) return 'christmas';      // Dec 10 – Jan 5
+  if (md >= 1210 && md <= 1225) return 'christmas';      // Dec 10 – Dec 25 (auto-returns Christmas 2027)
+  if (md >= 1226 || md <= 105) return 'winter_wellness'; // Dec 26 – Jan 5 (Winter Wellness)
   if (md >= 106 && md <= 120) return 'uttarayan';       // Jan 6 – Jan 20
   if (md >= 121 && md <= 128) return 'republic';        // Jan 21 – Jan 28
   if (md >= 210 && md <= 222) return 'shivratri';       // Feb 10 – Feb 22

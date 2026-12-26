@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { getActiveSeasonalTheme } from '@/lib/seasonalThemeEngine';
 
 const SNOWFLAKES = [
   { left: '6%', delay: '0ms', duration: '3.2s', size: 10, opacity: 0.55 },
@@ -26,6 +27,7 @@ const PRELOAD_IMAGES = [
 
 export function LuxuryEntranceSplash() {
   const pathname = usePathname();
+  const [isChristmas, setIsChristmas] = useState(false);
   const [phase, setPhase] = useState<'hidden' | 'show' | 'exit'>('hidden');
 
   useEffect(() => {
@@ -63,7 +65,10 @@ export function LuxuryEntranceSplash() {
       // Non-blocking warm-up
     }
 
-    const startTimer = setTimeout(() => setPhase('show'), 0);
+    const startTimer = setTimeout(() => {
+      setIsChristmas(getActiveSeasonalTheme().isChristmas);
+      setPhase('show');
+    }, 0);
     const exitTimer = setTimeout(() => setPhase('exit'), 2850);
     const hideTimer = setTimeout(() => setPhase('hidden'), 3400);
 
@@ -114,23 +119,25 @@ export function LuxuryEntranceSplash() {
         }
       `}</style>
 
-      {/* Delicate Falling Snowflakes */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {SNOWFLAKES.map((flake, idx) => (
-          <span
-            key={idx}
-            className="absolute -top-6 text-[#C9A25B]"
-            style={{
-              left: flake.left,
-              fontSize: `${flake.size}px`,
-              opacity: flake.opacity,
-              animation: `ayurSplashSnow ${flake.duration} linear ${flake.delay} infinite`,
-            }}
-          >
-            ❄
-          </span>
-        ))}
-      </div>
+      {/* Delicate Falling Snowflakes (Christmas only) */}
+      {isChristmas && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {SNOWFLAKES.map((flake, idx) => (
+            <span
+              key={idx}
+              className="absolute -top-6 text-[#C9A25B]"
+              style={{
+                left: flake.left,
+                fontSize: `${flake.size}px`,
+                opacity: flake.opacity,
+                animation: `ayurSplashSnow ${flake.duration} linear ${flake.delay} infinite`,
+              }}
+            >
+              ❄
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Subtle Antique-Gold Corner Frame */}
       <div
@@ -143,10 +150,16 @@ export function LuxuryEntranceSplash() {
         className="relative flex flex-col items-center text-center px-6"
         style={{ animation: 'ayurSplashLogoIn 680ms cubic-bezier(0.22,1,0.36,1) both' }}
       >
-        {/* Festive Christmas Edition Pill */}
-        <div className="mb-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#6B1324] text-[#F9E7B5] border border-[#D4AF37]/70 text-[10px] font-extrabold uppercase tracking-[0.18em] shadow-sm">
+        {/* Seasonal Edition Pill */}
+        <div
+          className={`mb-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-[10px] font-extrabold uppercase tracking-[0.18em] shadow-sm ${
+            isChristmas
+              ? 'bg-[#6B1324] text-[#F9E7B5] border-[#D4AF37]/70'
+              : 'bg-[#0B2E1E] text-[#F9E7B5] border-[#D4AF37]/70'
+          }`}
+        >
           <span>✦</span>
-          <span>Christmas Edition</span>
+          <span>{isChristmas ? 'Christmas Edition' : 'Authentic Ayurveda'}</span>
           <span>✦</span>
         </div>
 
