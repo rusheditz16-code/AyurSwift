@@ -20,15 +20,17 @@ const SNOWFLAKES = [
 
 const PRELOAD_IMAGES = [
   '/ayurswift-icon-192.png?v=festive2026',
-  '/christmas/hero-backdrop.webp',
-  '/christmas/garland-top.webp',
-  '/christmas/ribbon-bow.webp',
+  '/uttarayan/hero-uttarayan.webp?v=2',
+  '/uttarayan/toran-kites-corner.webp?v=2',
+  '/uttarayan/firki-bar.webp?v=2',
 ];
 
 export function LuxuryEntranceSplash() {
   const pathname = usePathname();
-  const [isChristmas, setIsChristmas] = useState(false);
+  const [seasonId, setSeasonId] = useState<'christmas' | 'uttarayan' | 'other'>('other');
   const [phase, setPhase] = useState<'hidden' | 'show' | 'exit'>('hidden');
+  const isChristmas = seasonId === 'christmas';
+  const isUttarayan = seasonId === 'uttarayan';
 
   useEffect(() => {
     if (!pathname || pathname.startsWith('/admin')) return;
@@ -66,7 +68,8 @@ export function LuxuryEntranceSplash() {
     }
 
     const startTimer = setTimeout(() => {
-      setIsChristmas(getActiveSeasonalTheme().isChristmas);
+      const s = getActiveSeasonalTheme();
+      setSeasonId(s.isChristmas ? 'christmas' : s.id === 'uttarayan' ? 'uttarayan' : 'other');
       setPhase('show');
     }, 0);
     const exitTimer = setTimeout(() => setPhase('exit'), 2850);
@@ -159,7 +162,13 @@ export function LuxuryEntranceSplash() {
           }`}
         >
           <span>✦</span>
-          <span>{isChristmas ? 'Christmas Edition' : 'Authentic Ayurveda'}</span>
+          <span>
+            {isChristmas
+              ? 'Christmas Edition'
+              : isUttarayan
+              ? 'Kite Festival Edition'
+              : 'Authentic Ayurveda'}
+          </span>
           <span>✦</span>
         </div>
 

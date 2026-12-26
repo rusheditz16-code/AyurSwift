@@ -39,6 +39,7 @@ import {
 import {
   hasSeasonalTopGarland,
   SeasonalHeaderOverlay,
+  UttarayanSearchFirki,
 } from '@/components/SeasonalDecorations';
 import { useSeasonalTheme } from '@/lib/useSeasonalTheme';
 
@@ -111,6 +112,7 @@ export function Header({
   const ACTIVE_SEASON = useSeasonalTheme();
   const IS_CHRISTMAS = ACTIVE_SEASON.isChristmas;
   const activeTheme = getStoreTheme(activeThemeId);
+  const isUttarayanSkin = ACTIVE_SEASON.id === 'uttarayan' && activeTheme.id === 'skin';
   const isDark = activeTheme.isDarkHeader;
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -353,6 +355,8 @@ export function Header({
       className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-[0_2px_14px_rgba(27,42,33,0.06)] w-full transition-colors duration-150 ${
         IS_CHRISTMAS && activeTheme.id === 'all'
           ? 'ayur-header-frost border-[#E8E4DA]'
+          : isUttarayanSkin
+          ? 'bg-gradient-to-b from-[#0A3E40] via-[#105355] to-[#146462] border-[#2E7E7B]/40'
           : `${activeTheme.headerBgClass} ${activeTheme.headerBorderClass}`
       }`}
     >
@@ -521,6 +525,7 @@ export function Header({
                 <X className="w-4 h-4" />
               </button>
             )}
+            {!searchQuery && ACTIVE_SEASON.id === 'uttarayan' && <UttarayanSearchFirki />}
             <span className="h-5 w-px bg-black/10 shrink-0" aria-hidden="true" />
             <button
               type="button"
@@ -848,7 +853,11 @@ export function Header({
       {/* Blinkit-Style Ultra-Compact Animated Dynamic Theme Strip */}
       <nav
         aria-label="Interactive Wellness Themes"
-        className={`relative border-t transition-colors duration-150 ${activeTheme.navStripBgClass}`}
+        className={`relative border-t transition-colors duration-150 ${
+          isUttarayanSkin
+            ? 'bg-[#F8FAF9]/95 border-[#DCE8E4]'
+            : activeTheme.navStripBgClass
+        }`}
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-5 flex items-center justify-between gap-2">
           <div
@@ -861,8 +870,8 @@ export function Header({
                 <span
                   aria-hidden="true"
                   className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full ${
-                    activeTheme.navStripIsLight
-                      ? 'bg-gradient-to-r from-[#196B41] to-[#237E4F] shadow-sm ring-1 ring-[#D4B662]/70'
+                    activeTheme.navStripIsLight || isUttarayanSkin
+                      ? 'bg-gradient-to-r from-[#0F5754] to-[#166E6A] shadow-sm ring-1 ring-[#D4B662]/70'
                       : isDark
                       ? 'bg-white/14 ring-1 ring-[#E6C577]/35'
                       : 'bg-white/85 shadow-2xs ring-1 ring-black/[0.05]'
@@ -925,7 +934,11 @@ export function Header({
                   }}
                   aria-current={isSelected ? 'page' : undefined}
                   className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-[11.5px] font-extrabold whitespace-nowrap transition-colors duration-200 active:scale-95 cursor-pointer shrink-0 rounded-t-lg ${
-                    isSelected ? activeTheme.activeTabTextClass : activeTheme.inactiveTabTextClass
+                    isSelected
+                      ? activeTheme.activeTabTextClass
+                      : isUttarayanSkin
+                      ? 'text-[#183836] hover:text-[#0B4442]'
+                      : activeTheme.inactiveTabTextClass
                   }`}
                 >
                   <span className="relative inline-flex items-center justify-center">

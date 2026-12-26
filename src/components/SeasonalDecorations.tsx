@@ -12,7 +12,7 @@ import {
 } from '@/components/ChristmasDecorations';
 
 const HERO_BACKDROP_MAP: Partial<Record<SeasonalThemeId, string>> = {
-  uttarayan: '/seasons/uttarayan-hero.webp',
+  uttarayan: '/uttarayan/hero-uttarayan.webp?v=2',
   republic: '/seasons/republic-hero.webp',
   holi: '/seasons/holi-hero.webp',
   independence: '/seasons/republic-hero.webp',
@@ -24,9 +24,61 @@ const HERO_BACKDROP_MAP: Partial<Record<SeasonalThemeId, string>> = {
 export function hasSeasonalTopGarland(season: SeasonalThemeId): boolean {
   return (
     season === 'christmas' ||
+    season === 'uttarayan' ||
     season === 'diwali' ||
     season === 'navratri' ||
     season === 'ganesh'
+  );
+}
+
+/** Photorealistic Uttarayan Marigold Toran + Mini Paper Kites Corner Swags (Dec 26 – Jan 14) */
+function UttarayanToranKitesPair() {
+  return (
+    <div
+      className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-30"
+      aria-hidden="true"
+    >
+      {/* Left Marigold & Kites Corner Swag */}
+      <div className="absolute -left-[4px] -top-[4px] w-[112px] sm:w-[156px] h-[106px] sm:h-[148px] overflow-visible">
+        <img
+          src="/uttarayan/toran-kites-corner.webp?v=2"
+          alt=""
+          width={260}
+          height={250}
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-contain object-left-top drop-shadow-[0_3px_5px_rgba(48,24,4,0.26)]"
+        />
+      </div>
+      {/* Right Mirrored Marigold & Kites Corner Swag */}
+      <div className="absolute -right-[4px] -top-[4px] w-[112px] sm:w-[156px] h-[106px] sm:h-[148px] overflow-visible">
+        <img
+          src="/uttarayan/toran-kites-corner.webp?v=2"
+          alt=""
+          width={260}
+          height={250}
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_3px_5px_rgba(48,24,4,0.26)]"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Crisp Photorealistic Wooden Firki + Marigold inside the Search Bar (Uttarayan) */
+export function UttarayanSearchFirki() {
+  return (
+    <img
+      src="/uttarayan/firki-bar.webp?v=2"
+      alt=""
+      width={36}
+      height={30}
+      loading="eager"
+      decoding="async"
+      aria-hidden="true"
+      className="pointer-events-none select-none h-7 w-auto object-contain shrink-0 mr-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
+    />
   );
 }
 
@@ -72,6 +124,9 @@ export function SeasonalHeaderOverlay({ season }: { season: SeasonalThemeId }) {
   if (season === 'christmas') {
     return <PineGarlandPair />;
   }
+  if (season === 'uttarayan') {
+    return <UttarayanToranKitesPair />;
+  }
   if (season === 'diwali' || season === 'navratri' || season === 'ganesh') {
     return <MarigoldToranPair />;
   }
@@ -109,7 +164,9 @@ export function SeasonalHeroOverlay({ season }: { season: SeasonalThemeId }) {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(95deg, rgba(10,46,29,0.86) 0%, rgba(11,53,33,0.64) 48%, rgba(11,53,33,0.12) 78%, rgba(11,53,33,0.04) 100%)',
+              season === 'uttarayan'
+                ? 'linear-gradient(95deg, rgba(10,50,42,0.88) 0%, rgba(12,56,48,0.58) 44%, rgba(12,56,48,0.08) 72%, rgba(12,56,48,0) 100%)'
+                : 'linear-gradient(95deg, rgba(10,46,29,0.86) 0%, rgba(11,53,33,0.64) 48%, rgba(11,53,33,0.12) 78%, rgba(11,53,33,0.04) 100%)',
           }}
         />
         <span className="anim-bokeh absolute top-[22%] right-[32%] w-2 h-2 rounded-full bg-[#FEF08A]/85 blur-[2px]" />
@@ -226,34 +283,8 @@ export function SeasonalAmbientOverlay({ season }: { season: SeasonalThemeId }) 
   }
 
   if (season === 'uttarayan') {
-    const kites = [
-      { color: '#F59E0B', delay: -2, dur: 18 },
-      { color: '#EC4899', delay: -8, dur: 22 },
-      { color: '#06B6D4', delay: -14, dur: 20 },
-      { color: '#EF4444', delay: -5, dur: 24 },
-    ];
-    return (
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
-        {kites.map((k, i) => (
-          <svg
-            key={i}
-            viewBox="0 0 24 28"
-            fill="none"
-            style={{
-              position: 'fixed',
-              left: 0,
-              top: 0,
-              width: '18px',
-              height: '22px',
-              animation: `kiteGlide ${k.dur}s linear ${k.delay}s infinite`,
-            }}
-          >
-            <path d="M12 1 L21 10 L12 20 L3 10 Z" fill={k.color} fillOpacity="0.72" stroke="#FEF08A" strokeWidth="0.9" />
-            <path d="M12 20 L9 25 L15 25 Z" fill={k.color} fillOpacity="0.6" />
-          </svg>
-        ))}
-      </div>
-    );
+    // Keep Uttarayan ultra-clean and photographic (zero cartoony floating SVG shapes)
+    return null;
   }
 
   if (season === 'monsoon') {
@@ -328,13 +359,25 @@ export function SeasonalDividerAccent({ season }: { season: SeasonalThemeId }) {
       />
     );
   }
+  if (season === 'uttarayan') {
+    return (
+      <img
+        src="/uttarayan/firki-kite-trio.webp?v=2"
+        alt=""
+        width={48}
+        height={34}
+        loading="lazy"
+        decoding="async"
+        aria-hidden="true"
+        className="h-6 w-auto -ml-1 object-contain pointer-events-none select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+      />
+    );
+  }
   if (season === 'classic') return null;
 
   const badge =
     season === 'diwali' || season === 'ganesh'
       ? '🪔'
-      : season === 'uttarayan'
-      ? '🪁'
       : season === 'holi'
       ? '🎨'
       : season === 'navratri'

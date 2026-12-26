@@ -1895,8 +1895,8 @@ export function StorefrontClient({
                 />
                 <SeasonalHeroOverlay season={ACTIVE_SEASON.id} />
 
-                {/* Delicate Etched Botanical Leaf Line-Art (Non-Christmas Classic Mode Only) */}
-                {!IS_CHRISTMAS && (
+                {/* Delicate Etched Botanical Leaf Line-Art (Classic Mode Only — never over festive studio photos) */}
+                {ACTIVE_SEASON.id === 'classic' && (
                   <>
                     <svg
                       aria-hidden="true"

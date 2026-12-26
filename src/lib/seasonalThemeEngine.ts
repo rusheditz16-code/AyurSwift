@@ -88,16 +88,16 @@ export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
   },
   uttarayan: {
     id: 'uttarayan',
-    label: 'Uttarayan / Makar Sankranti',
-    dateWindow: 'Jan 6 – Jan 20',
+    label: 'Kite Festival Edition',
+    dateWindow: 'Dec 26 – Jan 14',
     welcomeTagline:
-      'Happy Uttarayan Bhavnagar! • Winter Throat, Skin & Immunity Ayurveda • Same-Day Delivery',
+      'Happy Uttarayan Bhavnagar! • Kite Festival Ayurvedic Specials • Same-Day Delivery',
     heroGlowGradient:
-      'radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.38) 0%, transparent 55%), linear-gradient(140deg, #0D3624 0%, #134E3A 55%, #1D5A47 100%)',
-    accentColor: '#D97706',
-    headerRibbonGradient: 'linear-gradient(90deg, #F59E0B 0%, #38BDF8 50%, #F59E0B 100%)',
-    cartLeafPalette: ['#F59E0B', '#EF4444', '#10B981', '#3B82F6', '#EC4899', '#EAB308'],
-    cartSparklePalette: ['#FDE047', '#FB923C', '#38BDF8', '#F472B6', '#34D399'],
+      'radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.35) 0%, transparent 55%), linear-gradient(135deg, #0A342B 0%, #10463B 55%, #165148 100%)',
+    accentColor: '#C89B3B',
+    headerRibbonGradient: 'linear-gradient(90deg, #F59E0B 0%, #D4AF37 50%, #0F5132 100%)',
+    cartLeafPalette: ['#F59E0B', '#EC4899', '#10B981', '#06B6D4', '#EAB308', '#D4AF37'],
+    cartSparklePalette: ['#FDE047', '#FB923C', '#F472B6', '#38BDF8', '#34D399'],
     hasSnowfall: false,
     isChristmas: false,
   },
@@ -294,8 +294,8 @@ export function resolveAutoSeasonByDate(now: Date = new Date()): SeasonalThemeId
   const md = month * 100 + day;
 
   if (md >= 1210 && md <= 1225) return 'christmas';      // Dec 10 – Dec 25 (auto-returns Christmas 2027)
-  if (md >= 1226 || md <= 105) return 'winter_wellness'; // Dec 26 – Jan 5 (Winter Wellness)
-  if (md >= 106 && md <= 120) return 'uttarayan';       // Jan 6 – Jan 20
+  if (md >= 1226 || md <= 114) return 'uttarayan';       // Dec 26 – Jan 14 (Kite Festival / Uttarayan)
+  if (md >= 115 && md <= 120) return 'winter_wellness';  // Jan 15 – Jan 20 (Winter Wellness)
   if (md >= 121 && md <= 128) return 'republic';        // Jan 21 – Jan 28
   if (md >= 210 && md <= 222) return 'shivratri';       // Feb 10 – Feb 22
   if (md >= 301 && md <= 320) return 'holi';            // Mar 1 – Mar 20

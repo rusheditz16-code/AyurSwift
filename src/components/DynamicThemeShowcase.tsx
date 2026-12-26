@@ -228,6 +228,11 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
   transitionDirection = 'right',
 }: DynamicThemeShowcaseProps) {
   const ACTIVE_SEASON = useSeasonalTheme();
+  const isUttarayan = ACTIVE_SEASON.id === 'uttarayan';
+  const stageBgImgSrc =
+    isUttarayan && theme.id === 'skin'
+      ? '/uttarayan/stage-uttarayan-sky.webp?v=2'
+      : theme.stageBgImage;
   const featuredTiles = products.slice(0, 6);
   const stageAnimCls =
     transitionDirection === 'left'
@@ -279,15 +284,49 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
         </div>
       )}
 
+      {/* Photorealistic Happy Uttarayan Panoramic Banner (Skin & Hair during Dec 26 – Jan 14) */}
+      {isUttarayan && theme.id === 'skin' && (
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] border-[#D8B464]/75 shadow-[0_10px_28px_rgba(14,34,58,0.24)] h-[116px] sm:h-[168px] bg-[#162844]">
+          <img
+            src="/uttarayan/banner-happy-uttarayan.webp?v=2"
+            alt="Happy Uttarayan — Kite Festival Ayurvedic Specials"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="w-full h-full object-cover object-center select-none"
+          />
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-sm font-extrabold tracking-[0.22em] text-[#FCE6A8] drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+              <span>✦</span>
+              <span>HAPPY</span>
+              <span>✦</span>
+            </div>
+            <div
+              className="text-2xl sm:text-4xl font-black tracking-[0.06em] leading-none mt-0.5 bg-gradient-to-b from-[#FFF8DC] via-[#F2CA6B] to-[#C88E2B] bg-clip-text text-transparent drop-shadow-[0_3px_10px_rgba(0,0,0,0.7)]"
+              style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+            >
+              UTTARAYAN
+            </div>
+            <div className="mt-1 text-[10.5px] sm:text-xs font-bold tracking-[0.05em] text-[#FFF3D1] drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+              Kite Festival Ayurvedic Specials
+            </div>
+          </div>
+        </div>
+      )}
+
       <section
         key={theme.id}
         aria-label={`${theme.headline} showcase`}
-        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] ${theme.stageBgClass} ${theme.stageBorderClass} p-3 sm:p-4.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.28)] transition-colors duration-150 ${stageAnimCls}`}
+        className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-[1.5px] ${
+          isUttarayan && theme.id === 'skin'
+            ? 'bg-gradient-to-br from-[#0C3E4A] via-[#17545E] to-[#3B4249] border-[#D8B464]/75'
+            : `${theme.stageBgClass} ${theme.stageBorderClass}`
+        } p-3 sm:p-4.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.28)] transition-colors duration-150 ${stageAnimCls}`}
       >
-        {theme.stageBgImage && (
+        {stageBgImgSrc && (
           <>
             <img
-              src={theme.stageBgImage}
+              src={stageBgImgSrc}
               alt=""
               aria-hidden="true"
               loading="eager"
@@ -297,11 +336,11 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/48 via-black/18 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/45 via-black/15 to-transparent"
             />
           </>
         )}
-        <ThemeMotifBackdrop motif={theme.motif} />
+        {!(isUttarayan && theme.id === 'skin') && <ThemeMotifBackdrop motif={theme.motif} />}
 
       <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
         {/* Compact Blinkit-Plus Zone Title Bar */}
@@ -388,13 +427,25 @@ export const DynamicThemeShowcase = React.memo(function DynamicThemeShowcase({
                           {discountPct}% OFF
                         </span>
                       )}
-                      {theme.id === 'skin' && (
+                      {ACTIVE_SEASON.isChristmas && theme.id === 'skin' && (
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute top-1 right-1.5 z-10 text-[#D8AE6C]/80 text-xs"
                         >
                           ❄
                         </span>
+                      )}
+                      {isUttarayan && (
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 20 26"
+                          fill="none"
+                          className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-3.5 h-4 text-[#C9A04B]/75"
+                        >
+                          <path d="M10 1 L18 9 L10 17 L2 9 Z" stroke="currentColor" strokeWidth="1.2" />
+                          <path d="M10 1 L10 17 M2 9 Q10 6 18 9" stroke="currentColor" strokeWidth="0.8" />
+                          <path d="M10 17 C8 20 12 22 9 25" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+                        </svg>
                       )}
                       {photo ? (
                         <img
