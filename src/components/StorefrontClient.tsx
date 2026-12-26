@@ -2761,18 +2761,18 @@ export function StorefrontClient({
                   ))}
                 </div>
 
-                <div className="text-left leading-tight min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 font-extrabold text-[12px] sm:text-[13.5px] text-white tabular-nums">
-                    <span className="whitespace-nowrap">
+                <div className="text-left leading-tight min-w-0 flex-1 overflow-hidden">
+                  <div className="flex items-center gap-1 font-extrabold text-[11px] sm:text-[13px] text-white tabular-nums min-w-0">
+                    <span className="whitespace-nowrap shrink-0">
                       {cartCount} {cartCount === 1 ? 'item' : 'items'} • ₹{cartSubtotal}
                     </span>
                     {cartSavings > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-[#FCE9A5] to-[#E5C158] text-[#3A2B12] text-[9px] sm:text-[9.5px] font-black shrink-0 whitespace-nowrap shadow-xs">
+                      <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-[#FCE9A5] to-[#E5C158] text-[#3A2B12] text-[8.5px] sm:text-[9.5px] font-black shrink-0 whitespace-nowrap shadow-xs">
                         Saved ₹{cartSavings}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] sm:text-[10.5px] text-emerald-50/90 font-semibold truncate">
+                  <div className="text-[9.5px] sm:text-[10.5px] text-emerald-50/90 font-semibold truncate">
                     {amountToMinOrder > 0
                       ? `Add ₹${amountToMinOrder} more (Min ₹${minOrderValue})`
                       : isLocal

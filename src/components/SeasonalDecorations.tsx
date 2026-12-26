@@ -31,15 +31,15 @@ export function hasSeasonalTopGarland(season: SeasonalThemeId): boolean {
   );
 }
 
-/** Photorealistic Uttarayan Marigold Toran + Mini Paper Kites Corner Swags (Dec 26 – Jan 14) */
+/** Photorealistic Uttarayan Marigold Toran + Mini Paper Kites Top-Edge Swags (Dec 26 – Jan 14) */
 function UttarayanToranKitesPair() {
   return (
     <div
       className="pointer-events-none relative h-0 overflow-x-clip overflow-y-visible z-10"
       aria-hidden="true"
     >
-      {/* Left Marigold & Kites Corner Swag (neatly frames outer corner without touching logo) */}
-      <div className="absolute -left-[12px] -top-[10px] w-[96px] sm:w-[138px] h-[92px] sm:h-[132px] overflow-visible">
+      {/* Left Horizontal Top-Edge Marigold & Kites Strip (strictly above logo, zero overlap) */}
+      <div className="absolute left-0 -top-[2px] w-[124px] sm:w-[176px] h-[24px] sm:h-[32px] overflow-hidden">
         <img
           src="/uttarayan/toran-kites-corner.webp?v=2"
           alt=""
@@ -47,11 +47,11 @@ function UttarayanToranKitesPair() {
           height={250}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top drop-shadow-[0_2px_4px_rgba(48,24,4,0.22)]"
+          className="w-full h-auto object-contain object-left-top drop-shadow-[0_2px_3px_rgba(48,24,4,0.2)]"
         />
       </div>
-      {/* Right Mirrored Marigold & Kites Corner Swag (behind z-20 Quick button, zero overlap) */}
-      <div className="absolute -right-[12px] -top-[10px] w-[96px] sm:w-[138px] h-[92px] sm:h-[132px] overflow-visible">
+      {/* Right Mirrored Horizontal Top-Edge Strip (strictly above Quick button, zero overlap) */}
+      <div className="absolute right-0 -top-[2px] w-[124px] sm:w-[176px] h-[24px] sm:h-[32px] overflow-hidden">
         <img
           src="/uttarayan/toran-kites-corner.webp?v=2"
           alt=""
@@ -59,7 +59,7 @@ function UttarayanToranKitesPair() {
           height={250}
           loading="eager"
           decoding="async"
-          className="w-full h-full object-contain object-left-top scale-x-[-1] drop-shadow-[0_2px_4px_rgba(48,24,4,0.22)]"
+          className="w-full h-auto object-contain object-left-top scale-x-[-1] drop-shadow-[0_2px_3px_rgba(48,24,4,0.2)]"
         />
       </div>
     </div>

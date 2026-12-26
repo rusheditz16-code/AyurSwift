@@ -300,13 +300,13 @@ export const ProductCard = React.memo(function ProductCard({
             </div>
           )}
 
-          <div className="flex flex-nowrap items-center gap-1.5 leading-tight whitespace-nowrap overflow-hidden">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 leading-tight">
             <span
               className={`font-extrabold tabular-nums shrink-0 ${
                 isChristmas
-                  ? 'text-[16px] sm:text-[18px] text-[#fbf7f0]'
+                  ? 'text-[15px] sm:text-[18px] text-[#fbf7f0]'
                   : isUttarayan
-                  ? 'text-[15.5px] sm:text-[17px] text-[#151A17]'
+                  ? 'text-[14px] sm:text-[16.5px] text-[#151A17]'
                   : 'text-[14px] sm:text-[15px] text-[#181B18]'
               }`}
             >
@@ -314,7 +314,7 @@ export const ProductCard = React.memo(function ProductCard({
             </span>
             {product.mrp > product.sellingPrice && (
               <span
-                className={`text-[11px] line-through tabular-nums shrink-0 ${
+                className={`text-[10px] sm:text-[11px] line-through tabular-nums shrink-0 ${
                   isChristmas ? 'text-[#a99391]' : 'text-[#8A8277]'
                 }`}
               >
@@ -322,11 +322,11 @@ export const ProductCard = React.memo(function ProductCard({
               </span>
             )}
             {isChristmas && savingsRs > 0 ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#1d432e] border border-[#d8b56c]/60 text-[#f0d79e] text-[9.5px] sm:text-[10px] font-bold tabular-nums shrink-0">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#1d432e] border border-[#d8b56c]/60 text-[#f0d79e] text-[8.5px] sm:text-[10px] font-bold tabular-nums shrink-0 whitespace-nowrap">
                 Save ₹{savingsRs}
               </span>
             ) : isUttarayan && savingsRs > 0 ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E5F4EC] border border-[#B2DEC8] text-[#0F5132] text-[9.5px] sm:text-[10px] font-extrabold tabular-nums shrink-0">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#E5F4EC] border border-[#B2DEC8] text-[#0F5132] text-[8.5px] sm:text-[10px] font-extrabold tabular-nums shrink-0 whitespace-nowrap">
                 Save ₹{savingsRs}
               </span>
             ) : (
